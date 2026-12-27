@@ -1,0 +1,138 @@
+namespace demo.bench
+
+const WARMUP: u64 = 10
+const SAMPLES: u64 = 100
+// Five more than needed, so a merged move fails the run instead of leaving it waiting.
+const MOVES: u64 = 115
+const PACE_NS: u64 = 40000000
+const GIVE_UP_NS: u64 = 5000000000
+const LIMIT_US: u64 = 16000
+
+struct Row { x: f64, y: f64 }
+
+fn at(i: u64) -> (i32, i32) { ((60 + (i * 37) % 880).to_i32(), (40 + (i * 53) % 200).to_i32()) }
+
+fn pixel(sixteenths: i32) -> i32 { (sixteenths + 8) >> 4 }
+
+fn percentile(values: [u64], p: u64) -> u64 {
+    let sorted: Vec<u64> = [v for v in values]
+    sorted.sort()
+    sorted[(sorted.len() * p + 99) / 100 - 1]
+}
+
+fn spread(us: [u64]) -> str { "${percentile(us, 50)} ${percentile(us, 95)} ${percentile(us, 100)}" }
+
+/// Times hover from pointer event to submitted frame. With `post` the program sends its own moves, otherwise it waits for a real pointer.
+pub fn run(scatter: bool, post: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio } fails { std.sys.IoError } {
+    let sh = ui.Window.open(1000.0, 300.0, "bench", ui.tokens.Theme.Light, ui.SurfaceMode.Standard {})
+    if !sh.is_open() {
+        std.sys.Stdio.eprintln("bench: no window opened; build with BLOOD_CC=.wgpu/bin/wgpu-cc")
+        return 2u8
+    }
+    let random = std.rand.seeded(1)
+    let rows = [Row { x: i.to_f64(), y: random.range_f64(0.0, 1000.0) } for i in 0u64..10000]
+    let chart = if scatter {
+        redplot.new().scatter(rows, { r => r.x }, { r => r.y }, name: "Reading")
+    } else {
+        redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Reading")
+    }
+    let start = std.perf.now_ns()
+    let live = redplot.ui.prepare(redplot.ui.scene(chart, 1000.0, 300.0, sh))
+    let prepare_us = (std.perf.now_ns() - start) / 1000
+    let state = demo.State { live: move live, hover: .None }
+
+    let w = ui.Scene.open<demo.Msg>(64, 1000.0, 300.0)
+    w.prefer(.Instant)
+    let text = ui.OutlineText { advance: 8.5 }
+    let zero = ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 }
+    let ev: buf<ui.engine.HostEvent> = std.buf.filled<ui.engine.HostEvent>(16, zero)
+
+    let routed: Vec<u64> = []
+    let encoded: Vec<u64> = []
+    let submitted: Vec<u64> = []
+    let valid: u64 = 0
+    let no_frame: u64 = 0
+    let merged: u64 = 0
+    let stray: u64 = 0
+    let next: u64 = 0
+    let posted: u64 = 0
+    let last = std.perf.now_ns()
+    while next < WARMUP + SAMPLES && std.perf.now_ns() - last < GIVE_UP_NS {
+        if post && posted < MOVES && std.perf.now_ns() - last >= PACE_NS {
+            let (x, y) = at(posted)
+            let _ = sh.post_event(ui.engine.EV_MOVE, 0u32, x * 16, y * 16)
+            posted += 1
+            last = std.perf.now_ns()
+        }
+        for i in 0u64..16 { std.buf.set<ui.engine.HostEvent>(mut ev, i, zero) }
+        let open = {
+            let into: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut ev, 0u64, 16u64)
+            sh.poll_inputs_with(4u64, mut into, mut w, mut state, text, demo.draw, demo.on)
+        }
+        if !open { break }
+        let t_routed = std.perf.now_ns()
+        let kind = w.step_with(state, mut sh, text, demo.draw)
+        let t_encoded = std.perf.now_ns()
+        // `present` returns 0 when the host skipped the frame.
+        let shown = !(kind is ui.engine.FrameKind.Idle) && sh.present(mut w, kind, w.wants_frame()) > 0
+        let t_submitted = std.perf.now_ns()
+        if shown { last = t_submitted }
+
+        let moves: u64 = 0
+        let t_ev: u64 = 0
+        let to: (i32, i32) = (0, 0)
+        for i in 0u64..16 {
+            let e = std.buf.get<ui.engine.HostEvent>(ev, i)
+            if e.kind != ui.engine.EV_MOVE { continue }
+            moves += 1
+            if e.t_ns >= t_ev {
+                t_ev = e.t_ns
+                to = (pixel(e.a), pixel(e.b))
+            }
+        }
+        if moves == 0 { continue }
+        let us = ((t_routed - t_ev) / 1000, (t_encoded - t_ev) / 1000, (t_submitted - t_ev) / 1000)
+        let times = "at ${to.0},${to.1} moves=$moves shown=$shown routed_us=${us.0} encoded_us=${us.1} submitted_us=${us.2}"
+
+        // The host merges waiting moves into one event, so only a skipped position shows it.
+        let i = next
+        while i < MOVES && at(i) != to { i += 1 }
+        if i == MOVES {
+            std.sys.Stdio.write_out("stray $times\n")?
+            // A pointer that appears sends a move of its own before the first position.
+            if next > 0 { stray += 1 }
+            continue
+        }
+        std.sys.Stdio.write_out("move ${i + 1} $times\n")?
+        merged += i - next
+        next = i + 1
+        if i < WARMUP || i >= WARMUP + SAMPLES { continue }
+        routed.push(us.0)
+        encoded.push(us.1)
+        submitted.push(us.2)
+        if !shown { no_frame += 1 }
+        if moves > 1 { merged += 1 }
+        if shown && moves == 1 { valid += 1 }
+    }
+    let triangles = sh.core.fb.tris.len()
+    sh.close()
+    if submitted.len() < SAMPLES {
+        std.sys.Stdio.eprintln("bench: only ${submitted.len()} of $SAMPLES samples arrived, $merged moves merged, $stray stray")
+        return 1u8
+    }
+    std.sys.Stdio.write_out("valid no_frame merged stray triangles prepare_us routed_p50 p95 max encoded_p50 p95 max submitted_p50 p95 max\n")?
+    std.sys.Stdio.write_out("$valid $no_frame $merged $stray $triangles $prepare_us ${spread(routed)} ${spread(encoded)} ${spread(submitted)}\n")?
+    if valid == SAMPLES && merged + stray == 0 && percentile(submitted, 95) < LIMIT_US { 0u8 } else { 1u8 }
+}
+
+namespace demo.bench_line
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(false, true)? } }
+
+namespace demo.bench_scatter
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(true, true)? } }
+
+namespace demo.bench_line_ptr
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(false, false)? } }
+
+namespace demo.bench_scatter_ptr
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(true, false)? } }

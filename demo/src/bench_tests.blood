@@ -1,0 +1,6 @@
+namespace demo.bench
+
+test "the 95th percentile of 1 to 100 is 95" {
+    let values: Vec<u64> = [100 - i for i in 0u64..100]
+    assert percentile(values, 95) == 95
+}
