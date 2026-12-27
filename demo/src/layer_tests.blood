@@ -4,10 +4,10 @@ struct Volume { day: str, n: f64 }
 
 test "a hand-built layer shares its axes with a built-in bar" {
     let volumes: Vec<Volume> = [Volume { day: "Mon", n: 10.0 }, Volume { day: "Tue", n: 40.0 }]
-    let marks: Vec<redplot.Mark> = [.Box {
-        x0: .Cat { name: "Mon", shift: -0.25 }, x1: .Cat { name: "Mon", shift: 0.25 }, y0: .Num(40.0), y1: .Num(80.0)
-    }]
-    let targets: Vec<redplot.Target> = [redplot.Target { at: redplot.At { x: .Cat { name: "Mon", shift: 0.0 }, y: .Num(80.0) }, row: 7 }]
+    let marks: Vec<redplot.Mark> = [redplot.Mark.box(
+        redplot.Pos.cat("Mon", -0.25), redplot.Pos.cat("Mon", 0.25), redplot.Pos.num(40.0), redplot.Pos.num(80.0),
+    )]
+    let targets: Vec<redplot.Target> = [redplot.Target.new(redplot.At.new(redplot.Pos.cat("Mon", 0.0), redplot.Pos.num(80.0)), 7)]
     let s = redplot.new()
         .bar(volumes, { r => r.day.clone() }, { r => r.n }, name: "Volume")
         .add(redplot.layer("Range", .SharedX, move marks, move targets))

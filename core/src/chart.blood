@@ -2,21 +2,29 @@ namespace redplot
 
 /// A position on an axis: a number, or a category plus an offset across its band (-0.5..0.5).
 @derive(Eq, Show) pub enum Pos { Num(f64), Cat { name: str, shift: f64 } }
+pub fn Pos.num(n: f64) -> redplot.Pos { .Num(n) }
+pub fn Pos.cat(name: str, shift: f64) -> redplot.Pos { .Cat { name: name.clone(), shift } }
 
 @derive(Eq, Show) pub struct At { x: redplot.Pos, y: redplot.Pos }
+pub fn At.new(move x: redplot.Pos, move y: redplot.Pos) -> redplot.At { At { x: move x, y: move y } }
 
 /// Turns a caller's x value into a position.
 pub trait AxisValue { fn axis_pos(v: Self) -> redplot.Pos }
-impl AxisValue for f64 { fn axis_pos(v: f64) -> redplot.Pos { .Num(v) } }
-impl AxisValue for str { fn axis_pos(v: str) -> redplot.Pos { .Cat { name: v.clone(), shift: 0.0 } } }
+impl AxisValue for f64 { fn axis_pos(v: f64) -> redplot.Pos { Pos.num(v) } }
+impl AxisValue for str { fn axis_pos(v: str) -> redplot.Pos { Pos.cat(v, 0.0) } }
 
-/// A shape in data units. The chart turns it into pixels once every layer is known.
+/// A shape in data units, turned into pixels once every layer is known. Build it with the functions below: its form may change until 1.0.
 @derive(Eq, Show)
 pub enum Mark {
     Box { x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos, y1: redplot.Pos }
     Path { pts: Vec<redplot.At> }
     Point { at: redplot.At }
 }
+pub fn Mark.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos) -> redplot.Mark {
+    .Box { x0: move x0, x1: move x1, y0: move y0, y1: move y1 }
+}
+pub fn Mark.path(move pts: Vec<redplot.At>) -> redplot.Mark { .Path { pts: move pts } }
+pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } }
 
 /// How the chart places a layer against the others.
 @derive(Copy, Eq, Show) pub enum Place { Overlaid }
@@ -26,6 +34,7 @@ pub enum Mark {
 
 /// A selectable position and the caller's original row number.
 pub struct Target { at: redplot.At, row: u64 }
+pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at: move at, row } }
 
 pub struct Layer {
     name: str
@@ -57,7 +66,7 @@ pub fn Chart.bar<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: T
     let marks: Vec<redplot.Mark> = []
     let targets = targets_of(rows, x, y)
     for t in targets {
-        marks.push(.Box { x0: shifted(t.at.x, -0.5), x1: shifted(t.at.x, 0.5), y0: .Num(0.0), y1: t.at.y.clone() })
+        marks.push(Mark.box(shifted(t.at.x, -0.5), shifted(t.at.x, 0.5), Pos.num(0.0), t.at.y.clone()))
     }
     let l = redplot.layer(o.name, .SharedX, move marks, move targets)
     c.add(move l)
@@ -66,7 +75,7 @@ pub fn Chart.bar<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: T
 /// Adds one line through the rows, in the order given.
 pub fn Chart.line<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
     let targets = targets_of(rows, x, y)
-    let marks: Vec<redplot.Mark> = [.Path { pts: [t.at.clone() for t in targets] }]
+    let marks: Vec<redplot.Mark> = [Mark.path([t.at.clone() for t in targets])]
     let l = redplot.layer(o.name, .SharedX, move marks, move targets)
     c.add(move l)
 }
@@ -74,7 +83,7 @@ pub fn Chart.line<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: 
 /// Adds a dot for each row.
 pub fn Chart.scatter<T>(move c: redplot.Chart, rows: [T], x: T -> f64, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
     let targets = targets_of(rows, x, y)
-    let marks: Vec<redplot.Mark> = [.Point { at: t.at.clone() } for t in targets]
+    let marks: Vec<redplot.Mark> = [Mark.point(t.at.clone()) for t in targets]
     let l = redplot.layer(o.name, .Nearest, move marks, move targets)
     c.add(move l)
 }
@@ -82,14 +91,14 @@ pub fn Chart.scatter<T>(move c: redplot.Chart, rows: [T], x: T -> f64, y: T -> f
 priv fn targets_of<T, X: redplot.AxisValue>(rows: [T], x: T -> X, y: T -> f64) -> Vec<redplot.Target> {
     let out: Vec<redplot.Target> = []
     for i in 0..rows.len {
-        out.push(Target { at: At { x: x(rows[i]).axis_pos(), y: .Num(y(rows[i])) }, row: i })
+        out.push(Target.new(At.new(x(rows[i]).axis_pos(), Pos.num(y(rows[i]))), i))
     }
     out
 }
 
 priv fn shifted(p: redplot.Pos, shift: f64) -> redplot.Pos {
     match p {
-        .Num(n) => .Num(n)
-        .Cat { name, .. } => .Cat { name: name.clone(), shift }
+        .Num(n) => Pos.num(n)
+        .Cat { name, .. } => Pos.cat(name, shift)
     }
 }

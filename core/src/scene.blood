@@ -14,7 +14,7 @@ pub enum Shape {
 /// A selected target. Read it through `Scene.rows` and `Scene.hover`.
 @derive(Copy, Eq, Show) pub struct Selection { layer: u64, target: u64 }
 
-priv struct Spot { px: redplot.Pt, x: redplot.Pos, value: f64, row: u64 }
+priv struct Spot { target: u64, px: redplot.Pt, x: redplot.Pos, value: f64, row: u64 }
 priv struct Series { name: str, pick: redplot.Pick, ink: redplot.Rgba, spots: Vec<Spot> }
 
 /// A prepared chart in pixels. Build it once with `Chart.scene`, then draw and hover without rebuilding.
@@ -238,9 +238,10 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, measure: (str, f64) -> f64)
             }
         }
         let spots: Vec<Spot> = []
-        for t in c.layers[i].targets {
+        for j in 0..c.layers[i].targets.len() {
+            let t = c.layers[i].targets[j]
             let .Some(px) = plot.point(t.at.x, t.at.y) else { continue }
-            if t.at.y is .Num(value) { spots.push(Spot { px, x: t.at.x.clone(), value, row: t.row }) }
+            if t.at.y is .Num(value) { spots.push(Spot { target: j, px, x: t.at.x.clone(), value, row: t.row }) }
         }
         series.push(Series { name: c.layers[i].name.clone(), pick: c.layers[i].pick, ink, spots: move spots })
     }

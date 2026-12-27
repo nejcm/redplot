@@ -2,7 +2,9 @@ namespace redplot
 
 priv fn Scene.spot(s: redplot.Scene, sel: redplot.Selection) -> Option<view Spot> {
     if sel.layer >= s.series.len() { return .None }
-    s.series[sel.layer].spots.get_view(sel.target)
+    let spots = s.series[sel.layer].spots
+    let .Some(i) = spots.find_index({ t => t.target == sel.target }) else { return .None }
+    spots.get_view(i)
 }
 
 /// The target nearest to a pixel, by each layer's own `Pick` rule; none outside the plot area.
@@ -19,7 +21,7 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
             let dy = std.f64.abs(at.y - y)
             let d = if shared { std.f64.abs(at.x - x) } else { std.f64.hypot(at.x - x, dy) }
             if d < near || (d == near && dy < tie) {
-                best = .Some(Selection { layer: i, target: j })
+                best = .Some(Selection { layer: i, target: s.series[i].spots[j].target })
                 near = d
                 tie = dy
             }

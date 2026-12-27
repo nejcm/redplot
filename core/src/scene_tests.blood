@@ -169,6 +169,20 @@ test "a selection that no longer exists shows nothing" {
     }
 }
 
+test "a selection keeps its row when other rows are skipped, and shows nothing once its own row is" {
+    let before: Vec<Dot> = [Dot { x: 1.0, y: 10.0 }, Dot { x: 2.0, y: 20.0 }]
+    let after: Vec<Dot> = [Dot { x: 1.0, y: std.f64.NAN }, Dot { x: 2.0, y: 20.0 }]
+    let old = prepared(redplot.new().line(before, { r => r.x }, { r => r.y }))
+    let first = picked(old, 40.0, 100.0)
+    let second = picked(old, 440.0, 100.0)
+    assert old.rows(first) == [0]
+    let s = prepared(redplot.new().line(after, { r => r.x }, { r => r.y }))
+    assert s.rows(first).len() == 0
+    assert s.hover(first).len() == 0
+    assert s.rows(second) == [1]
+    assert texts(s.hover(second), .Right) == ["20"]
+}
+
 test "an empty chart says so and picks nothing" {
     let none: Vec<Sale> = []
     let empty = prepared(redplot.new().bar(none, { r => r.month.clone() }, { r => r.revenue }))

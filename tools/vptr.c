@@ -1,5 +1,4 @@
-// Virtual pointer for a wlroots compositor (wlr-virtual-pointer-unstable-v1).
-// Reads "x y" lines on stdin and moves the pointer there, in output pixels. Usage: vptr <width> <height>
+// Virtual pointer for a wlroots compositor (wlr-virtual-pointer-unstable-v1): moves to each "x y" line on stdin, in output pixels.
 // Build: clang -O1 -Wall -o build/vptr tools/vptr.c -lwayland-client
 #include <stdio.h>
 #include <stdlib.h>

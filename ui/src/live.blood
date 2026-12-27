@@ -16,6 +16,9 @@ pub fn prepare(move scene: redplot.Scene) -> redplot.ui.Live {
     Live { scene: move scene, tris: move tris }
 }
 
+/// The scene being drawn, for `Scene.rows` and `Scene.warnings`.
+pub fn Live.scene(l: redplot.ui.Live) -> view redplot.Scene from { l } { l.scene }
+
 /// Draws the chart and, for `hover`, its highlight and tooltip. `on_hover` makes the message for a changed selection.
 pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>,
                  on_hover: |Option<redplot.Selection>| -> Msg from { on_hover }) {

@@ -27,7 +27,8 @@ fn revenue_and_goal() -> redplot.Chart {
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
-    let page = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let back = redplot.default_style().background
+    let page = v.style(ui.Style { bg: .Some(ui.Color.srgb(back.r, back.g, back.b, back.a)) })
     v.stack("page", ui.Box { h: .Fill, style: page }) { mut v =>
         redplot.ui.show(s.live, mut v, "chart", s.hover, { sel => Msg.Hover(sel) })
     }
