@@ -146,6 +146,12 @@ test "hover lists every series at the picked x" {
     assert texts(tip, .Right) == ["80", "60"]
 }
 
+test "the first hover shape is the highlight that goes behind the chart" {
+    let s = prepared(sales_and_goals())
+    let tip = s.hover(picked(s, 200.0, 20.0))
+    assert tip[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (143.0, 12.0, 94.0, 200.0)
+}
+
 test "the tooltip stays inside the chart" {
     let s = prepared(sales_and_goals())
     let apr = picked(s, 440.0, 200.0)

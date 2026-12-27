@@ -1,10 +1,42 @@
 namespace demo
 
-@derive(Copy, Eq) enum Msg { Never }
-struct State { chart: redplot.Chart }
+struct Sale { month: str, revenue: f64 }
+struct Goal { month: str, amount: f64 }
 
-fn draw(s: State, mut v: ui.View<Msg>) { redplot.ui.show(s.chart, mut v, "chart") }
-fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> { move cmds }
+@derive(Copy, Eq) enum Msg { Hover(Option<redplot.Selection>) }
+struct State { live: redplot.ui.Live, hover: Option<redplot.Selection> }
+
+fn revenue_and_goal() -> redplot.Chart {
+    let sales: Vec<Sale> = [
+        Sale { month: "January", revenue: 420.0 }, Sale { month: "February", revenue: 515.0 },
+        Sale { month: "March", revenue: 480.0 }, Sale { month: "April", revenue: 610.0 },
+        Sale { month: "May", revenue: 735.0 }, Sale { month: "June", revenue: 690.0 },
+        Sale { month: "July", revenue: 820.0 }, Sale { month: "August", revenue: 905.0 },
+    ]
+    // The goal was raised in April, so that month has two rows.
+    let goals: Vec<Goal> = [
+        Goal { month: "January", amount: 450.0 }, Goal { month: "February", amount: 475.0 },
+        Goal { month: "March", amount: 500.0 }, Goal { month: "April", amount: 525.0 },
+        Goal { month: "April", amount: 700.0 }, Goal { month: "May", amount: 740.0 },
+        Goal { month: "June", amount: 775.0 }, Goal { month: "July", amount: 810.0 },
+        Goal { month: "August", amount: 850.0 },
+    ]
+    redplot.new()
+        .bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .line(goals, { r => r.month.clone() }, { r => r.amount }, name: "Goal")
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let page = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    v.stack("page", ui.Box { h: .Fill, style: page }) { mut v =>
+        redplot.ui.show(s.live, mut v, "chart", s.hover, { sel => Msg.Hover(sel) })
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg { .Hover(sel) => { s.hover = sel } }
+    move cmds
+}
 
 pub fn main() -> u8 needs { std.sys.Stdio } {
     provide { ui.WindowHost } {
@@ -14,7 +46,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } {
             return 2u8
         }
         let scene = ui.Scene.open<Msg>(64, 1000.0, 300.0)
-        let state = State { chart: redplot.new() }
+        let state = State { live: redplot.ui.prepare(redplot.ui.scene(revenue_and_goal(), 1000.0, 300.0, sh)), hover: .None }
         sh.run_with(mut scene, mut state, 0u64, draw, on)
         sh.close()
         0u8

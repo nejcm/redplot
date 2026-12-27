@@ -45,36 +45,46 @@ priv fn srgb(hex: u32, a: f32) -> redplot.Rgba {
     Rgba { r: (hex >> 16).to_u8(), g: (hex >> 8).to_u8(), b: hex.to_u8(), a }
 }
 
+// Mixed here because Blood UI blends translucent colours in linear light and SVG does not, so one alpha would give two looks.
+priv fn mix(ink: redplot.Rgba, share: f64, back: redplot.Rgba) -> redplot.Rgba {
+    Rgba { r: mix_byte(ink.r, share, back.r), g: mix_byte(ink.g, share, back.g), b: mix_byte(ink.b, share, back.b), a: 1.0 }
+}
+
+priv fn mix_byte(ink: u8, share: f64, back: u8) -> u8 { std.f64.round(ink.to_f64() * share + back.to_f64() * (1.0 - share)).to_u8() }
+
 pub fn default_style() -> redplot.Style {
+    let background = srgb(0xffffff, 1.0)
+    let text = srgb(0x0f172a, 1.0)
+    let muted = srgb(0x64748b, 1.0)
     Style {
         palette: [
             srgb(0x2563eb, 1.0), srgb(0xf97316, 1.0), srgb(0x10b981, 1.0),
             srgb(0x8b5cf6, 1.0), srgb(0xec4899, 1.0), srgb(0x06b6d4, 1.0),
         ]
-        background: srgb(0xffffff, 1.0)
-        text: srgb(0x0f172a, 1.0)
-        muted: srgb(0x64748b, 1.0)
+        background
+        text
+        muted
         margin: 12.0
         label_size: 11.0
         label_gap: 8.0
         x_ticks: 10.0
         y_ticks: 5.0
-        grid: srgb(0x0f172a, 0.12)
+        grid: mix(text, 0.12, background)
         grid_width: 1.0
         band_padding: 0.1
         bar_inset: 1.0
         bar_radius: 0.0
         line_width: 2.0
         dot_radius: 2.5
-        band: srgb(0x64748b, 0.14)
+        band: mix(muted, 0.14, background)
         band_inset: 3.0
         band_radius: 4.0
-        rule: srgb(0x0f172a, 0.25)
+        rule: mix(text, 0.25, background)
         rule_width: 1.0
         picked_radius: 5.0
         picked_ring: 1.5
         tip_fill: srgb(0xffffff, 0.92)
-        tip_border: srgb(0x0f172a, 0.12)
+        tip_border: mix(text, 0.12, background)
         tip_border_width: 1.0
         tip_radius: 10.0
         tip_pad_x: 10.0

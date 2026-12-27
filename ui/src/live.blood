@@ -1,5 +1,117 @@
 namespace redplot.ui
 
-pub fn show<Msg>(c: redplot.Chart, mut v: ui.View<Msg>, key: str) {
-    v.text(key, "redplot", ui.StyleId.none())
+/// A prepared chart, ready to draw. Keep it in the app's state and build it again only when the data or the size changes.
+pub struct Live { priv scene: redplot.Scene, priv tris: Vec<ui.engine.TriInst> }
+
+/// `Chart.scene` with the window's real font widths.
+pub fn scene(c: redplot.Chart, w: f64, h: f64, sh: ui.Window) -> redplot.Scene needs { ui.WindowHost } {
+    c.scene(w, h) { (text: str, size: f64) -> f64 => sh.measure_text(text, size.to_f32(), ui.FACE_REGULAR, "").to_f64() }
+}
+
+pub fn prepare(move scene: redplot.Scene) -> redplot.ui.Live {
+    let tris: Vec<ui.engine.TriInst> = []
+    for s in scene.shapes {
+        if s is .Path { pts, ink, width } { add_path(mut tris, pts, color(ink), width) }
+    }
+    Live { scene: move scene, tris: move tris }
+}
+
+/// Draws the chart and, for `hover`, its highlight and tooltip. `on_hover` makes the message for a changed selection.
+pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>,
+                 on_hover: |Option<redplot.Selection>| -> Msg from { on_hover }) {
+    v.stack(key, ui.Box { w: ui.Sizing.fixed(l.scene.w.to_f32()), h: ui.Sizing.fixed(l.scene.h.to_f32()) }) { mut v =>
+        let over = if hover is .Some(sel) { l.scene.hover(sel) } else { [] }
+        if over.len() > 0 { paint(mut v, over[0..1], l.scene.w) }
+        // shortcut: a group paints rects, then lines, then text, so a line is always above the bars; use one group per layer when that order matters.
+        paint(mut v, l.scene.shapes, l.scene.w)
+        v.tris(l.tris)
+        if over.len() > 0 {
+            v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, over[1..over.len()], l.scene.w) }
+        }
+    }
+    v.on_input { move e =>
+        match e.kind {
+            .Move => {
+                let next = l.scene.pick(e.x.to_f64(), e.y.to_f64())
+                if next == hover { .Pass } else { .Send(on_hover(next)) }
+            }
+            .Leave => if hover is .None { .Pass } else { .Send(on_hover(.None)) }
+            _ => .Pass
+        }
+    }
+}
+
+priv fn paint<Msg>(mut v: ui.View<Msg>, shapes: [redplot.Shape], room: f64) {
+    for s in shapes {
+        match s {
+            .Rect { x, y, w, h, fill, radius, border, border_ink } => {
+                let _ = v.paint_rect(ui.PaintRect {
+                    at: area(x, y, w, h), fill: color(fill), radius: radius.to_f32()
+                    border_w: border.to_f32(), border_color: color(border_ink)
+                })
+            }
+            .Text { x, y, text, size, bold, ink, align } => {
+                let (left, side) = match align {
+                    .Left => (x, ui.TextAlign.Left)
+                    .Center => (x - room / 2.0, ui.TextAlign.Center)
+                    .Right => (x - room, ui.TextAlign.Right)
+                }
+                let face = if bold { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }
+                let _ = v.paint_text(text, ui.PaintText {
+                    at: area(left, y - size, room, 2.0 * size), color: color(ink), font: ui.Font.aligned(size.to_f32(), face, side)
+                })
+            }
+            .Path { .. } => {}
+        }
+    }
+}
+
+priv fn area(x: f64, y: f64, w: f64, h: f64) -> ui.Rect { ui.Rect.new(x.to_f32(), y.to_f32(), w.to_f32(), h.to_f32()) }
+
+priv fn color(c: redplot.Rgba) -> ui.Color { ui.Color.srgb(c.r, c.g, c.b, c.a) }
+
+priv fn add_path(mut out: Vec<ui.engine.TriInst>, pts: [redplot.Pt], ink: ui.Color, width: f64) {
+    let lo = std.f64.INFINITY
+    let hi = std.f64.NEG_INFINITY
+    for p in pts {
+        lo = std.f64.min(lo, p.x)
+        hi = std.f64.max(hi, p.x)
+    }
+    // shortcut: dense paths skip the soft edge to stay inside the frame budget, replace with per-pixel min/max reduction when downsampling lands
+    // Up to 200 points are cheap at any density, so a short vertical path stays soft.
+    let dense = pts.len.to_f64() > 2.0 * std.f64.max(hi - lo, 100.0)
+    for i in 1..pts.len {
+        if pts[i] == pts[i - 1] { continue }
+        if dense {
+            add_quad(mut out, quad(pts[i - 1], pts[i], width / 2.0, -width / 2.0), ink, ink)
+            continue
+        }
+        // The 1 px fade straddles the edge, so the line still looks `width` wide.
+        let inner = std.f64.max(width - 1.0, 0.0) / 2.0
+        let outer = inner + 1.0
+        let clear = ui.Color { a: 0.0, ..ink }
+        add_quad(mut out, quad(pts[i - 1], pts[i], inner, -inner), ink, ink)
+        add_quad(mut out, quad(pts[i - 1], pts[i], inner, outer), ink, clear)
+        add_quad(mut out, quad(pts[i - 1], pts[i], -inner, -outer), ink, clear)
+    }
+}
+
+// Corners run around the strip: a and b at offset `near`, then b and a at `far`.
+priv fn quad(a: redplot.Pt, b: redplot.Pt, near: f64, far: f64) -> [redplot.Pt; 4] {
+    let len = std.f64.hypot(b.x - a.x, b.y - a.y)
+    let nx = (a.y - b.y) / len
+    let ny = (b.x - a.x) / len
+    [
+        redplot.Pt { x: a.x + nx * near, y: a.y + ny * near }, redplot.Pt { x: b.x + nx * near, y: b.y + ny * near },
+        redplot.Pt { x: b.x + nx * far, y: b.y + ny * far }, redplot.Pt { x: a.x + nx * far, y: a.y + ny * far },
+    ]
+}
+
+priv fn add_quad(mut out: Vec<ui.engine.TriInst>, q: [redplot.Pt; 4], near: ui.Color, far: ui.Color) {
+    out.push(tri(q[0], q[1], q[2], near, near, far))
+    out.push(tri(q[0], q[2], q[3], near, far, far))
+}
+
+priv fn tri(a: redplot.Pt, b: redplot.Pt, c: redplot.Pt, ink_a: ui.Color, ink_b: ui.Color, ink_c: ui.Color) -> ui.engine.TriInst {
+    ui.engine.tri_inst(a.x.to_f32(), a.y.to_f32(), b.x.to_f32(), b.y.to_f32(), c.x.to_f32(), c.y.to_f32(), ink_a, ink_b, ink_c, 1.0, ui.engine.NO_CLIP, 0u32)
 }

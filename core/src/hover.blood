@@ -33,7 +33,7 @@ pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
     if s.spot(sel) is .Some(t) { [t.row] } else { [] }
 }
 
-/// The highlight, dot and tooltip for a selection; empty when it no longer exists.
+/// The highlight, dot and tooltip for a selection; empty when it no longer exists. Draw the first shape, the highlight, behind the chart.
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Vec<redplot.Shape> {
     let .Some(picked) = s.spot(sel) else { return [] }
     let at = picked.px
