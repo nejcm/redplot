@@ -1,0 +1,187 @@
+namespace redplot
+
+struct Sale { month: str, revenue: f64 }
+struct Goal { label: str, value: f64 }
+struct Dot { x: f64, y: f64 }
+
+fn sales() -> Vec<Sale> {
+    [
+        Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 },
+        Sale { month: "Mar", revenue: 20.0 }, Sale { month: "Apr", revenue: 60.0 },
+    ]
+}
+
+fn sales_and_goals() -> redplot.Chart {
+    let goals: Vec<Goal> = [Goal { label: "Feb", value: 60.0 }, Goal { label: "Apr", value: 40.0 }]
+    redplot.new()
+        .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .line(goals, { r => r.label.clone() }, { r => r.value }, name: "Goal")
+}
+
+// 20 px wide labels make the plot 400 x 200 at (40, 12), so a month is 100 px and a unit of revenue 2.5 px.
+fn prepared(c: redplot.Chart) -> redplot.Scene {
+    c.scene(452.0, 243.0) { (_t: str, _size: f64) -> f64 => 20.0 }
+}
+
+fn picked(s: redplot.Scene, x: f64, y: f64) -> redplot.Selection {
+    s.pick(x, y) ?? Selection { layer: 99, target: 99 }
+}
+
+fn texts(shapes: [redplot.Shape], want: redplot.Align) -> Vec<str> {
+    let out: Vec<str> = []
+    for s in shapes { if s is .Text { text, align, .. } && align == want { out.push(text.clone()) } }
+    out
+}
+
+test "a bar and a line share one category axis" {
+    let s = prepared(sales_and_goals())
+    let blue = redplot.default_style().palette[0]
+    let bars: Vec<(f64, f64, f64, f64)> = []
+    let line: Vec<redplot.Pt> = []
+    for shape in s.shapes {
+        match shape {
+            .Rect { x, y, w, h, fill, .. } => { if fill == blue { bars.push((std.f64.round(x), y, std.f64.round(w), h)) } }
+            .Path { pts, .. } => { line = pts.clone() }
+            .Text { .. } => {}
+        }
+    }
+    assert bars == [(46.0, 112.0, 88.0, 100.0), (146.0, 12.0, 88.0, 200.0), (246.0, 162.0, 88.0, 50.0), (346.0, 62.0, 88.0, 150.0)]
+    assert line == [Pt { x: 190.0, y: 62.0 }, Pt { x: 390.0, y: 112.0 }]
+    assert texts(s.shapes, .Center) == ["Jan", "Feb", "Mar", "Apr"]
+}
+
+test "bars on a number axis are as wide as their spacing allows" {
+    let rows: Vec<Dot> = [Dot { x: 2020.0, y: 1.0 }, Dot { x: 2021.0, y: 2.0 }, Dot { x: 2023.0, y: 3.0 }]
+    let s = prepared(redplot.new().bar(rows, { r => r.x }, { r => r.y }))
+    let blue = redplot.default_style().palette[0]
+    let bars: Vec<(f64, f64)> = []
+    for shape in s.shapes { if shape is .Rect { x, w, fill, .. } && fill == blue { bars.push((std.f64.round(x), std.f64.round(w))) } }
+    assert bars == [(46.0, 88.0), (146.0, 88.0), (346.0, 88.0)]
+}
+
+test "value ticks are round, and only boxes force the axis to include zero" {
+    let rows: Vec<Dot> = [Dot { x: 1.0, y: 41.0 }, Dot { x: 2.0, y: 58.7 }]
+    let line = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }))
+    assert texts(line.shapes, .Right) == ["40", "45", "50", "55", "60"]
+    let bar = prepared(redplot.new().bar(rows, { r => r.x }, { r => r.y }))
+    assert texts(bar.shapes, .Right) == ["0", "10", "20", "30", "40", "50", "60"]
+    let floating: Vec<redplot.Mark> = [.Box { x0: .Num(0.0), x1: .Num(1.0), y0: .Num(41.0), y1: .Num(58.7) }]
+    let boxed = prepared(redplot.new().add(redplot.layer("", .SharedX, move floating, [])))
+    assert texts(boxed.shapes, .Right) == ["0", "10", "20", "30", "40", "50", "60"]
+    let small: Vec<Dot> = [Dot { x: 1.0, y: -0.1 }, Dot { x: 2.0, y: 0.3 }]
+    let fractions = prepared(redplot.new().line(small, { r => r.x }, { r => r.y }))
+    assert texts(fractions.shapes, .Right) == ["-0.1", "0.0", "0.1", "0.2", "0.3"]
+}
+
+test "the left margin follows the measure function" {
+    let wide = sales_and_goals().scene(452.0, 243.0) { (_t: str, _size: f64) -> f64 => 60.0 }
+    let labels: Vec<f64> = []
+    for shape in wide.shapes { if shape is .Text { x, align, .. } && align == .Right { labels.push(x) } }
+    assert labels == [72.0, 72.0, 72.0, 72.0, 72.0]
+}
+
+test "crowded labels are thinned" {
+    let s = sales_and_goals().scene(452.0, 243.0) { (_t: str, size: f64) -> f64 => size * 10.0 }
+    assert texts(s.shapes, .Center) == ["Jan", "Mar"]
+}
+
+test "rows that do not fit are skipped with a warning and later rows keep their number" {
+    let nan = std.f64.NAN
+    let marks: Vec<redplot.Mark> = [
+        .Point { at: At { x: .Num(1.0), y: .Num(2.0) } },
+        .Point { at: At { x: .Cat { name: "Jan", shift: 0.0 }, y: .Num(3.0) } },
+    ]
+    let rows: Vec<Dot> = [Dot { x: 1.0, y: nan }, Dot { x: std.f64.INFINITY, y: 1.0 }, Dot { x: 3.0, y: 5.0 }, Dot { x: 4.0, y: 1e308 }]
+    let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Goal").add(redplot.layer("", .Nearest, move marks, [])))
+    assert s.warnings == [
+        "Goal: skipped 3 with a NaN, infinite or too large value",
+        "Layer 2: skipped 1 that do not fit the number axis",
+    ]
+    let sel = picked(s, 40.0, 12.0)
+    assert s.rows(sel) == [2]
+
+    let dots: Vec<Dot> = [Dot { x: 1.0, y: 2.0 }, Dot { x: 2.0, y: 3.0 }]
+    let months = prepared(sales_and_goals().line(dots, { r => r.x }, { r => r.y }, name: "Dots"))
+    assert months.warnings == ["Dots: skipped 2 that do not fit the category axis"]
+}
+
+test "a line picks by x and a scatter by the nearest point" {
+    let rows: Vec<Dot> = [Dot { x: 0.0, y: 0.0 }, Dot { x: 5.0, y: 100.0 }, Dot { x: 10.0, y: 0.0 }]
+    let line = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }))
+    let scatter = prepared(redplot.new().scatter(rows, { r => r.x }, { r => r.y }))
+    // 80 px left of the middle point and 200 px below it.
+    assert line.pick(160.0, 212.0) is .Some(a) && line.rows(a) == [1]
+    assert scatter.pick(160.0, 212.0) is .Some(b) && scatter.rows(b) == [0]
+}
+
+test "the pointer picks nothing outside the plot area" {
+    let s = prepared(sales_and_goals())
+    assert s.pick(40.0, 12.0) is .Some(_)
+    assert s.pick(440.0, 212.0) is .Some(_)
+    assert s.pick(39.0, 100.0) is .None
+    assert s.pick(441.0, 100.0) is .None
+    assert s.pick(200.0, 11.0) is .None
+    assert s.pick(200.0, 213.0) is .None
+}
+
+test "a line with one usable point draws no path" {
+    let rows: Vec<Dot> = [Dot { x: 1.0, y: 5.0 }, Dot { x: 2.0, y: std.f64.NAN }]
+    let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }))
+    for shape in s.shapes { assert !(shape is .Path { .. }) }
+}
+
+test "hovering a scatter point shows that point's value" {
+    let rows: Vec<Dot> = [Dot { x: 0.0, y: 4.5 }, Dot { x: 10.0, y: 7.0 }]
+    let s = prepared(redplot.new().scatter(rows, { r => r.x }, { r => r.y }, name: "Trips"))
+    let tip = s.hover(picked(s, 430.0, 20.0))
+    assert texts(tip, .Left) == ["10", "Trips"]
+    assert texts(tip, .Right) == ["7"]
+}
+
+test "hover lists every series at the picked x" {
+    let s = prepared(sales_and_goals())
+    let feb = picked(s, 200.0, 20.0)
+    let tip = s.hover(feb)
+    assert texts(tip, .Left) == ["Feb", "Revenue", "Goal"]
+    assert texts(tip, .Right) == ["80", "60"]
+}
+
+test "the tooltip stays inside the chart" {
+    let s = prepared(sales_and_goals())
+    let apr = picked(s, 440.0, 200.0)
+    let boxes: Vec<(f64, f64)> = []
+    for shape in s.hover(apr) { if shape is .Rect { x, w, radius, .. } && radius == 10.0 { boxes.push((x, w)) } }
+    assert boxes.len() == 1
+    assert boxes[0].0 + boxes[0].1 == 378.0
+}
+
+test "a selection that no longer exists shows nothing" {
+    let s = prepared(sales_and_goals())
+    for gone in [Selection { layer: 0, target: 4 }, Selection { layer: 2, target: 0 }] {
+        assert s.hover(gone).len() == 0
+        assert s.rows(gone).len() == 0
+    }
+}
+
+test "an empty chart says so and picks nothing" {
+    let none: Vec<Sale> = []
+    let empty = prepared(redplot.new().bar(none, { r => r.month.clone() }, { r => r.revenue }))
+    assert texts(empty.shapes, .Center) == ["No data"]
+    assert empty.shapes.len() == 1
+    assert empty.pick(100.0, 100.0) is .None
+}
+
+test "extreme but finite values still lay out" {
+    let cases: Vec<Vec<Dot>> = [
+        [Dot { x: 0.0, y: 0.0 }],
+        [Dot { x: 1e300, y: -1e300 }, Dot { x: -1e300, y: 1e300 }],
+        [Dot { x: 5e-324, y: 0.0 }, Dot { x: 0.0, y: 5e-324 }],
+        [Dot { x: 1e15, y: 1.0 }, Dot { x: 1e15, y: 1.0000000000000002 }],
+    ]
+    for rows in cases {
+        let s = prepared(redplot.new().bar(rows, { r => r.x }, { r => r.y }).scatter(rows, { r => r.x }, { r => r.y }))
+        assert s.warnings.len() == 0
+        for shape in s.shapes { if shape is .Rect { x, y, w, h, .. } { assert std.f64.is_finite(x + y + w + h) } }
+        assert texts(s.shapes, .Right).len() < 15
+    }
+}

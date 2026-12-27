@@ -1,0 +1,54 @@
+namespace redplot
+
+// Larger values could overflow a span or a tick step to infinity.
+priv const LIMIT: f64 = 1e300
+priv const TINY: f64 = 1e-300
+// Keeps a value that should be a whole number of steps from rounding to the wrong side.
+priv const SLACK: f64 = 1e-9
+
+priv fn usable(v: f64) -> bool { std.f64.abs(v) <= LIMIT }
+
+@derive(Copy) priv struct Range { lo: f64 = std.f64.INFINITY, hi: f64 = std.f64.NEG_INFINITY }
+
+priv fn grow(r: Range, v: f64) -> Range {
+    Range { lo: std.f64.min(r.lo, v), hi: std.f64.max(r.hi, v) }
+}
+
+priv fn part(r: Range, v: f64) -> f64 { (v - r.lo) / (r.hi - r.lo) }
+
+priv fn open(r: Range) -> Range {
+    let size = std.f64.max(std.f64.abs(r.lo), std.f64.abs(r.hi))
+    let span = r.hi - r.lo
+    if span > TINY && span > size * 1e-12 { return r }
+    if size <= TINY { return Range { lo: r.lo, hi: r.lo + 1.0 } }
+    Range { lo: r.lo - size * 0.1, hi: r.hi + size * 0.1 }
+}
+
+priv fn nice(r: Range, step: f64) -> Range {
+    Range { lo: std.f64.floor(r.lo / step + SLACK) * step, hi: std.f64.ceil(r.hi / step - SLACK) * step }
+}
+
+priv fn tick_step(r: Range, count: f64) -> f64 {
+    let raw = (r.hi - r.lo) / count
+    let power = std.f64.pow(10.0, std.f64.floor(std.f64.log10(raw)))
+    let ratio = raw / power
+    power * (if ratio >= 7.07 { 10.0 } else if ratio >= 3.16 { 5.0 } else if ratio >= 1.41 { 2.0 } else { 1.0 })
+}
+
+priv fn ticks(r: Range, step: f64) -> Vec<f64> {
+    let first = std.f64.ceil(r.lo / step - SLACK)
+    let last = std.f64.floor(r.hi / step + SLACK)
+    // Adding 0.0 turns -0.0 into 0.0, which would otherwise print as "-0".
+    [(first + i.to_f64()) * step + 0.0 for i in 0..(last - first + 1.0).to_u64()]
+}
+
+priv fn tick_labels(at: [f64], step: f64) -> Vec<str> {
+    let size: f64 = 0.0
+    for v in at { size = std.f64.max(size, std.f64.abs(v)) }
+    if size >= 1e15 || step < 1e-9 {
+        let digits = std.f64.max(std.f64.ceil(std.f64.log10(size / step)), 0.0).to_u64()
+        return [std.text.fmt_f64_sci(v, digits) for v in at]
+    }
+    let decimals = std.f64.max(-std.f64.floor(std.f64.log10(step) + SLACK), 0.0).to_u64()
+    [std.text.fmt_f64_fixed(v, decimals) for v in at]
+}

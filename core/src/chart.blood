@@ -1,5 +1,95 @@
 namespace redplot
 
-pub struct Chart {}
+/// A position on an axis: a number, or a category plus an offset across its band (-0.5..0.5).
+@derive(Eq, Show) pub enum Pos { Num(f64), Cat { name: str, shift: f64 } }
 
-pub fn new() -> redplot.Chart { Chart {} }
+@derive(Eq, Show) pub struct At { x: redplot.Pos, y: redplot.Pos }
+
+/// Turns a caller's x value into a position.
+pub trait AxisValue { fn axis_pos(v: Self) -> redplot.Pos }
+impl AxisValue for f64 { fn axis_pos(v: f64) -> redplot.Pos { .Num(v) } }
+impl AxisValue for str { fn axis_pos(v: str) -> redplot.Pos { .Cat { name: v.clone(), shift: 0.0 } } }
+
+/// A shape in data units. The chart turns it into pixels once every layer is known.
+@derive(Eq, Show)
+pub enum Mark {
+    Box { x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos, y1: redplot.Pos }
+    Path { pts: Vec<redplot.At> }
+    Point { at: redplot.At }
+}
+
+/// How the chart places a layer against the others.
+@derive(Copy, Eq, Show) pub enum Place { Overlaid }
+
+/// How the pointer finds a layer's targets: by x distance, or by distance in both directions.
+@derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
+
+/// A selectable position and the caller's original row number.
+pub struct Target { at: redplot.At, row: u64 }
+
+pub struct Layer {
+    name: str
+    place: redplot.Place
+    pick: redplot.Pick
+    marks: Vec<redplot.Mark>
+    targets: Vec<redplot.Target>
+}
+
+/// Builds a layer for `Chart.add`.
+pub fn layer(name: str, pick: redplot.Pick, move marks: Vec<redplot.Mark>, move targets: Vec<redplot.Target>) -> redplot.Layer {
+    Layer { name: name.clone(), place: .Overlaid, pick, marks: move marks, targets: move targets }
+}
+
+pub struct Chart { priv layers: Vec<redplot.Layer> }
+
+pub fn new() -> redplot.Chart { Chart { layers: [] } }
+
+/// The only way in: built-in and third-party layers both use it.
+pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart {
+    c.layers.push(move l)
+    move c
+}
+
+pub struct Opts { name: str = "" }
+
+/// Adds a bar from zero to `y` for each row.
+pub fn Chart.bar<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
+    let marks: Vec<redplot.Mark> = []
+    let targets = targets_of(rows, x, y)
+    for t in targets {
+        marks.push(.Box { x0: shifted(t.at.x, -0.5), x1: shifted(t.at.x, 0.5), y0: .Num(0.0), y1: t.at.y.clone() })
+    }
+    let l = redplot.layer(o.name, .SharedX, move marks, move targets)
+    c.add(move l)
+}
+
+/// Adds one line through the rows, in the order given.
+pub fn Chart.line<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
+    let targets = targets_of(rows, x, y)
+    let marks: Vec<redplot.Mark> = [.Path { pts: [t.at.clone() for t in targets] }]
+    let l = redplot.layer(o.name, .SharedX, move marks, move targets)
+    c.add(move l)
+}
+
+/// Adds a dot for each row.
+pub fn Chart.scatter<T>(move c: redplot.Chart, rows: [T], x: T -> f64, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
+    let targets = targets_of(rows, x, y)
+    let marks: Vec<redplot.Mark> = [.Point { at: t.at.clone() } for t in targets]
+    let l = redplot.layer(o.name, .Nearest, move marks, move targets)
+    c.add(move l)
+}
+
+priv fn targets_of<T, X: redplot.AxisValue>(rows: [T], x: T -> X, y: T -> f64) -> Vec<redplot.Target> {
+    let out: Vec<redplot.Target> = []
+    for i in 0..rows.len {
+        out.push(Target { at: At { x: x(rows[i]).axis_pos(), y: .Num(y(rows[i])) }, row: i })
+    }
+    out
+}
+
+priv fn shifted(p: redplot.Pos, shift: f64) -> redplot.Pos {
+    match p {
+        .Num(n) => .Num(n)
+        .Cat { name, .. } => .Cat { name: name.clone(), shift }
+    }
+}

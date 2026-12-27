@@ -1,0 +1,97 @@
+namespace redplot
+
+priv fn Scene.spot(s: redplot.Scene, sel: redplot.Selection) -> Option<view Spot> {
+    if sel.layer >= s.series.len() { return .None }
+    s.series[sel.layer].spots.get_view(sel.target)
+}
+
+/// The target nearest to a pixel, by each layer's own `Pick` rule; none outside the plot area.
+pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> {
+    let p = s.plot
+    if !(x >= p.left && x <= p.left + p.w && y >= p.top && y <= p.top + p.h) { return .None }
+    let best: Option<redplot.Selection> = .None
+    let near = std.f64.INFINITY
+    let tie = std.f64.INFINITY
+    for i in 0..s.series.len() {
+        let shared = s.series[i].pick == .SharedX
+        for j in 0..s.series[i].spots.len() {
+            let at = s.series[i].spots[j].px
+            let dy = std.f64.abs(at.y - y)
+            let d = if shared { std.f64.abs(at.x - x) } else { std.f64.hypot(at.x - x, dy) }
+            if d < near || (d == near && dy < tie) {
+                best = .Some(Selection { layer: i, target: j })
+                near = d
+                tie = dy
+            }
+        }
+    }
+    best
+}
+
+/// The caller's row numbers behind a selection; empty when it no longer exists.
+pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
+    if s.spot(sel) is .Some(t) { [t.row] } else { [] }
+}
+
+/// The highlight, dot and tooltip for a selection; empty when it no longer exists.
+pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Vec<redplot.Shape> {
+    let .Some(picked) = s.spot(sel) else { return [] }
+    let at = picked.px
+    let st = s.style
+    let out: Vec<redplot.Shape> = []
+    if s.plot.cats {
+        let slot = slot_of(s.plot)
+        let i = std.f64.floor((at.x - s.plot.left) / slot)
+        let inset = std.f64.min(st.band_inset, slot / 4.0)
+        out.push(rect(s.plot.left + i * slot + inset, s.plot.top, slot - 2.0 * inset, s.plot.h, st.band, st.band_radius))
+    } else {
+        out.push(rect(at.x - st.rule_width / 2.0, s.plot.top, st.rule_width, s.plot.h, st.rule, 0.0))
+    }
+    let r = st.picked_radius
+    out.push(.Rect {
+        x: at.x - r, y: at.y - r, w: 2.0 * r, h: 2.0 * r
+        fill: s.series[sel.layer].ink, radius: r, border: st.picked_ring, border_ink: st.background
+    })
+
+    let rows: Vec<(u64, str)> = []
+    if s.series[sel.layer].pick == .Nearest {
+        rows.push((sel.layer, number(picked.value)))
+    } else {
+        for i in 0..s.series.len() {
+            if s.series[i].pick != .SharedX { continue }
+            for t in s.series[i].spots { if t.px.x == at.x { rows.push((i, number(t.value))) } }
+        }
+    }
+    let title = match picked.x { .Cat { name, .. } => name.clone(), .Num(n) => number(n) }
+
+    // shortcut: estimated widths, a long name in a wide font can touch the edge; measure once hover can reach a font.
+    let inner = redplot.estimate(title, st.tip_size)
+    for row in rows {
+        let names = redplot.estimate(s.series[row.0].name, st.tip_size)
+        inner = std.f64.max(inner, st.tip_swatch + names + redplot.estimate(row.1, st.tip_size) + 3.0 * st.tip_gap)
+    }
+    let w = inner + 2.0 * st.tip_pad_x
+    let h = (rows.len() + 1).to_f64() * st.tip_line + 2.0 * st.tip_pad_y
+    let right = at.x + st.tip_offset
+    let x = if right + w <= s.w { right } else { std.f64.max(at.x - st.tip_offset - w, 0.0) }
+    let y = std.f64.max(std.f64.min(at.y - h / 2.0, s.h - h), 0.0)
+    out.push(.Rect { x, y, w, h, fill: st.tip_fill, radius: st.tip_radius, border: st.tip_border_width, border_ink: st.tip_border })
+
+    let left = x + st.tip_pad_x
+    let line = y + st.tip_pad_y + st.tip_line / 2.0
+    out.push(.Text { x: left, y: line, text: move title, size: st.tip_size, bold: st.tip_title_bold, ink: st.text, align: .Left })
+    for row in rows {
+        line += st.tip_line
+        let half = st.tip_swatch / 2.0
+        out.push(rect(left, line - half, st.tip_swatch, st.tip_swatch, s.series[row.0].ink, 0.0))
+        out.push(.Text { x: left + st.tip_swatch + st.tip_gap, y: line, text: s.series[row.0].name.clone(), size: st.tip_size, bold: false, ink: st.muted, align: .Left })
+        out.push(.Text { x: x + w - st.tip_pad_x, y: line, text: row.1.clone(), size: st.tip_size, bold: false, ink: st.text, align: .Right })
+    }
+    out
+}
+
+priv fn number(v: f64) -> str {
+    let out: str = ""
+    out.push_f64_shortest_compact(v)
+    out
+}

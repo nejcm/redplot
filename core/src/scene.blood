@@ -1,0 +1,270 @@
+namespace redplot
+
+@derive(Copy, Eq, Show) pub struct Pt { x: f64, y: f64 }
+@derive(Copy, Eq, Show) pub enum Align { Left, Center, Right }
+
+/// A shape in pixels with its own look. A text's `x` is the edge or centre named by `align`, and `y` the middle of the line.
+@derive(Eq, Show)
+pub enum Shape {
+    Rect { x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, radius: f64, border: f64, border_ink: redplot.Rgba }
+    Path { pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64 }
+    Text { x: f64, y: f64, text: str, size: f64, bold: bool, ink: redplot.Rgba, align: redplot.Align }
+}
+
+/// A selected target. Read it through `Scene.rows` and `Scene.hover`.
+@derive(Copy, Eq, Show) pub struct Selection { layer: u64, target: u64 }
+
+priv struct Spot { px: redplot.Pt, x: redplot.Pos, value: f64, row: u64 }
+priv struct Series { name: str, pick: redplot.Pick, ink: redplot.Rgba, spots: Vec<Spot> }
+
+/// A prepared chart in pixels. Build it once with `Chart.scene`, then draw and hover without rebuilding.
+pub struct Scene {
+    pub w: f64
+    pub h: f64
+    pub shapes: Vec<redplot.Shape>
+    pub warnings: Vec<str>
+    priv series: Vec<Series>
+    priv plot: Plot
+    priv style: redplot.Style
+}
+
+priv struct Plot {
+    left: f64
+    top: f64
+    w: f64
+    h: f64
+    x: Range
+    y: Range
+    cats: bool
+    names: Map<str, u64>
+    band_padding: f64
+}
+
+priv fn slot_of(p: Plot) -> f64 { p.w / std.num.max(p.names.len(), 1).to_f64() }
+
+priv fn Plot.px(p: Plot, x: redplot.Pos) -> Option<f64> {
+    match x {
+        .Num(n) => .Some(p.left + part(p.x, n) * p.w)
+        .Cat { name, shift } => {
+            let .Some(i) = p.names.index_of_str_opt(name) else { return .None }
+            .Some(p.left + (i.to_f64() + 0.5 + shift * (1.0 - p.band_padding)) * slot_of(p))
+        }
+    }
+}
+
+priv fn Plot.point(p: Plot, x: redplot.Pos, y: redplot.Pos) -> Option<redplot.Pt> {
+    if !(fault(x, y, p.cats) is .None) { return .None }
+    let .Some(px) = p.px(x) else { return .None }
+    let .Num(n) = y else { return .None }
+    .Some(Pt { x: px, y: p.top + (1.0 - part(p.y, n)) * p.h })
+}
+
+@derive(Copy, Eq) priv enum Fault { Kind, Value }
+
+priv fn fault(x: redplot.Pos, y: redplot.Pos, cats: bool) -> Option<Fault> {
+    let .Num(n) = y else { return .Some(.Kind) }
+    let ok = match x {
+        .Num(v) => {
+            if cats { return .Some(.Kind) }
+            usable(v)
+        }
+        .Cat { shift, .. } => {
+            if !cats { return .Some(.Kind) }
+            std.f64.abs(shift) <= 0.5
+        }
+    }
+    if ok && usable(n) { .None } else { .Some(.Value) }
+}
+
+priv struct Extent {
+    x: Range
+    y: Range
+    names: Map<str, u64>
+    bars: Vec<f64>
+    other_kind: u64
+    bad_value: u64
+}
+
+priv fn Extent.see(mut e: Extent, x: redplot.Pos, y: redplot.Pos) {
+    match x {
+        .Num(n) => { e.x = grow(e.x, n) }
+        .Cat { name, .. } => {
+            let next = e.names.len()
+            let _ = e.names.ensure_str(name, next)
+        }
+    }
+    if y is .Num(n) { e.y = grow(e.y, n) }
+}
+
+priv fn Extent.accepts(mut e: Extent, f: Option<Fault>) -> bool {
+    match f {
+        .None => { return true }
+        .Some(.Kind) => { e.other_kind += 1 }
+        .Some(.Value) => { e.bad_value += 1 }
+    }
+    false
+}
+
+priv fn starts_with_category(c: redplot.Chart) -> bool {
+    for l in c.layers {
+        for m in l.marks {
+            match m {
+                .Box { x0, .. } => { return x0 is .Cat { .. } }
+                .Point { at } => { return at.x is .Cat { .. } }
+                .Path { pts } => { if pts.len() > 0 { return pts[0].x is .Cat { .. } } }
+            }
+        }
+    }
+    false
+}
+
+priv fn bar_slot(mut at: Vec<f64>) -> f64 {
+    at.sort()
+    let slot = std.f64.INFINITY
+    for i in 1..at.len() {
+        if at[i] > at[i - 1] { slot = std.f64.min(slot, at[i] - at[i - 1]) }
+    }
+    if usable(slot) { slot } else { 1.0 }
+}
+
+/// Lays the chart out in `w` by `h` pixels. `measure` gives a text's width at a font size.
+pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, measure: (str, f64) -> f64) -> redplot.Scene {
+    let style = redplot.default_style()
+    let cats = starts_with_category(c)
+    let warnings: Vec<str> = []
+    let e = Extent { x: Range {}, y: Range {}, names: Map.new(), bars: [], other_kind: 0, bad_value: 0 }
+    let zero = false
+    for i in 0..c.layers.len() {
+        e.other_kind = 0
+        e.bad_value = 0
+        for m in c.layers[i].marks {
+            match m {
+                .Box { x0, x1, y0, y1 } => {
+                    let first = fault(x0, y0, cats)
+                    if e.accepts(if first is .None { fault(x1, y1, cats) } else { first }) {
+                        e.see(x0, y0)
+                        e.see(x1, y1)
+                        zero = true
+                        if x0 is .Num(n) && x0 == x1 { e.bars.push(n) }
+                    }
+                }
+                .Path { pts } => {
+                    for at in pts { if e.accepts(fault(at.x, at.y, cats)) { e.see(at.x, at.y) } }
+                }
+                .Point { at } => { if e.accepts(fault(at.x, at.y, cats)) { e.see(at.x, at.y) } }
+            }
+        }
+        let name = if c.layers[i].name == "" { "Layer ${i + 1}" } else { c.layers[i].name.clone() }
+        let axis = if cats { "category" } else { "number" }
+        if e.other_kind > 0 { warnings.push("$name: skipped ${e.other_kind} that do not fit the $axis axis") }
+        if e.bad_value > 0 { warnings.push("$name: skipped ${e.bad_value} with a NaN, infinite or too large value") }
+    }
+
+    let plot = Plot { left: 0.0, top: 0.0, w, h, x: Range {}, y: Range {}, cats, names: move e.names, band_padding: style.band_padding }
+    let shapes: Vec<redplot.Shape> = []
+    if e.y.lo > e.y.hi {
+        shapes.push(.Text { x: w / 2.0, y: h / 2.0, text: "No data", size: style.label_size, bold: false, ink: style.muted, align: .Center })
+        return Scene { w, h, shapes: move shapes, warnings: move warnings, series: [], plot: move plot, style: move style }
+    }
+
+    let bar_room = if e.bars.len() > 0 { bar_slot(mut e.bars) } else { 0.0 }
+    for n in e.bars { e.x = grow(grow(e.x, n - bar_room / 2.0), n + bar_room / 2.0) }
+    if zero { e.y = grow(e.y, 0.0) }
+
+    let y_range = open(e.y)
+    let y_step = tick_step(y_range, style.y_ticks)
+    plot.y = nice(y_range, y_step)
+    let y_ticks = ticks(plot.y, y_step)
+    let y_labels = tick_labels(y_ticks, y_step)
+    let y_width: f64 = 0.0
+    for l in y_labels { y_width = std.f64.max(y_width, measure(l, style.label_size)) }
+
+    let x_step: f64 = 0.0
+    let x_ticks: Vec<f64> = []
+    let x_labels: Vec<str> = []
+    if cats {
+        x_labels = [n.clone() for n in plot.names.keys_view()]
+    } else {
+        plot.x = open(e.x)
+        x_step = tick_step(plot.x, style.x_ticks)
+        x_ticks = ticks(plot.x, x_step)
+        x_labels = tick_labels(x_ticks, x_step)
+    }
+    let longest: u64 = 0
+    for i in 0..x_labels.len() { if x_labels[i].len() > x_labels[longest].len() { longest = i } }
+    let x_width = if x_labels.len() > 0 { measure(x_labels[longest], style.label_size) } else { 0.0 }
+
+    plot.left = style.margin + y_width + style.label_gap
+    plot.top = style.margin
+    plot.h = std.f64.max(h - plot.top - style.label_gap - style.label_size - style.margin, 1.0)
+    plot.w = std.f64.max(w - plot.left - style.margin, 1.0)
+    // An outer x label may stick out of the plot by half its width, less half its slot.
+    let overhang = x_width / 2.0 - (if cats { slot_of(plot) / 2.0 } else { 0.0 })
+    let side = std.f64.max(std.f64.min(overhang, w / 4.0), style.margin)
+    plot.left = std.f64.max(plot.left, side)
+    plot.w = std.f64.max(w - plot.left - side, 1.0)
+
+    for i in 0..y_ticks.len() {
+        let y = plot.top + (1.0 - part(plot.y, y_ticks[i])) * plot.h
+        shapes.push(rect(plot.left, std.f64.round(y - style.grid_width / 2.0), plot.w, style.grid_width, style.grid, 0.0))
+        shapes.push(.Text { x: plot.left - style.label_gap, y, text: y_labels[i].clone(), size: style.label_size, bold: false, ink: style.muted, align: .Right })
+    }
+
+    let series: Vec<Series> = []
+    for i in 0..c.layers.len() {
+        let ink = style.palette[i % style.palette.len]
+        for m in c.layers[i].marks {
+            match m {
+                .Box { x0, x1, y0, y1 } => {
+                    let .Some(a) = plot.point(x0, y0) else { continue }
+                    let .Some(b) = plot.point(x1, y1) else { continue }
+                    let left = std.f64.min(a.x, b.x)
+                    let width = std.f64.abs(b.x - a.x)
+                    if !cats && x0 == x1 {
+                        width = part(plot.x, plot.x.lo + bar_room) * plot.w * (1.0 - style.band_padding)
+                        left -= width / 2.0
+                    }
+                    let inset = std.f64.min(style.bar_inset, width / 4.0)
+                    shapes.push(rect(left + inset, std.f64.min(a.y, b.y), width - 2.0 * inset, std.f64.abs(b.y - a.y), ink, style.bar_radius))
+                }
+                .Path { pts } => {
+                    let line: Vec<redplot.Pt> = []
+                    for at in pts { if plot.point(at.x, at.y) is .Some(p) { line.push(p) } }
+                    if line.len() > 1 { shapes.push(.Path { pts: move line, ink, width: style.line_width }) }
+                }
+                .Point { at } => {
+                    if plot.point(at.x, at.y) is .Some(p) { shapes.push(dot(p, style.dot_radius, ink)) }
+                }
+            }
+        }
+        let spots: Vec<Spot> = []
+        for t in c.layers[i].targets {
+            let .Some(px) = plot.point(t.at.x, t.at.y) else { continue }
+            if t.at.y is .Num(value) { spots.push(Spot { px, x: t.at.x.clone(), value, row: t.row }) }
+        }
+        series.push(Series { name: c.layers[i].name.clone(), pick: c.layers[i].pick, ink, spots: move spots })
+    }
+
+    if x_labels.len() > 0 {
+        let room = if cats { slot_of(plot) } else { x_step / (plot.x.hi - plot.x.lo) * plot.w }
+        let every = std.num.max(std.f64.ceil((x_width + style.label_gap) / room).to_u64(), 1)
+        let y = plot.top + plot.h + style.label_gap + style.label_size / 2.0
+        for i in 0..x_labels.len() {
+            if i % every != 0 { continue }
+            let x = plot.left + (if cats { (i.to_f64() + 0.5) * slot_of(plot) } else { part(plot.x, x_ticks[i]) * plot.w })
+            shapes.push(.Text { x, y, text: x_labels[i].clone(), size: style.label_size, bold: false, ink: style.muted, align: .Center })
+        }
+    }
+    Scene { w, h, shapes: move shapes, warnings: move warnings, series: move series, plot: move plot, style: move style }
+}
+
+priv fn rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, radius: f64) -> redplot.Shape {
+    .Rect { x, y, w, h, fill, radius, border: 0.0, border_ink: fill }
+}
+
+priv fn dot(at: redplot.Pt, radius: f64, fill: redplot.Rgba) -> redplot.Shape {
+    rect(at.x - radius, at.y - radius, 2.0 * radius, 2.0 * radius, fill, radius)
+}
+
+/// A text's width without a font. It counts bytes, so text outside ASCII comes out too wide rather than cut off.
+pub fn estimate(text: str, size: f64) -> f64 { text.len().to_f64() * size * 0.55 }

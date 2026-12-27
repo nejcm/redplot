@@ -1,0 +1,89 @@
+namespace redplot
+
+@derive(Copy, Eq, Show) pub struct Rgba { r: u8, g: u8, b: u8, a: f32 }
+
+/// Every look decision, in pixels, points and colours. Layout and hover read it; layers and outputs do not.
+pub struct Style {
+    palette: [redplot.Rgba; 6]
+    background: redplot.Rgba
+    text: redplot.Rgba
+    muted: redplot.Rgba
+    margin: f64
+    label_size: f64
+    label_gap: f64
+    x_ticks: f64
+    y_ticks: f64
+    grid: redplot.Rgba
+    grid_width: f64
+    band_padding: f64
+    bar_inset: f64
+    bar_radius: f64
+    line_width: f64
+    dot_radius: f64
+    band: redplot.Rgba
+    band_inset: f64
+    band_radius: f64
+    rule: redplot.Rgba
+    rule_width: f64
+    picked_radius: f64
+    picked_ring: f64
+    tip_fill: redplot.Rgba
+    tip_border: redplot.Rgba
+    tip_border_width: f64
+    tip_radius: f64
+    tip_pad_x: f64
+    tip_pad_y: f64
+    tip_size: f64
+    tip_title_bold: bool
+    tip_line: f64
+    tip_swatch: f64
+    tip_gap: f64
+    tip_offset: f64
+}
+
+priv fn srgb(hex: u32, a: f32) -> redplot.Rgba {
+    Rgba { r: (hex >> 16).to_u8(), g: (hex >> 8).to_u8(), b: hex.to_u8(), a }
+}
+
+pub fn default_style() -> redplot.Style {
+    Style {
+        palette: [
+            srgb(0x2563eb, 1.0), srgb(0xf97316, 1.0), srgb(0x10b981, 1.0),
+            srgb(0x8b5cf6, 1.0), srgb(0xec4899, 1.0), srgb(0x06b6d4, 1.0),
+        ]
+        background: srgb(0xffffff, 1.0)
+        text: srgb(0x0f172a, 1.0)
+        muted: srgb(0x64748b, 1.0)
+        margin: 12.0
+        label_size: 11.0
+        label_gap: 8.0
+        x_ticks: 10.0
+        y_ticks: 5.0
+        grid: srgb(0x0f172a, 0.12)
+        grid_width: 1.0
+        band_padding: 0.1
+        bar_inset: 1.0
+        bar_radius: 0.0
+        line_width: 2.0
+        dot_radius: 2.5
+        band: srgb(0x64748b, 0.14)
+        band_inset: 3.0
+        band_radius: 4.0
+        rule: srgb(0x0f172a, 0.25)
+        rule_width: 1.0
+        picked_radius: 5.0
+        picked_ring: 1.5
+        tip_fill: srgb(0xffffff, 0.92)
+        tip_border: srgb(0x0f172a, 0.12)
+        tip_border_width: 1.0
+        tip_radius: 10.0
+        tip_pad_x: 10.0
+        tip_pad_y: 8.0
+        tip_size: 12.0
+        tip_title_bold: true
+        tip_line: 18.0
+        tip_swatch: 8.0
+        tip_gap: 8.0
+        tip_offset: 12.0
+    }
+}
