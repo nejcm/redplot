@@ -1,9 +1,9 @@
 #!/bin/sh
-# Installs the Blood version pinned in package.blood into .toolchain, checked against blood.sha256.
+# Installs the Blood version pinned in workspace.blood into .toolchain, checked against blood.sha256.
 set -eu
 cd "$(dirname "$0")/.."
 
-version=$(sed -n 's/^ *toolchain: "\(.*\)".*/\1/p' package.blood)
+version=$(sed -n 's/^ *toolchain: "\(.*\)".*/\1/p' workspace.blood)
 case "$(uname -sm)" in
   "Linux x86_64") host=linux-x86_64 ;;
   "Darwin arm64") host=macos-arm64 ;;

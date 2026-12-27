@@ -1,0 +1,5 @@
+namespace redplot
+
+pub struct Chart {}
+
+pub fn new() -> redplot.Chart { Chart {} }

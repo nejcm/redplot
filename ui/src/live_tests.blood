@@ -1,0 +1,12 @@
+namespace redplot.ui
+
+@derive(Copy, Eq) enum Msg { Never }
+
+fn draw(c: redplot.Chart, mut v: ui.View<Msg>) { redplot.ui.show(c, mut v, "chart") }
+
+test "a chart takes up space in the scene" {
+    let scene = ui.Scene.open<Msg>(64, 400.0, 200.0)
+    let shell = ui.Window.headless(.Light)
+    let _ = scene.step_with(redplot.new(), mut shell, ui.OutlineText {}, draw)
+    assert scene.rect_of(ui.key("chart")) is .Some(_)
+}

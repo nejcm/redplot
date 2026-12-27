@@ -1,0 +1,5 @@
+namespace redplot.ui
+
+pub fn show<Msg>(c: redplot.Chart, mut v: ui.View<Msg>, key: str) {
+    v.text(key, "redplot", ui.StyleId.none())
+}

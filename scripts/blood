@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs the installed Blood compiler of the version pinned in package.blood.
+# Runs the installed Blood compiler of the version pinned in workspace.blood.
 set -eu
 root=$(dirname "$0")/..
-version=$(sed -n 's/^ *toolchain: "\(.*\)".*/\1/p' "$root/package.blood")
+version=$(sed -n 's/^ *toolchain: "\(.*\)".*/\1/p' "$root/workspace.blood")
 exec "$root/.toolchain/toolchains/v$version/blood" "$@"

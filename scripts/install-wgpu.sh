@@ -14,3 +14,13 @@ curl -fsSL --proto '=https' --retry 3 -o "$tmp/wgpu.zip" \
 echo "$sum  $tmp/wgpu.zip" | sha256sum -c -
 rm -rf .wgpu
 unzip -q "$tmp/wgpu.zip" 'include/*' 'lib/libwgpu_native.so' -d .wgpu
+
+# Blood only trusts headers under <prefix>/include when the compiler sits in <prefix>/bin,
+# and it clears the include path variables, so BLOOD_CC points at this wrapper.
+mkdir .wgpu/bin
+cat > .wgpu/bin/wgpu-cc <<'EOF'
+#!/bin/sh
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" -Wl,-rpath,"$prefix/lib" "$@"
+EOF
+chmod +x .wgpu/bin/wgpu-cc

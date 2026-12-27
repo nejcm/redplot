@@ -1,0 +1,22 @@
+namespace demo
+
+@derive(Copy, Eq) enum Msg { Never }
+struct State { chart: redplot.Chart }
+
+fn draw(s: State, mut v: ui.View<Msg>) { redplot.ui.show(s.chart, mut v, "chart") }
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> { move cmds }
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { ui.WindowHost } {
+        let sh = ui.Window.open(1000.0, 300.0, "redplot", ui.tokens.Theme.Light, ui.SurfaceMode.Standard {})
+        if !sh.is_open() {
+            std.sys.Stdio.eprintln("demo: no window opened; build with BLOOD_CC=.wgpu/bin/wgpu-cc")
+            return 2u8
+        }
+        let scene = ui.Scene.open<Msg>(64, 1000.0, 300.0)
+        let state = State { chart: redplot.new() }
+        sh.run_with(mut scene, mut state, 0u64, draw, on)
+        sh.close()
+        0u8
+    }
+}
