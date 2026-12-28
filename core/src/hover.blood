@@ -124,14 +124,14 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let rows: Vec<(u64, str)> = []
     let noise = largest(s.plot.y) * VALUE_NOISE
     if s.series[sel.layer].pick == .Nearest {
-        rows.push((sel.layer, brief(picked.value, noise)))
+        rows.push((sel.layer, written(brief(picked.value, noise), s.plot.y_format)))
     } else {
         for i in 0..s.series.len() {
             if s.series[i].pick != .SharedX { continue }
-            for t in s.series[i].spots { if turn(s.plot, t.px.x, t.px.y).x == along { rows.push((i, brief(t.value, noise))) } }
+            for t in s.series[i].spots { if turn(s.plot, t.px.x, t.px.y).x == along { rows.push((i, written(brief(t.value, noise), s.plot.y_format))) } }
         }
     }
-    let title = match picked.x { .Cat { name, .. } => name.clone(), .Num(n) => brief(n, x_noise(s.plot)), .Time(t) => time_name(micros(t) + s.plot.shift, if s.plot.days { DAY } else { std.f64.min(s.plot.detail, DAY / 2.0) }), .Day(t) => time_name(micros(t), DAY), .Missing => "" }
+    let title = match picked.x { .Cat { name, .. } => name.clone(), .Num(n) => written(brief(n, x_noise(s.plot)), s.plot.x_format), .Time(t) => time_name(micros(t) + s.plot.shift, if s.plot.days { DAY } else { std.f64.min(s.plot.detail, DAY / 2.0) }), .Day(t) => time_name(micros(t), DAY), .Missing => "" }
 
     let text = "$title: "
     for i in 0..rows.len() {

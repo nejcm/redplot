@@ -2,7 +2,7 @@ namespace redplot
 
 const ORANGE: redplot.Rgba = Rgba { r: 249, g: 115, b: 22, a: 1.0 }
 
-fn rising(c: redplot.Chart, name: str, o: redplot.Opts = .{}) -> redplot.Chart {
+fn rising(c: redplot.Chart, name: str, o: redplot.Opts<Dot> = opts()) -> redplot.Chart {
     let rows: Vec<Dot> = [Dot { x: 0.0, y: 0.0 }, Dot { x: 1.0, y: 1.0 }]
     c.clone().line(rows, { r => r.x }, { r => r.y }, name: name.clone(), dash: o.dash)
 }

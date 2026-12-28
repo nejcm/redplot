@@ -4,6 +4,7 @@ namespace demo.docs
 struct Sale { month: str, revenue: f64 }
 struct Point { x: f64, y: f64 }
 struct Load { at: std.time.Timestamp, percent: f64 }
+struct Ride { km: f64, share: Option<f64> }
 struct Year { year: u64, revenue: f64 }
 
 fn sales() -> Vec<Sale> { [Sale { month: "Jan", revenue: 420.0 }, Sale { month: "Feb", revenue: 515.0 }, Sale { month: "Mar", revenue: 480.0 }] }
@@ -54,6 +55,15 @@ fn axis_settings(points: [Point]) -> redplot.Chart {
         .y_axis(title: "Height (m)", min: .Some(0.0), max: .Some(10.0), ticks: 10)
         .margins(left: .Some(48.0))
     // #endregion axis-settings
+}
+
+fn number_formats(rides: [Ride]) -> redplot.Chart {
+    // #region number-formats
+    redplot.new()
+        .line(rides, { r => r.km }, { r => r.share }, name: "Occupied seats")
+        .x_axis(suffix: " km")
+        .y_axis(format: .Percent)
+    // #endregion number-formats
 }
 
 fn clock() -> redplot.Chart fails { std.Malformed } {
@@ -157,6 +167,7 @@ test "the examples draw without a warning" {
     let charts: Vec<redplot.Chart> = [
         bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), move numbers, move categories,
         described(axis_settings(points())), clock()?, prices(),
+        number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }
 }

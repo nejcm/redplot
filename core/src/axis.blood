@@ -97,3 +97,22 @@ priv fn number(v: f64) -> str {
     out.push_f64_shortest_compact(v)
     out
 }
+
+// A number that was already turned into text, the way its axis wants it. `Plain` without a prefix or suffix leaves it as it is.
+priv fn written(text: str, o: redplot.Axis) -> str {
+    let digits = text.strip_prefix("-") ?? text
+    let size = std.num.parse_f64(digits) ?? 0.0
+    let (power, unit): (i64, str) = match o.format {
+        .Plain => (0, "")
+        .Percent => (2, "%")
+        .Compact => if size < 1e3 || size >= 1e15 { (0, "") } else if size < 1e6 { (-3, "k") } else if size < 1e9 { (-6, "M") } else if size < 1e12 { (-9, "B") } else { (-12, "T") }
+    }
+    let shown = if power == 0 { digits.clone() } else { scaled(digits, power) }
+    "${if digits == text { "" } else { "-" }}${o.prefix}$shown$unit${o.suffix}"
+}
+
+// Moves the decimal point in the text, because 0.29 * 100 is 28.999999999999996.
+priv fn scaled(digits: str, power: i64) -> str {
+    let parts = digits.split_once("e") ?? std.text.Pair { before: digits.clone(), after: "0" }
+    number(std.num.parse_f64("${parts.before}e${(std.num.parse_i64(parts.after) ?? 0) + power}") ?? 0.0)
+}

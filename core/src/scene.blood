@@ -63,6 +63,9 @@ priv struct Plot {
     // Whether every time is a midnight.
     days: bool = false
     flip: bool = false
+    // How each axis writes its numbers.
+    x_format: redplot.Axis = Axis {}
+    y_format: redplot.Axis = Axis {}
     names: Map<str, u64> = Map.new()
     band_padding: f64 = 0.0
     bar_room: f64 = 0.0
@@ -317,6 +320,11 @@ priv fn limits(o: redplot.Axis, seen: Range, kind: Kind, shift: i64, name: str, 
     }
     if o.ticks > 0 && kind == .Category { warnings.push("$name: ticks ignored, because the axis has categories") }
     if o.utc_offset != 0 && kind != .Time { warnings.push("$name: utc_offset ignored, because the axis has no times") }
+    if kind != .Number {
+        for (set, what) in [(o.format != .Plain, "format"), (o.prefix != "", "prefix"), (o.suffix != "", "suffix")] {
+            if set { warnings.push("$name: $what ignored, because the axis has no numbers") }
+        }
+    }
     if kind == .Time && !offset_fits(o) { warnings.push("$name: utc_offset ignored, because it is more than a day") }
     (ends[0], ends[1])
 }
@@ -343,6 +351,11 @@ priv struct Ticks { at: Vec<f64>, labels: Vec<str>, shown: Vec<u64> = [], mixed:
 priv fn ticks_of(r: Range, step: f64) -> Ticks {
     let at = ticks(r, step)
     Ticks { labels: tick_labels(at, step), at: [part(r, v) for v in at] }
+}
+
+priv fn formatted(move t: Ticks, o: redplot.Axis) -> Ticks {
+    t.labels = [written(l, o) for l in t.labels]
+    move t
 }
 
 priv fn bar_ticks(r: Range, bars: [f64], slot: f64, count: f64) -> Ticks {
@@ -389,7 +402,7 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
     // Another layer's values beyond the bars would have no labels if only the bars had ticks.
     let covered = count > 0 && e.x.lo >= e.bars[0] - bar_room / 2.0 && e.x.hi <= e.bars[count - 1] + bar_room / 2.0
     let x_count = tick_count(c.x_axis, style.x_ticks)
-    let plot = Plot { y, kind: e.kind, shift: e.shift, days: e.days, flip: flipped(c), band_padding: style.band_padding, bar_room }
+    let plot = Plot { y, kind: e.kind, shift: e.shift, days: e.days, flip: flipped(c), x_format: c.x_axis.clone(), y_format: c.y_axis.clone(), band_padding: style.band_padding, bar_room }
     let times = marked_times([])
     let x_ticks = match e.kind {
         .Category => {
@@ -398,7 +411,7 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
         }
         .Number => {
             plot.x = open(e.x, PLACE_NOISE)
-            if covered { bar_ticks(plot.x, e.bars, bar_room, x_count) } else { ticks_of(plot.x, axis_step(plot.x, x_count)) }
+            formatted(if covered { bar_ticks(plot.x, e.bars, bar_room, x_count) } else { ticks_of(plot.x, axis_step(plot.x, x_count)) }, c.x_axis)
         }
         .Time => {
             plot.x = if long_enough(e.x) { e.x } else { Range { lo: e.x.lo - DAY / 2.0, hi: e.x.hi + DAY / 2.0 } }
@@ -409,7 +422,7 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
         }
     }
     plot.names = std.mem.take(mut e.names)
-    (move plot, move x_ticks, ticks_of(y, y_step), move times)
+    (move plot, move x_ticks, formatted(ticks_of(y, y_step), c.y_axis), move times)
 }
 
 // Labels never touch, and each is shown unless it would touch the last one shown.
@@ -678,8 +691,11 @@ priv fn series_of(l: redplot.Layer, p: Plot, ink: redplot.Rgba, dots: Set<(f64, 
     Series { name: l.name.clone(), pick: l.pick, ink, spots: move spots }
 }
 
-/// Lays the chart out in `w` by `h` pixels. `measure` gives a text's width from its font size and whether it is bold.
+priv fn length(size: f64) -> f64 { if size > 0.0 && std.f64.is_finite(size) { size } else { 0.0 } }
+
+/// Lays the chart out in `w` by `h` pixels. A size that is negative, NaN or infinite counts as 0. `measure` gives a text's width from its font size and whether it is bold.
 pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> redplot.Scene {
+    let (w, h) = (length(w), length(h))
     let e = collect(c)
     let warnings = std.mem.take(mut e.warnings)
     let shapes: Vec<redplot.Shape> = []
@@ -731,7 +747,7 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     add_axis_titles(mut shapes, plot, frame, style, measure)
     let across = match plot.kind {
         .Category => span(x.labels[0], x.labels[x.labels.len() - 1])
-        .Number => span(brief(seen.lo, x_noise(plot)), brief(seen.hi, x_noise(plot)))
+        .Number => span(written(brief(seen.lo, x_noise(plot)), c.x_axis), written(brief(seen.hi, x_noise(plot)), c.x_axis))
         .Time => span(time_name(micros(seen.lo) + plot.shift, plot.detail), time_name(micros(seen.hi) + plot.shift, plot.detail))
     }
     let up = span(y.labels[0], y.labels[y.labels.len() - 1])

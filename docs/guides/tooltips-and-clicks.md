@@ -12,11 +12,13 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 
 - Bars, lines and areas: the tooltip lists all of their values at the same x.
 - Scatter: it shows the dot nearest to the pointer.
-- Numbers have at most six significant digits, but whole parts are never shortened.
+- Numbers have at most six significant digits, but whole parts are never shortened. They follow the [number format](./axes#numbers) of their axis.
 
 ## Clicks
 
 `.Click` arrives when the left button is pressed on a value, or when Enter or Space is pressed. It carries a `Selection`, not your record. `rows` turns that into row numbers in the records you gave to the layer, and `sel.layer` says which layer it was, counted from 0.
+
+With [`by`](../charts/combined#one-table-many-series), every name is a layer and counts in `sel.layer`. The row numbers are still those of your one table.
 
 ::: tip
 For something outside the chart, such as a "Details" button, keep the selection from `.Click`. The one from `.Hover` is cleared when the pointer or the keyboard leaves the chart.

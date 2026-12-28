@@ -3,6 +3,7 @@ namespace redplot
 struct Sale { month: str, revenue: f64 }
 struct Goal { label: str, value: f64 }
 struct Dot { x: f64, y: f64 }
+struct ShopSale { month: str, shop: str, revenue: f64 }
 struct Visit { day: str, week: i64, count: u64, score: Option<f64> }
 
 const BLUE: redplot.Rgba = Rgba { r: 37, g: 99, b: 235, a: 1.0 }
@@ -531,6 +532,26 @@ test "a missing value splits the line, keeps its category, cannot be picked and 
     assert s.pick(241.0, 100.0) is .None && s.pick(339.0, 100.0) is .None
     assert s.rows(picked(s, 341.0, 100.0)) == [3]
     assert s.warnings.len() == 0
+    let whole: Vec<(str, Option<i64>)> = [("Mon", .Some(40)), ("Tue", .Some(80)), ("Wed", .None), ("Thu", .Some(60))]
+    assert prepared(redplot.new().line(whole, { r => r.0.clone() }, { r => r.1 })).shapes == s.shapes
+}
+
+test "one table gives a layer per name, in the order they first appear, and a selection its row in that table" {
+    let sold: Vec<ShopSale> = [
+        ShopSale { month: "Jan", shop: "South", revenue: 40.0 }, ShopSale { month: "Jan", shop: "North", revenue: 80.0 }, ShopSale { month: "Jan", shop: "", revenue: 0.0 },
+        ShopSale { month: "Feb", shop: "North", revenue: 80.0 }, ShopSale { month: "Feb", shop: "South", revenue: 60.0 }, ShopSale { month: "Feb", shop: "", revenue: 20.0 },
+    ]
+    let s = prepared(redplot.new().line(sold, { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() }, name: "Other").legend(false))
+    assert s.description().contains("Series: South (2 rows), North (2 rows), Other (2 rows).")
+    assert drawn(s, light().palette[1]).0 == [[Pt { x: 140.0, y: 12.0 }, Pt { x: 340.0, y: 12.0 }]]
+    let south = picked(s, 340.0, 62.0)
+    assert south == Selection { layer: 0, target: 1 }
+    assert s.rows(south) == [4]
+    assert s.hover(south) is .Some(tip) && tip.text == "Feb: South 60, North 80, Other 20"
+
+    let none: Vec<ShopSale> = []
+    let empty = prepared(redplot.new().line(none, { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() }, name: "Other"))
+    assert empty.description() == "Chart. Series: Other. No data."
 }
 
 test "an area as the first layer decides on a category axis" {
@@ -840,6 +861,31 @@ test "min, max and ticks set an axis, and an end the caller sets is not rounded"
     assert prepared(slope().y_axis(ticks: 100000)).shapes.len() < 100
 }
 
+test "a format, a prefix and a suffix shape the labels of either axis, upright or horizontal" {
+    let cases: Vec<(f64, f64, redplot.Axis, Vec<str>)> = [
+        (0.0, 2000.0, Axis { format: .Compact, prefix: "$" }, ["$0", "$500", "$1k", "$1.5k", "$2k"]),
+        (-40.0, 40.0, Axis { prefix: "$" }, ["-$40", "-$20", "$0", "$20", "$40"]),
+        (999000.0, 1001000.0, Axis { format: .Compact }, ["999k", "999.5k", "1M", "1.0005M", "1.001M"]),
+        (-2e9, 2e9, Axis { format: .Compact, suffix: " W" }, ["-2B W", "-1B W", "0 W", "1B W", "2B W"]),
+        (0.0, 4e12, Axis { format: .Compact }, ["0", "1T", "2T", "3T", "4T"]),
+        (0.0, 4e15, Axis { format: .Compact }, ["0.0e+00", "1.0e+15", "2.0e+15", "3.0e+15", "4.0e+15"]),
+        (0.27, 0.31, Axis { format: .Percent }, ["27%", "28%", "29%", "30%", "31%"]),
+        (-0.01, 0.01, Axis { format: .Percent }, ["-1%", "-0.5%", "0%", "0.5%", "1%"]),
+        (0.0, 4e-12, Axis { format: .Percent }, ["0%", "1e-10%", "2e-10%", "3e-10%", "4e-10%"]),
+        (0.0, 0.4, Axis { suffix: " km" }, ["0.0 km", "0.1 km", "0.2 km", "0.3 km", "0.4 km"]),
+    ]
+    for (from, to, axis, labels) in cases {
+        let four = axis.clone()
+        four.ticks = 4
+        for flat in [false, true] {
+            let s = prepared(redplot.new().line([from, to], { v => v }, { v => v }, horizontal: flat).x_axis(four).y_axis(four))
+            assert "${texts(s.shapes, .Right)} ${texts(s.shapes, .Center)}" == "$labels $labels"
+        }
+    }
+    let bars = prepared(even_bars([0.125, 0.25]).x_axis(format: .Percent))
+    assert texts(bars.shapes, .Center) == ["12.5%", "25%"]
+}
+
 // Every kind of layer, two of them without rows. Only the bars and the first scatter layer cannot draw what is set.
 fn every_layer(dash: redplot.Dash, marker: redplot.Marker) -> redplot.Chart {
     let (rows, none): (Vec<Dot>, Vec<Dot>) = ([Dot { x: 2.0, y: 10.0 }, Dot { x: 8.0, y: 40.0 }], [])
@@ -872,6 +918,12 @@ test "a setting that cannot be used is ignored with a warning" {
     }
     let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
     assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
+    let sign = Axis { format: .Compact, prefix: "$", suffix: " km" }
+    let months = prepared(sales_and_goals().x_axis(sign))
+    assert months.warnings == ["x_axis: $what ignored, because the axis has no numbers" for what in ["format", "prefix", "suffix"]]
+    assert months.shapes == prepared(sales_and_goals()).shapes
+    let day = Clock { secs: 0.0 }
+    assert prepared(redplot.new().line([day], { t => t }, { _t => 1.0f64 }).x_axis(suffix: "h")).warnings == ["x_axis: suffix ignored, because the axis has no numbers"]
     let (plain, set) = (prepared(every_layer(.Auto, .Auto)), prepared(every_layer(.Solid, .Square)))
     assert plain.warnings.len() == 0
     assert set.warnings == [
@@ -899,4 +951,28 @@ test "axis titles sit above the left axis and under the bottom one, and follow a
     for s in up.shapes { if s is .Text { text, y, .. } && text == "Week" { week.push(y) } }
     assert week == [225.5]
     assert texts(flat.shapes, .Left) == ["Week"]
+}
+
+test "tooltips and the description write numbers as the axes do" {
+    let rows: Vec<Dot> = [Dot { x: 0.29, y: 1234567.0 }, Dot { x: 0.5, y: -40.0 }]
+    let line = redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Sales")
+    let dots = redplot.new().scatter(rows, { r => r.x }, { r => r.y }, name: "Sales")
+    for c in [move line, move dots] {
+        let s = prepared(c.clone().x_axis(format: .Percent).y_axis(format: .Compact, prefix: "$"))
+        assert s.hover(Selection { layer: 0, target: 0 }) is .Some(first) && first.text == "29%: Sales $1.234567M" && texts(first.over, .Right) == ["$1.234567M"]
+        assert s.hover(Selection { layer: 0, target: 1 }) is .Some(last) && last.text == "50%: Sales -$40"
+        assert s.description().ends_with("x axis: 29% to 50%, y axis: -$200k to $1.4M.")
+    }
+}
+
+test "a chart of an unusable size counts as empty space, and every shape stays finite" {
+    for size in [std.f64.NAN, std.f64.INFINITY, std.f64.NEG_INFINITY, -20.0, 0.0] {
+        for (w, h) in [(size, 243.0f64), (452.0f64, size)] {
+            for c in [sales_and_goals().title("Sales").legend(true), redplot.new()] {
+                let s = c.scene(w, h, redplot.light(), redplot.estimate)
+                assert (s.w, s.h) == (if h == 243.0 { 0.0 } else { 452.0 }, if h == 243.0 { 243.0 } else { 0.0 })
+                for shape in s.shapes { assert !"$shape".contains("inf") && !"$shape".contains("NaN") }
+            }
+        }
+    }
 }

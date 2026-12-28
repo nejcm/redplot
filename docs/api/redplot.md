@@ -4,7 +4,7 @@ Builds charts and writes them as SVG. For live charts, see [redplot.ui](./redplo
 
 Three things help when you read the signatures:
 
-- Parameters such as `o: redplot.Opts = .{}` are labels in a call: `.bar(rows, x, y, name: "Revenue")`.
+- Parameters such as `o: redplot.Opts<T> = opts()` are labels in a call: `.bar(rows, x, y, name: "Revenue")`.
 - Methods of `Chart` and `Layer` take the value and give it back, so you can chain them.
 - `x: T -> X` is a function from one of your records to its x value, such as `{ r => r.day }`.
 
@@ -30,7 +30,7 @@ Starts an empty chart.
 
 ```blood
 pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
 ```
 
 Adds a bar from zero to y for each row. See [Bar](../charts/bar).
@@ -39,7 +39,7 @@ Adds a bar from zero to y for each row. See [Bar](../charts/bar).
 
 ```blood
 pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
 ```
 
 Adds a line through the rows in the order given, broken where a value is missing. See [Line](../charts/line).
@@ -48,7 +48,7 @@ Adds a line through the rows in the order given, broken where a value is missing
 
 ```blood
 pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
 ```
 
 Adds a filled area between zero and y, with a line along y. See [Area](../charts/area).
@@ -57,7 +57,7 @@ Adds a filled area between zero and y, with a line along y. See [Area](../charts
 
 ```blood
 pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
 ```
 
 Adds a dot for each row. See [Scatter](../charts/scatter).
@@ -65,8 +65,9 @@ Adds a dot for each row. See [Scatter](../charts/scatter).
 ### Opts
 
 ```blood
-pub struct Opts {
+pub struct Opts<T> {
     name: str = "",
+    by: fn(T) -> str = unnamed(),
     horizontal: bool = false,
     color: Option<redplot.Rgba> = .None,
     dash: redplot.Dash = .Auto,
@@ -77,6 +78,7 @@ pub struct Opts {
 The options of `bar`, `line`, `area` and `scatter`.
 
 - `name`: the series' name in the legend, the tooltip and the description.
+- `by`: a function that names the series of a row. Every name becomes a layer of its own, in the order in which the names first appear. Rows with an empty name belong to `name`. It cannot use variables from outside. See [One table, many series](../charts/combined#one-table-many-series).
 - `horizontal`: runs x down the left side. The first layer decides for the whole chart.
 - `color`: replaces the colour from the style.
 - `dash`: how lines and the edges of areas are broken up. Bars and scatter layers ignore it with a warning.
@@ -141,6 +143,9 @@ pub struct Axis {
     max: Option<f64> = .None,
     ticks: u64 = 0,
     utc_offset: i64 = 0,
+    format: redplot.Format = .Plain,
+    prefix: str = "",
+    suffix: str = "",
 }
 ```
 
@@ -150,6 +155,15 @@ The options of `x_axis` and `y_axis`. One that the axis cannot use is ignored wi
 - `min`, `max`: the ends of the axis, which cannot cut off values. On a time axis they are seconds since 1970-01-01 UTC. If every x is a `Date`, use the midnight of a day as if it were UTC.
 - `ticks`: about how many ticks to draw, up to 50. 0 leaves it to the chart.
 - `utc_offset`: the time zone of a time axis, in seconds east of UTC.
+- `format`, `prefix`, `suffix`: how the axis writes its numbers, also in tooltips and in the description. See [Numbers](../guides/axes#numbers).
+
+### Format
+
+```blood
+pub enum Format { Plain, Percent, Compact }
+```
+
+`Plain` writes numbers as they are, `Percent` writes 0.25 as 25%, and `Compact` writes 1200 as 1.2k, with M, B and T for larger ones.
 
 ### Chart.legend
 
@@ -209,7 +223,7 @@ impl Value for i64
 impl Value for u64
 impl Value for i32
 impl Value for u32
-impl Value for Option<f64>
+impl<V: redplot.Value> Value for Option<V>
 ```
 
 The types that y can have. `.None`, NaN and infinite values leave a gap, and the last two also give a warning.
@@ -292,7 +306,7 @@ A scene is a chart laid out in pixels. For SVG you rarely need one, and for live
 pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> redplot.Scene
 ```
 
-Lays the chart out. `measure` gives the width of a text from its size and whether it is bold. Pass `redplot.estimate` if you have no fonts.
+Lays the chart out. A size that is negative, NaN or infinite counts as 0. `measure` gives the width of a text from its size and whether it is bold. Pass `redplot.estimate` if you have no fonts.
 
 ### estimate
 

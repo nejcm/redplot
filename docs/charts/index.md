@@ -34,6 +34,6 @@ A dot for each row, to show how two numbers relate.
 
 ## [Combined](./combined)
 
-Several layers on the same axes.
+Several layers on the same axes, also [one series per name from a single table](./combined#one-table-many-series).
 
 <Chart name="bar-line" alt="Bars of monthly revenue with a line for the goal" />

@@ -20,7 +20,8 @@
 - Time zones are fixed offsets from UTC, without daylight saving.
 - `min` and `max` cannot cut off values.
 - A function that returns a constant needs its type: `{ r => 4.0f64 }`.
-- You cannot set the format of labels or numbers.
+- You cannot set the format of dates, and numbers have no thousands separators.
+- `by` cannot use variables from outside. Every name is a layer of its own, so keep it to a few dozen names.
 - Charts are made for up to about 10,000 points per chart. Larger ones work, but get slower.
 - Whole numbers beyond 2<sup>53</sup> are rounded.
 - Tooltips show six significant digits, so 1000.001 reads 1000. Whole parts are never shortened.

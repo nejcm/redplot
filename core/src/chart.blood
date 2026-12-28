@@ -33,7 +33,7 @@ impl Value for i64 { fn value(v: i64) -> Option<f64> { .Some(v.to_f64()) } }
 impl Value for u64 { fn value(v: u64) -> Option<f64> { .Some(v.to_f64()) } }
 impl Value for i32 { fn value(v: i32) -> Option<f64> { .Some(v.to_f64()) } }
 impl Value for u32 { fn value(v: u32) -> Option<f64> { .Some(v.to_f64()) } }
-impl Value for Option<f64> { fn value(v: Option<f64>) -> Option<f64> { v } }
+impl<V: redplot.Value> Value for Option<V> { fn value(v: Option<V>) -> Option<f64> { match v { .Some(n) => n.value(), .None => .None } } }
 
 /// A shape in data units, turned into pixels once every layer is known. Experimental until 1.0: build it with the functions below.
 @derive(Eq, Show)
@@ -108,8 +108,11 @@ pub fn Layer.horizontal(move l: redplot.Layer) -> redplot.Layer {
     move l
 }
 
-/// Settings of one axis. `min` and `max` can only widen it; on a time axis they are seconds since 1970-01-01 UTC, or, when every x is a `Date`, the midnight of a day as if it were UTC, whatever the offset. `ticks` is about how many to draw, up to 50, and 0 leaves it to the chart. `utc_offset` is the time zone of a time axis, in seconds east of UTC, without daylight saving; it moves times but not a `Date`. A setting the axis cannot use is ignored with a warning.
-pub struct Axis { title: str = "", min: Option<f64> = .None, max: Option<f64> = .None, ticks: u64 = 0, utc_offset: i64 = 0 }
+/// How an axis writes its numbers: as they are, 0.25 as 25%, or 1200 as 1.2k, with M, B and T for the larger ones.
+@derive(Copy, Eq, Show) pub enum Format { Plain, Percent, Compact }
+
+/// Settings of one axis. `min` and `max` can only widen it; on a time axis they are seconds since 1970-01-01 UTC, or, when every x is a `Date`, the midnight of a day as if it were UTC, whatever the offset. `ticks` is about how many to draw, up to 50, and 0 leaves it to the chart. `utc_offset` is the time zone of a time axis, in seconds east of UTC, without daylight saving; it moves times but not a `Date`. `format`, `prefix` and `suffix` shape the numbers in the axis's labels, in tooltips and in the description. A setting the axis cannot use is ignored with a warning.
+pub struct Axis { title: str = "", min: Option<f64> = .None, max: Option<f64> = .None, ticks: u64 = 0, utc_offset: i64 = 0, format: redplot.Format = .Plain, prefix: str = "", suffix: str = "" }
 
 /// The space between the chart's edges and the plot area, in pixels. A side left out fits its labels.
 pub struct Margins { top: Option<f64> = .None, right: Option<f64> = .None, bottom: Option<f64> = .None, left: Option<f64> = .None }
@@ -168,49 +171,73 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
     move c
 }
 
-/// `horizontal`, `dash` and `marker` work as they do on `Layer`: bars ignore `dash` and `marker` with a warning, and scatter layers ignore `dash` with one.
-pub struct Opts { name: str = "", horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
+/// `by` names the series of a row, and every name becomes a layer of its own, in the order in which they first appear. A row whose name is empty belongs to `name`. `by` cannot use variables from outside. `horizontal`, `dash` and `marker` work as they do on `Layer`: bars ignore `dash` and `marker` with a warning, and scatter layers ignore `dash` with one.
+pub struct Opts<T> { name: str = "", by: fn(T) -> str = unnamed(), horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
+
+priv fn unnamed<T: ?Discard>() -> fn(T) -> str { { _row => "" } }
+// Blood refuses `.{}` as the default of a generic struct.
+priv fn opts<T>() -> redplot.Opts<T> { Opts { name: "" } }
 
 /// Adds a bar from zero to `y` for each row.
-pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
-    let l = layer_of(rows, x, y, .SharedX, o) { pts =>
+pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .SharedX, o) { pts =>
         [Mark.box(shifted(at.x, -0.5), shifted(at.x, 0.5), Pos.num(0.0), at.y.clone()) for at in pts]
-    }
-    c.add(move l)
+    })
 }
 
 /// Adds one line through the rows, in the order given, broken where a value is missing.
-pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
-    let l = layer_of(rows, x, y, .SharedX, o) { pts => [Mark.path(pts.clone())] }
-    c.add(move l)
+pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .SharedX, o) { pts => [Mark.path(pts.clone())] })
 }
 
 /// Adds an area between zero and `y`, with a line along `y`, broken where a value is missing.
-pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
-    let l = layer_of(rows, x, y, .SharedX, o) { pts => [Mark.area(pts.clone(), [At.new(at.x.clone(), Pos.num(0.0)) for at in pts])] }
-    c.add(move l)
+pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .SharedX, o) { pts => [Mark.area(pts.clone(), [At.new(at.x.clone(), Pos.num(0.0)) for at in pts])] })
 }
 
 /// Adds a dot for each row.
-pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
-    let l = layer_of(rows, x, y, .Nearest, o) { pts => [Mark.point(at.clone()) for at in pts] }
-    c.add(move l)
+pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .Nearest, o) { pts => [Mark.point(at.clone()) for at in pts] })
 }
 
-priv fn layer_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> X, y: T -> Y, pick: redplot.Pick, o: redplot.Opts, marks_of: Vec<redplot.At> -> Vec<redplot.Mark>) -> redplot.Layer {
-    let pts: Vec<redplot.At> = []
-    let targets: Vec<redplot.Target> = []
+priv fn Chart.add_each(move c: redplot.Chart, move layers: Vec<redplot.Layer>) -> redplot.Chart {
+    for l in move layers { c = c.add(l) }
+    move c
+}
+
+priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> X, y: T -> Y, pick: redplot.Pick, o: redplot.Opts<T>, marks_of: Vec<redplot.At> -> Vec<redplot.Mark>) -> Vec<redplot.Layer> {
+    // Keeps its keys in the order they came in.
+    let names: Map<str, u64> = Map.new()
+    let pts: Vec<Vec<redplot.At>> = []
+    let targets: Vec<Vec<redplot.Target>> = []
+    let name_of = o.by
     for i in 0..rows.len {
+        let own = name_of(rows[i])
+        let k = names.ensure_str(if own == "" { o.name } else { own }, 0)
+        if k == pts.len() {
+            pts.push([])
+            targets.push([])
+        }
         let at_x = x(rows[i]).axis_pos()
         let at_y = match y(rows[i]).value() { .Some(v) => Pos.num(v), .None => Pos.missing() }
         let at = At.new(move at_x, move at_y)
-        targets.push(Target.new(at.clone(), i))
-        pts.push(move at)
+        targets[k].push(Target.new(at.clone(), i))
+        pts[k].push(move at)
     }
-    let l = redplot.layer(o.name, pick, marks_of(pts), move targets).dash(o.dash).marker(o.marker)
-    if o.color is .Some(ink) { l = l.color(ink) }
-    if o.horizontal { l = l.horizontal() }
-    move l
+    if rows.len == 0 {
+        let _ = names.ensure_str(o.name, 0)
+        pts.push([])
+        targets.push([])
+    }
+    let out: Vec<redplot.Layer> = []
+    for name in names.keys_view() {
+        let k = out.len()
+        let l = redplot.layer(name, pick, marks_of(pts[k]), std.mem.take(mut targets[k])).dash(o.dash).marker(o.marker)
+        if o.color is .Some(ink) { l = l.color(ink) }
+        if o.horizontal { l = l.horizontal() }
+        out.push(move l)
+    }
+    out
 }
 
 priv fn shifted(p: redplot.Pos, shift: f64) -> redplot.Pos {

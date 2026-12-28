@@ -33,11 +33,30 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 | `min`, `max` | Where the axis starts and ends. They cannot cut off values | chosen from the values |
 | `ticks` | About how many labels to draw, up to 50 | chosen by the chart |
 | `utc_offset` | The time zone of a time axis, in seconds east of UTC | UTC |
+| `format`, `prefix`, `suffix` | How the axis writes [its numbers](#numbers) | as they are |
 
 - A second call to `x_axis` or `y_axis` replaces everything the first one set.
 - `x_axis` belongs to your x values, also in a horizontal chart, where it is on the left.
 - A setting that cannot be used is ignored with a [warning](./missing-data#warnings), such as `min` on a category axis.
 - Margins you leave out fit the labels.
+
+## Numbers
+
+`format`, `prefix` and `suffix` shape an axis's labels, its values in tooltips and its ends in the description:
+
+<<< ../../demo/src/docs.blood#number-formats
+
+| Option | 0.25 | 1500 | -40 |
+|---|---|---|---|
+| none | 0.25 | 1500 | -40 |
+| `format: .Percent` | 25% | 150000% | -4000% |
+| `format: .Compact` | 0.25 | 1.5k | -40 |
+| `prefix: "$", format: .Compact` | $0.25 | $1.5k | -$40 |
+| `suffix: " km"` | 0.25 km | 1500 km | -40 km |
+
+- `.Compact` uses k, M, B and T for thousands, millions, billions and trillions. From 1000 trillion on, it writes numbers as without a format.
+- A format never rounds: 1234567 reads 1.234567M.
+- A category or time axis has no numbers, so it ignores all three with a [warning](./missing-data#warnings).
 
 ## Dates and times
 

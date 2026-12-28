@@ -125,6 +125,29 @@ fn time() -> redplot.Chart {
 }
 // #endregion time
 
+// #region many-series
+struct ShopSale { month: str, shop: str, revenue: f64 }
+
+fn many_series() -> redplot.Chart {
+    let sales: Vec<ShopSale> = [
+        ShopSale { month: "Jan", shop: "Harbour", revenue: 1180.0 }, ShopSale { month: "Jan", shop: "Station", revenue: 940.0 },
+        ShopSale { month: "Jan", shop: "Market", revenue: 610.0 }, ShopSale { month: "Jan", shop: "Online", revenue: 220.0 },
+        ShopSale { month: "Feb", shop: "Harbour", revenue: 1240.0 }, ShopSale { month: "Feb", shop: "Station", revenue: 905.0 },
+        ShopSale { month: "Feb", shop: "Market", revenue: 655.0 }, ShopSale { month: "Feb", shop: "Online", revenue: 390.0 },
+        ShopSale { month: "Mar", shop: "Harbour", revenue: 1310.0 }, ShopSale { month: "Mar", shop: "Station", revenue: 980.0 },
+        ShopSale { month: "Mar", shop: "Market", revenue: 590.0 }, ShopSale { month: "Mar", shop: "Online", revenue: 720.0 },
+        ShopSale { month: "Apr", shop: "Harbour", revenue: 1290.0 }, ShopSale { month: "Apr", shop: "Station", revenue: 1035.0 },
+        ShopSale { month: "Apr", shop: "Market", revenue: 640.0 }, ShopSale { month: "Apr", shop: "Online", revenue: 1160.0 },
+        ShopSale { month: "May", shop: "Harbour", revenue: 1420.0 }, ShopSale { month: "May", shop: "Station", revenue: 1010.0 },
+        ShopSale { month: "May", shop: "Market", revenue: 700.0 }, ShopSale { month: "May", shop: "Online", revenue: 1655.0 },
+    ]
+    redplot.new()
+        .line(sales, { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() })
+        .title("Monthly revenue by shop")
+        .y_axis(prefix: "$", format: .Compact, min: .Some(0.0))
+}
+// #endregion many-series
+
 fn empty() -> redplot.Chart {
     let none: Vec<Sale> = []
     redplot.new()
@@ -140,7 +163,7 @@ fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoE
 fn charts() -> Vec<(str, redplot.Chart)> {
     [
         ("bar", bar()), ("bar-horizontal", bar_horizontal()), ("line", line()), ("area", area()), ("bar-line", bar_line()),
-        ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("empty", empty()),
+        ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("many-series", many_series()), ("empty", empty()),
     ]
 }
 

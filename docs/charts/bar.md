@@ -13,6 +13,7 @@ Options are labels after the functions, such as `name: "Revenue"`.
 | Option | Meaning | Without it |
 |---|---|---|
 | `name` | The name in the legend, the tooltip and the description | no name |
+| `by` | A function that names the series of a row, for [many series from one table](./combined#one-table-many-series) | one series |
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 

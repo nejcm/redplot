@@ -23,7 +23,7 @@ function declarations(text) {
     const own = text.slice(from, endOf(text, from, /struct|enum|trait/.test(m[1])))
     found.set(own.replace(/\bpriv [^,\n}]*/g, '').replace(/[\s,]/g, ''), m[2])
   }
-  for (const [head] of text.matchAll(/^impl \w+ for [\w.<>]+/gm)) found.set(head, head)
+  for (const [head] of text.matchAll(/^impl(?:<.*?>)? \w+ for [\w.<>]+/gm)) found.set(head, head)
   return found
 }
 

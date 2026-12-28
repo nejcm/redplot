@@ -17,6 +17,20 @@ This uses `Sale` and `sales()` from the [bar chart](./bar):
 - The tooltip lists every bar, line and area with a value at the same x.
 - There is one y axis for all layers.
 
+## One table, many series
+
+If one column says which series a row belongs to, name it with `by`. Each name becomes a layer of its own:
+
+<Chart name="many-series" alt="Four lines of monthly revenue, one per shop, on an axis in thousands of dollars" />
+
+<<< ../../demo/src/gallery.blood#many-series
+
+- The layers follow the order in which the names first appear in the table, and take the next colours, dashes and markers of the style.
+- `name` is for the rows whose name is empty.
+- `color`, `dash` and `marker` apply to every series, so leave them out unless all should look the same.
+- `by` cannot use variables from outside, unlike the functions for x and y. Put what it needs into the record.
+- `by` works on bars, lines, areas and dots. Bars of different series still overlap.
+
 ## Legend
 
 The legend is there when at least two layers have a `name`. Call `.legend(true)` to show it for one, or `.legend(false)` to hide it. If it does not fit, it says how many names are missing, or is left out with a warning.

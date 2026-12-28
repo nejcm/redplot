@@ -11,6 +11,7 @@
 | Option | Meaning | Without it |
 |---|---|---|
 | `name` | The name in the legend, the tooltip and the description | no name |
+| `by` | A function that names the series of a row, for [many series from one table](./combined#one-table-many-series) | one series |
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `dash` | `.Solid`, `.Dashed`, `.Dotted` or `.DashDot` | `.Auto`: a pattern no earlier layer has, the first one solid |
 | `marker` | The shape of a lone dot, which is a value with a gap on both sides | a circle |

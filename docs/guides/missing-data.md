@@ -4,7 +4,7 @@ Bad data never crashes a chart. It leaves a gap, and usually a warning.
 
 ## Gaps
 
-Return an `Option<f64>` as y. `.None` leaves a gap in a line or an area, and no bar or dot:
+Return an `Option` of a number as y, such as `Option<f64>` or `Option<i64>`. `.None` leaves a gap in a line or an area, and no bar or dot:
 
 <Chart name="gaps" alt="A line of temperatures with gaps on Wednesday and Friday" />
 
@@ -48,6 +48,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `margins
 | `min ignored, because the axis has categories`, or `max` | Leave it out |
 | `min ignored, because it is NaN, infinite or too large`, or `max` | Give an ordinary number |
 | `ticks ignored, because the axis has categories` | Leave `ticks` out |
+| `format ignored, because the axis has no numbers`, or `prefix` or `suffix` | Leave it out on a category or time axis |
 | `utc_offset ignored, because the axis has no times` | Return a `Timestamp` as x |
 | `utc_offset ignored, because it is more than a day` | Give it in seconds |
 | `left ignored, because it is negative, NaN or infinite`, or another side | Give a margin of 0 or more |

@@ -73,7 +73,7 @@ blood build charts.main -o chart
 ```
 <!-- #endregion svg -->
 
-Each layer takes its own records, a function for x and a function for y. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option<f64>`, where `.None` leaves a gap.
+Each layer takes its own records, a function for x and a function for y. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k.
 
 ## Show it live
 
