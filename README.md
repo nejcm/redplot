@@ -1,0 +1,141 @@
+# redplot
+
+A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart by adding layers over your own records, then save it as SVG or show it live in a Blood UI app, with tooltips, clicks and arrow keys.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="gallery/bar-line-dark.svg">
+  <img src="gallery/bar-line.svg" alt="Bars of monthly revenue with a line for the goal" width="640">
+</picture>
+
+- Bars, horizontal bars, lines, areas and scatter dots, which can share one chart.
+- Number, category and time axes, chosen by the type of your x values.
+- Light, dark, or matched to your app's theme.
+- The core package has no dependencies and no access to files, network or anything else outside.
+
+## Install
+
+redplot 0.1 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
+
+<!-- install-check: package.blood -->
+```blood
+Package {
+    name: "charts"
+    entry: "charts.main"
+    toolchain: "0.0.25"
+    deps: [
+        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.1.0", path: "core" } }
+        // Only for live charts:
+        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.1.0", path: "ui" }, allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}
+```
+
+Then run `blood pkg lock`. In an app that has a `workspace.blood`, `toolchain` goes there instead.
+
+## Save a chart as SVG
+
+Replace `main.blood` with:
+
+<!-- install-check: main.blood -->
+```blood
+namespace charts
+
+struct Month { name: str, revenue: f64, goal: f64 }
+
+fn chart() -> redplot.Chart {
+    let months: Vec<Month> = [
+        Month { name: "Jan", revenue: 420.0, goal: 450.0 }, Month { name: "Feb", revenue: 515.0, goal: 475.0 },
+        Month { name: "Mar", revenue: 480.0, goal: 500.0 }, Month { name: "Apr", revenue: 610.0, goal: 600.0 },
+    ]
+    redplot.new()
+        .bar(months, { r => r.name.clone() }, { r => r.revenue }, name: "Revenue")
+        .line(months, { r => r.name.clone() }, { r => r.goal }, name: "Goal")
+        .title("Revenue against goal")
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(chart().svg(640.0, 320.0, redplot.light()))?
+}
+```
+
+```sh
+blood build charts.main -o chart
+./chart > chart.svg
+```
+
+Each layer takes its own records, a function for x and a function for y. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option<f64>`, where `.None` leaves a gap.
+
+## Show it live
+
+Add `live.blood` beside it:
+
+<!-- install-check: live.blood -->
+```blood
+namespace charts.live
+
+struct State { chart: redplot.ui.Live, hover: Option<redplot.Selection> }
+@derive(Copy, Eq) enum Msg { Chart(redplot.ui.Event) }
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let (w, h) = (v.width().to_f64(), v.height().to_f64())
+    redplot.ui.show(s.chart, mut v, "chart", s.hover, { e => Msg.Chart(e) }, w: w, h: h)
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg { .Chart(e) => match e {
+        .Hover(sel) => { s.hover = sel }
+        .Resized { w, h } => { s.chart.resize(w, h) }
+        _ => {}
+    } }
+    move cmds
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { ui.WindowHost } {
+        let window = ui.Window.open(800.0, 400.0, "Charts", .Light, ui.SurfaceMode.Standard {})
+        if !window.is_open() { return 2u8 }
+        let scene = ui.Scene.open<Msg>(64, 800.0, 400.0)
+        let chart = redplot.ui.prepare(charts.chart(), 800.0, 400.0, redplot.light(), redplot.ui.fonts(window))
+        for w in chart.scene().warnings { std.sys.Stdio.eprintln(w) }
+        let state = State { chart: move chart, hover: .None }
+        window.run_with(mut scene, mut state, 16u64, draw, on)
+        window.close()
+        0u8
+    }
+}
+```
+
+```sh
+blood build charts.live.main -o live
+./live
+```
+
+- `warnings` names the values and settings redplot could not use, such as a NaN. The chart itself never shows them. In a program without a live chart, read `chart().scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings`.
+- When your data changes, call `s.chart.update(new_chart)`. When your theme changes, call `s.chart.restyle(redplot.ui.style(theme))` with your `ui.Theme`.
+- `.Click(sel)` arrives for a click, Enter or Space. `s.chart.scene().rows(sel)` gives the row numbers in your records.
+
+**macOS** needs Xcode Command Line Tools 16.3 or newer for live charts.
+
+**Linux** needs `wgpu-native` v29 and the packages in [Blood's list](https://github.com/anomalyco/blood/blob/v0.0.25/pkg/ui/README.md). Without them the program builds, then exits with status 2. On x86-64, `scripts/install-wgpu.sh` in a clone of this repository downloads `wgpu-native` into that clone. Then build with `BLOOD_CC=<clone>/.wgpu/bin/wgpu-cc blood build charts.live.main -o live`.
+
+## Known limits
+
+- Only Blood 0.0.25 works.
+- Not included yet: grouped and stacked bars, stacked areas, step lines, histograms, pies, heatmaps, zoom and PNG files.
+- Blood UI has no screen reader support on Linux.
+- Time axes are in UTC or at a fixed offset, without daylight saving.
+- Overlapping bar layers differ only by colour.
+- In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
+- Two charts in one app each need their own message and their own state.
+- A node of your own over a chart also covers its tooltip.
+- With about twelve heavy charts in one window, a tooltip can end up under a line.
+- Data changed outside `on` shows only after `invalidate()` on your `ui.Scene`.
+- A function that returns a constant needs its type: `{ r => 4.0f64 }`.
+- A `match` on `redplot.ui.Event` must end with `_ =>`, because later versions may add events.
+
+## More
+
+The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/).
+
+MIT licence.
