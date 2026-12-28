@@ -142,6 +142,6 @@ blood build charts.live.main -o live
 
 ## More
 
-The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/).
+The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come grouped and stacked bars, stacked areas, step lines and histograms (0.2), then pies, heatmaps, bubbles, range bands and live charts on the documentation site (0.3).
 
 MIT licence.

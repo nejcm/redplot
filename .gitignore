@@ -1,6 +1,7 @@
 /.toolchain/
 /.wgpu/
 /build/
+/plans/
 /docs/node_modules/
 /docs/.vitepress/cache/
 /docs/.vitepress/dist/

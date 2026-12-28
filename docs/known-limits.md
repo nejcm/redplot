@@ -29,12 +29,11 @@
 ## Look
 
 - Bars on top of each other differ only by colour.
-- With red-green colour blindness, the first and the fourth series colour look nearly the same. Lines and scatter layers also differ by dash or marker.
 - Dashes and markers repeat after four layers, and colours after six.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
 - A title wider than the chart is cut off.
 - SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. In live charts, emoji get a little too little space.
-- Translucent areas over other shapes look slightly different in SVG and in live charts.
+- Translucent areas over other shapes look different in SVG and in live charts.
 - A chart less than about 90 pixels wide can have a tooltip wider than itself.
 
 ## Live charts

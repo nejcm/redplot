@@ -108,12 +108,12 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         palette: if brightness(text) > brightness(background) {
             [
                 srgb(0x60a5fa, 1.0), srgb(0xfb923c, 1.0), srgb(0x34d399, 1.0),
-                srgb(0xa78bfa, 1.0), srgb(0xf472b6, 1.0), srgb(0x22d3ee, 1.0),
+                srgb(0xcf3546, 1.0), srgb(0xf472b6, 1.0), srgb(0x22d3ee, 1.0),
             ]
         } else {
             [
                 srgb(0x2563eb, 1.0), srgb(0xf97316, 1.0), srgb(0x10b981, 1.0),
-                srgb(0x8b5cf6, 1.0), srgb(0xec4899, 1.0), srgb(0x06b6d4, 1.0),
+                srgb(0xb71727, 1.0), srgb(0xec4899, 1.0), srgb(0x06b6d4, 1.0),
             ]
         }
         background
