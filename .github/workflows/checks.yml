@@ -1,0 +1,28 @@
+name: Checks
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # Blood UI needs Clang 19 or newer, which ubuntu-latest has since 26.04.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: scripts/install-blood.sh
+      - run: scripts/blood pkg fetch
+      - run: scripts/blood check
+      - run: scripts/blood test
+      - run: scripts/snapshots.sh
+      - run: node docs/check-api.js

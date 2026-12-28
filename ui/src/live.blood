@@ -135,7 +135,7 @@ pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Optio
         let said = answer(if fresh is .Some(d) { d.scene } else { l.drawing.scene }, e, hover)
         if said is .Send(event) { return .Send(on(event)) }
         // Passing these on does nothing in Blood UI, unlike a press, a key or the wheel.
-        let idle = e.kind is .Move | .Leave | .Up { .. } | .KeyUp { .. } | .Mods | .Focus | .Blur
+        let idle = e.kind is .Move | .Leave | .Cancel | .Up { .. } | .KeyUp { .. } | .Mods | .Focus | .Blur
         if stale && (idle || said is .Take) { return .Send(on(.Resized { w, h })) }
         if said is .Take { .Take } else { .Pass }
     }
@@ -147,7 +147,7 @@ priv fn answer(s: redplot.Scene, e: ui.InputEvent, hover: Option<redplot.Selecti
             let next = s.pick(e.x.to_f64(), e.y.to_f64())
             if next == hover { .Pass } else { .Send(.Hover(next)) }
         }
-        .Leave | .Blur => if hover is .None { .Pass } else { .Send(.Hover(.None)) }
+        .Leave | .Cancel | .Blur => if hover is .None { .Pass } else { .Send(.Hover(.None)) }
         .Down { button: .Left, .. } => if s.pick(e.x.to_f64(), e.y.to_f64()) is .Some(sel) { .Send(.Click(sel)) } else { .Take }
         .Key { key, .. } => {
             if e.mods != (ui.Mods {}) { return .Pass }

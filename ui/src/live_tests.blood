@@ -74,6 +74,10 @@ test "the pointer selects the bar under it, leaving clears it, and only a change
     assert app.send([.Move { x: 500.0, y: 100.0 }]) == [.Hover(.None)]
     assert !app.tooltip()
 
+    let _ = app.send([.Move { x: 215.0, y: 100.0 }, .Down { x: 215.0, y: 100.0 }])
+    assert app.send([.Cancel]) == [.Hover(.None)]
+    assert !app.tooltip()
+
     // The margin is on the chart but selects nothing.
     assert app.send([.Move { x: 2.0, y: 2.0 }, .Move { x: 500.0, y: 100.0 }]) == []
 }
@@ -121,12 +125,13 @@ test "a chart in a resized window is drawn at the new size at once, and asks for
     assert app.state.live.scene().w == 700.0
 }
 
-test "focus, a release and a leave without a tooltip ask for the new size" {
+test "focus, a release, a leave and a cancelled press without a tooltip ask for the new size" {
     let cases: Vec<(Vec<ui.Input>, ui.Input)> = [
         ([], key(.Tab)),
         // Without the move, Blood UI adds a leave to the release.
         ([.Move { x: 2.0, y: 2.0 }, .Down { x: 2.0, y: 2.0 }], .Up { x: 2.0, y: 2.0 }),
         ([.Move { x: 2.0, y: 2.0 }], .Move { x: 900.0, y: 2.0 }),
+        ([.Move { x: 2.0, y: 2.0 }, .Down { x: 2.0, y: 2.0 }], .Cancel),
     ]
     for (before, after) in move cases {
         let app = opened(quarter(), 400.0, 200.0)
