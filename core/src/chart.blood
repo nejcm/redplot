@@ -71,9 +71,21 @@ pub fn Layer.color(move l: redplot.Layer, c: redplot.Rgba) -> redplot.Layer {
     move l
 }
 
-pub struct Chart { priv layers: Vec<redplot.Layer> }
+pub struct Chart { priv layers: Vec<redplot.Layer>, priv title: str, priv description: str }
 
-pub fn new() -> redplot.Chart { Chart { layers: [] } }
+pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "" } }
+
+/// Draws a title at the top left. It is also the title of the SVG.
+pub fn Chart.title(move c: redplot.Chart, text: str) -> redplot.Chart {
+    c.title = text.clone()
+    move c
+}
+
+/// Replaces the generated description, which screen readers get in place of the picture.
+pub fn Chart.describe(move c: redplot.Chart, text: str) -> redplot.Chart {
+    c.description = text.clone()
+    move c
+}
 
 /// The only way in: built-in and third-party layers both use it.
 pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart {

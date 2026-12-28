@@ -1,0 +1,125 @@
+namespace redplot
+
+// Larger sizes and coordinates only print long numbers that renderers cannot use.
+priv const FAR: f64 = 1e7
+
+/// `Chart.scene` with estimated text widths, as SVG text.
+pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style) -> str { c.scene(w, h, style, redplot.estimate).svg() }
+
+/// The scene as a complete SVG document. A shape with a NaN or infinite number is left out, and a path is broken at such a point.
+pub fn Scene.svg(s: redplot.Scene) -> str {
+    let (w, h) = (side(s.w), side(s.h))
+    let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\""
+    add_number(mut out, "width", w)
+    add_number(mut out, "height", h)
+    out.push(" viewBox=\"0 0 ")
+    push_number(mut out, w)
+    out.push(" ")
+    push_number(mut out, h)
+    out.push("\" role=\"img\">\n<title>")
+    push_escaped(mut out, s.title)
+    out.push("</title>\n<desc>")
+    push_escaped(mut out, s.description)
+    out.push("</desc>\n")
+    add_shape(mut out, Shape.rect(0.0, 0.0, w, h, s.style.background), s.style)
+    for shape in s.shapes { add_shape(mut out, shape, s.style) }
+    out.push("</svg>\n")
+    out
+}
+
+priv fn side(v: f64) -> f64 { if std.f64.is_finite(v) { std.f64.max(v, 1.0) } else { 1.0 } }
+
+priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style) {
+    match shape {
+        .Rect { x, y, w, h, fill, radius, border, border_ink } => {
+            if !std.f64.is_finite(x + y + w + h + radius + border) || w <= 0.0 || h <= 0.0 { return }
+            // SVG centres a stroke on the edge, while a shape's border lies inside it.
+            let edge = std.f64.max(std.f64.min(border, std.f64.min(w, h) / 2.0), 0.0)
+            let round = std.f64.min(radius, std.f64.min(w, h) / 2.0) - edge / 2.0
+            out.push("<rect")
+            add_number(mut out, "x", x + edge / 2.0)
+            add_number(mut out, "y", y + edge / 2.0)
+            add_number(mut out, "width", w - edge)
+            add_number(mut out, "height", h - edge)
+            if round > 0.0 { add_number(mut out, "rx", round) }
+            add_color(mut out, "fill", fill)
+            if edge > 0.0 {
+                add_color(mut out, "stroke", border_ink)
+                add_number(mut out, "stroke-width", edge)
+            }
+            out.push("/>\n")
+        }
+        .Path { pts, ink, width } => {
+            if !std.f64.is_finite(width) || width <= 0.0 { return }
+            out.push("<path d=\"")
+            let pen = "M"
+            for p in pts {
+                if !std.f64.is_finite(p.x + p.y) {
+                    pen = "M"
+                    continue
+                }
+                out.push(pen)
+                push_number(mut out, p.x)
+                out.push(" ")
+                push_number(mut out, p.y)
+                pen = "L"
+            }
+            out.push("\" fill=\"none\" stroke-linejoin=\"${style.line_join}\"")
+            add_color(mut out, "stroke", ink)
+            add_number(mut out, "stroke-width", width)
+            out.push("/>\n")
+        }
+        .Text { x, y, text, size, bold, ink, align } => {
+            if !std.f64.is_finite(x + y + size) || size <= 0.0 { return }
+            out.push("<text")
+            add_number(mut out, "x", x)
+            add_number(mut out, "y", y + size * style.baseline)
+            out.push(" font-family=\"${style.font}\"")
+            add_number(mut out, "font-size", size)
+            if bold { add_number(mut out, "font-weight", style.bold_weight) }
+            match align {
+                .Left => {}
+                .Center => { out.push(" text-anchor=\"middle\"") }
+                .Right => { out.push(" text-anchor=\"end\"") }
+            }
+            add_color(mut out, "fill", ink)
+            out.push(">")
+            push_escaped(mut out, text)
+            out.push("</text>\n")
+        }
+    }
+}
+
+priv fn add_number(mut out: str, name: str, v: f64) {
+    out.push(" $name=\"")
+    push_number(mut out, v)
+    out.push("\"")
+}
+
+priv fn push_number(mut out: str, v: f64) {
+    let near = std.f64.max(std.f64.min(v, FAR), -FAR)
+    // Adding 0.0 turns -0.0 into 0.0, which would otherwise print as "-0".
+    out.push_f64_trimmed(std.f64.round(near * 100.0) / 100.0 + 0.0, 2)
+}
+
+priv fn add_color(mut out: str, name: str, c: redplot.Rgba) {
+    out.push(" $name=\"#")
+    for part in [c.r, c.g, c.b] { out.push_hex_u64(part.to_u64(), 2) }
+    out.push("\"")
+    let alpha = opacity(c)
+    if alpha < 1.0 { add_number(mut out, "$name-opacity", alpha) }
+}
+
+priv fn push_escaped(mut out: str, text: str) {
+    for c: u32 in text.chars() {
+        match c {
+            '&' => { out.push("&amp;") }
+            '<' => { out.push("&lt;") }
+            '>' => { out.push("&gt;") }
+            '"' => { out.push("&quot;") }
+            '\t' | '\n' | '\r' => { out.push_scalar(c) }
+            // XML does not allow these, not even escaped.
+            _ => { if c >= 0x20 && c != 0xfffe && c != 0xffff { out.push_scalar(c) } }
+        }
+    }
+}

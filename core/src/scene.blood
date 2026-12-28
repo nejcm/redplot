@@ -37,6 +37,8 @@ pub struct Scene {
     /// Everything to draw, back to front. Experimental until 1.0.
     pub shapes: Vec<redplot.Shape>
     pub warnings: Vec<str>
+    priv title: str
+    priv description: str
     priv series: Vec<Series>
     priv plot: Plot
     priv style: redplot.Style
@@ -160,6 +162,10 @@ priv fn bar_slot(mut at: Vec<f64>) -> f64 {
     if usable(slot) { slot } else { 1.0 }
 }
 
+priv fn layer_name(c: redplot.Chart, i: u64) -> str {
+    if c.layers[i].name == "" { "Layer ${i + 1}" } else { c.layers[i].name.clone() }
+}
+
 priv fn collect(c: redplot.Chart) -> Extent {
     let e = Extent { cats: starts_with_category(c) }
     for i in 0..c.layers.len() {
@@ -175,7 +181,7 @@ priv fn collect(c: redplot.Chart) -> Extent {
                 .Point { at } => { e.see(at.x, at.y, at.x, at.y) }
             }
         }
-        let name = if c.layers[i].name == "" { "Layer ${i + 1}" } else { c.layers[i].name.clone() }
+        let name = layer_name(c, i)
         let axis = if e.cats { "category" } else { "number" }
         if e.other_kind > 0 { e.warnings.push("$name: skipped ${e.other_kind} that do not fit the $axis axis") }
         if e.bad_value > 0 { e.warnings.push("$name: skipped ${e.bad_value} with a NaN, infinite or too large value") }
@@ -207,7 +213,7 @@ priv fn choose_axes(move e: Extent, style: redplot.Style) -> (Plot, Ticks, Ticks
     (move plot, move x_ticks, ticks_of(y, y_step))
 }
 
-priv fn lay_out(mut p: Plot, x: Ticks, y: Ticks, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> u64 {
+priv fn lay_out(mut p: Plot, x: Ticks, y: Ticks, w: f64, h: f64, head: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> u64 {
     let y_width: f64 = 0.0
     for l in y.labels { y_width = std.f64.max(y_width, measure(l, style.label_size, false)) }
     let longest: u64 = 0
@@ -215,7 +221,7 @@ priv fn lay_out(mut p: Plot, x: Ticks, y: Ticks, w: f64, h: f64, style: redplot.
     let x_width = if x.labels.len() > 0 { measure(x.labels[longest], style.label_size, false) } else { 0.0 }
 
     p.left = style.margin + y_width + style.label_gap
-    p.top = style.margin
+    p.top = style.margin + head
     p.h = std.f64.max(h - p.top - style.label_gap - style.label_size - style.margin, 1.0)
     p.w = std.f64.max(w - p.left - style.margin, 1.0)
     // An outer x label may stick out of the plot by half its width, less half its slot.
@@ -295,22 +301,32 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     let e = collect(c)
     let warnings = std.mem.take(mut e.warnings)
     let shapes: Vec<redplot.Shape> = []
-    if e.y.lo > e.y.hi {
-        shapes.push(Shape.text(w / 2.0, h / 2.0, "No data", style.label_size, style.muted, align: .Center))
-        return Scene { w, h, shapes: move shapes, warnings: move warnings, series: [], plot: Plot {}, style: style.clone() }
+    let head: f64 = 0.0
+    if c.title != "" {
+        head = style.title_size + style.title_gap
+        shapes.push(Shape.text(style.margin, style.margin + style.title_size / 2.0, c.title, style.title_size, style.text, bold: style.title_bold))
     }
+    let title = if c.title == "" { heading(c) } else { c.title.clone() }
+    if e.y.lo > e.y.hi {
+        shapes.push(Shape.text(w / 2.0, (h + head) / 2.0, "No data", style.label_size, style.muted, align: .Center))
+        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, "No data"), series: [], plot: Plot {}, style: style.clone() }
+    }
+    let seen = e.x
     let (plot, x, y) = choose_axes(move e, style)
-    let label_every = lay_out(mut plot, x, y, w, h, style, measure)
+    let label_every = lay_out(mut plot, x, y, w, h, head, style, measure)
     add_grid(mut shapes, plot, y, style)
     let series: Vec<Series> = []
     for i in 0..c.layers.len() {
         let own = c.layers[i].color ?? style.palette[i % style.palette.len]
-        let ink = mix(own, std.f64.max(std.f64.min(own.a.to_f64(), 1.0), 0.0), style.background)
+        let ink = mix(own, opacity(own), style.background)
         for m in c.layers[i].marks { add_mark(mut shapes, plot, m, ink, style) }
         series.push(series_of(c.layers[i], plot, ink))
     }
     add_x_labels(mut shapes, plot, x, label_every, style)
-    Scene { w, h, shapes: move shapes, warnings: move warnings, series: move series, plot: move plot, style: style.clone() }
+    let across = if plot.cats { span(x.labels[0], x.labels[x.labels.len() - 1]) } else { span(number(seen.lo + 0.0), number(seen.hi + 0.0)) }
+    let up = span(y.labels[0], y.labels[y.labels.len() - 1])
+    let description = description(c, "x axis: $across, y axis: $up")
+    Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
 }
 
 priv fn dot(at: redplot.Pt, radius: f64, fill: redplot.Rgba) -> redplot.Shape {

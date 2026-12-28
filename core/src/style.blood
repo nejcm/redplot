@@ -9,6 +9,12 @@ pub struct Style {
     priv text: redplot.Rgba
     priv muted: redplot.Rgba
     priv margin: f64
+    priv font: str
+    priv bold_weight: f64
+    priv baseline: f64
+    priv title_size: f64
+    priv title_bold: bool
+    priv title_gap: f64
     priv label_size: f64
     priv label_gap: f64
     priv x_ticks: f64
@@ -19,6 +25,7 @@ pub struct Style {
     priv bar_inset: f64
     priv bar_radius: f64
     priv line_width: f64
+    priv line_join: str
     priv dot_radius: f64
     priv band: redplot.Rgba
     priv band_inset: f64
@@ -62,6 +69,8 @@ pub fn themed(background: redplot.Rgba, text: redplot.Rgba) -> redplot.Style {
 
 pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
 
+priv fn opacity(c: redplot.Rgba) -> f64 { std.f64.max(std.f64.min(c.a.to_f64(), 1.0), 0.0) }
+
 priv fn brightness(c: redplot.Rgba) -> f64 { 0.299 * c.r.to_f64() + 0.587 * c.g.to_f64() + 0.114 * c.b.to_f64() }
 
 priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba) -> redplot.Style {
@@ -81,6 +90,13 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         text
         muted
         margin: 12.0
+        font: "system-ui, sans-serif"
+        bold_weight: 600.0
+        // Below a line's middle, as a share of its size: centres capitals and digits in most fonts.
+        baseline: 0.35
+        title_size: 14.0
+        title_bold: true
+        title_gap: 16.0
         label_size: 11.0
         label_gap: 8.0
         x_ticks: 10.0
@@ -91,6 +107,7 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         bar_inset: 1.0
         bar_radius: 0.0
         line_width: 2.0
+        line_join: "round"
         dot_radius: 2.5
         band: mix(muted, 0.14, background)
         band_inset: 3.0

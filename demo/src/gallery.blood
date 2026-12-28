@@ -1,0 +1,86 @@
+namespace demo.gallery
+
+struct Sale { month: str, revenue: f64 }
+struct Goal { month: str, amount: f64 }
+struct Visit { day: u64, visitors: u64 }
+struct Trip { km: f64, minutes: f64 }
+struct Reading { day: str, celsius: Option<f64> }
+
+fn sales() -> Vec<Sale> {
+    [
+        Sale { month: "Jan", revenue: 420.0 }, Sale { month: "Feb", revenue: 515.0 }, Sale { month: "Mar", revenue: 480.0 },
+        Sale { month: "Apr", revenue: 610.0 }, Sale { month: "May", revenue: 735.0 }, Sale { month: "Jun", revenue: 690.0 },
+        Sale { month: "Jul", revenue: 820.0 }, Sale { month: "Aug", revenue: 905.0 },
+    ]
+}
+
+fn bar() -> redplot.Chart {
+    redplot.new()
+        .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .title("Monthly revenue")
+}
+
+fn line() -> redplot.Chart {
+    let counts: Vec<u64> = [120, 132, 128, 151, 149, 98, 91, 138, 160, 171, 166, 182, 117, 104, 175]
+    let visits = [Visit { day: i + 1, visitors: counts[i] } for i in 0..counts.len()]
+    redplot.new()
+        .line(visits, { r => r.day }, { r => r.visitors }, name: "Visitors")
+        .title("Visitors per day")
+}
+
+fn bar_line() -> redplot.Chart {
+    let goals: Vec<Goal> = [
+        Goal { month: "Jan", amount: 450.0 }, Goal { month: "Feb", amount: 475.0 }, Goal { month: "Mar", amount: 500.0 },
+        Goal { month: "Apr", amount: 600.0 }, Goal { month: "May", amount: 700.0 }, Goal { month: "Jun", amount: 740.0 },
+        Goal { month: "Jul", amount: 780.0 }, Goal { month: "Aug", amount: 820.0 },
+    ]
+    redplot.new()
+        .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .line(goals, { r => r.month.clone() }, { r => r.amount }, name: "Goal")
+        .title("Revenue against goal")
+}
+
+fn scatter() -> redplot.Chart {
+    let trips: Vec<Trip> = [
+        Trip { km: 1.2, minutes: 9.0 }, Trip { km: 2.1, minutes: 12.0 }, Trip { km: 2.8, minutes: 19.0 }, Trip { km: 3.4, minutes: 17.0 },
+        Trip { km: 4.0, minutes: 24.0 }, Trip { km: 4.6, minutes: 21.0 }, Trip { km: 5.3, minutes: 31.0 }, Trip { km: 5.9, minutes: 26.0 },
+        Trip { km: 6.5, minutes: 35.0 }, Trip { km: 7.2, minutes: 33.0 }, Trip { km: 8.1, minutes: 44.0 }, Trip { km: 8.8, minutes: 38.0 },
+        Trip { km: 9.4, minutes: 47.0 }, Trip { km: 10.3, minutes: 52.0 }, Trip { km: 11.0, minutes: 46.0 }, Trip { km: 11.7, minutes: 58.0 },
+    ]
+    redplot.new()
+        .scatter(trips, { r => r.km }, { r => r.minutes }, name: "Trips")
+        .title("Trip time by distance")
+}
+
+fn gaps() -> redplot.Chart {
+    let readings: Vec<Reading> = [
+        Reading { day: "Mon", celsius: .Some(18.5) }, Reading { day: "Tue", celsius: .Some(21.0) }, Reading { day: "Wed", celsius: .None },
+        Reading { day: "Thu", celsius: .Some(19.5) }, Reading { day: "Fri", celsius: .None },
+        Reading { day: "Sat", celsius: .Some(23.0) }, Reading { day: "Sun", celsius: .Some(22.0) },
+    ]
+    redplot.new()
+        .line(readings, { r => r.day.clone() }, { r => r.celsius }, name: "Temperature")
+        .title("Temperature, two days missing")
+}
+
+fn empty() -> redplot.Chart {
+    let none: Vec<Sale> = []
+    redplot.new()
+        .bar(none, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .title("Monthly revenue")
+}
+
+fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("==> $name.svg\n${c.svg(640.0, 320.0, redplot.light())}")?
+    std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(640.0, 320.0, redplot.dark())}")?
+}
+
+/// Prints every gallery chart. `scripts/snapshots.sh` splits the output into files.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    show("bar", bar())?
+    show("line", line())?
+    show("bar-line", bar_line())?
+    show("scatter", scatter())?
+    show("gaps", gaps())?
+    show("empty", empty())?
+}

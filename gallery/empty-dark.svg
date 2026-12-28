@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Monthly revenue</title>
+<desc>Chart. Series: Revenue. No data.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#0f172a"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Monthly revenue</text>
+<text x="320" y="178.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">No data</text>
+</svg>

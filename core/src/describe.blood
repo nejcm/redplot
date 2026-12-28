@@ -1,0 +1,48 @@
+namespace redplot
+
+/// What the chart shows, in words: the text given to `Chart.describe`, or a generated one.
+pub fn Scene.description(s: redplot.Scene) -> str { s.description.clone() }
+
+priv fn description(c: redplot.Chart, shown: str) -> str {
+    if c.description != "" { return c.description.clone() }
+    let out = heading(c)
+    for i in 0..c.layers.len() {
+        let rows = c.layers[i].targets.len()
+        out.push(if i == 0 { ". Series: " } else { ", " })
+        out.push(layer_name(c, i))
+        if rows > 0 { out.push(if rows == 1 { " (1 row)" } else { " ($rows rows)" }) }
+    }
+    out.push(". $shown.")
+    out
+}
+
+// Named after the marks, because a layer does not say what type of chart it is.
+priv fn heading(c: redplot.Chart) -> str {
+    let kinds: Vec<str> = []
+    for l in c.layers {
+        let .Some(kind) = kind_name(l) else { continue }
+        if !kinds.contains(kind) { kinds.push(move kind) }
+    }
+    if kinds.len() == 0 { return "Chart" }
+    let last = kinds.len() - 1
+    let out: str = ""
+    for i in 0..kinds.len() {
+        if i > 0 { out.push(if i == last { " and " } else { ", " }) }
+        out.push(kinds[i])
+    }
+    out.push(" chart")
+    "${out[0..1].upper()}${out[1..out.len]}"
+}
+
+priv fn kind_name(l: redplot.Layer) -> Option<str> {
+    let kind: str = ""
+    for m in l.marks {
+        if m is .Path { pts } && pts.len() == 0 { continue }
+        let own: str = match m { .Box { .. } => "bar", .Path { .. } => "line", .Point { .. } => "scatter" }
+        if kind != "" && kind != own { return .None }
+        kind = move own
+    }
+    if kind == "" { .None } else { .Some(move kind) }
+}
+
+priv fn span(from: str, to: str) -> str { if from == to { from.clone() } else { "$from to $to" } }

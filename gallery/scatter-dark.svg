@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Trip time by distance</title>
+<desc>Scatter chart. Series: Trips (16 rows). x axis: 1.2 to 11.7, y axis: 0 to 60.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#0f172a"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Trip time by distance</text>
+<rect x="32.1" y="289" width="595.9" height="1" fill="#283042"/>
+<text x="24.1" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">0</text>
+<rect x="32.1" y="247" width="595.9" height="1" fill="#283042"/>
+<text x="24.1" y="251.68" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">10</text>
+<rect x="32.1" y="206" width="595.9" height="1" fill="#283042"/>
+<text x="24.1" y="210.52" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">20</text>
+<rect x="32.1" y="165" width="595.9" height="1" fill="#283042"/>
+<text x="24.1" y="169.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">30</text>
+<rect x="32.1" y="124" width="595.9" height="1" fill="#283042"/>
+<text x="24.1" y="128.18" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">40</text>
+<rect x="32.1" y="83" width="595.9" height="1" fill="#283042"/>
+<text x="24.1" y="87.02" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">50</text>
+<rect x="32.1" y="42" width="595.9" height="1" fill="#283042"/>
+<text x="24.1" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">60</text>
+<rect x="29.6" y="249.45" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="80.68" y="237.1" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="120.4" y="208.28" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="154.46" y="216.52" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="188.51" y="187.7" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="222.56" y="200.05" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="262.28" y="158.88" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="296.34" y="179.47" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="330.39" y="142.42" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="370.11" y="150.65" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="421.19" y="105.37" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="460.92" y="130.07" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="494.97" y="93.02" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="546.05" y="72.43" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="585.77" y="97.13" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<rect x="625.5" y="47.73" width="5" height="5" rx="2.5" fill="#60a5fa"/>
+<text x="77.5" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">2</text>
+<text x="134.25" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">3</text>
+<text x="191.01" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">4</text>
+<text x="247.76" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">5</text>
+<text x="304.51" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">6</text>
+<text x="361.26" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">7</text>
+<text x="418.02" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">8</text>
+<text x="474.77" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">9</text>
+<text x="531.52" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">10</text>
+<text x="588.27" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">11</text>
+</svg>
