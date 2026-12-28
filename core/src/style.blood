@@ -2,43 +2,43 @@ namespace redplot
 
 @derive(Copy, Eq, Show) pub struct Rgba { r: u8, g: u8, b: u8, a: f32 }
 
-/// Every look decision, in pixels, points and colours. Layout and hover read it; layers and outputs do not.
+/// Every look decision, in pixels, points and colours. Get one from `light`, `dark` or `themed`.
 pub struct Style {
-    palette: [redplot.Rgba; 6]
-    background: redplot.Rgba
-    text: redplot.Rgba
-    muted: redplot.Rgba
-    margin: f64
-    label_size: f64
-    label_gap: f64
-    x_ticks: f64
-    y_ticks: f64
-    grid: redplot.Rgba
-    grid_width: f64
-    band_padding: f64
-    bar_inset: f64
-    bar_radius: f64
-    line_width: f64
-    dot_radius: f64
-    band: redplot.Rgba
-    band_inset: f64
-    band_radius: f64
-    rule: redplot.Rgba
-    rule_width: f64
-    picked_radius: f64
-    picked_ring: f64
-    tip_fill: redplot.Rgba
-    tip_border: redplot.Rgba
-    tip_border_width: f64
-    tip_radius: f64
-    tip_pad_x: f64
-    tip_pad_y: f64
-    tip_size: f64
-    tip_title_bold: bool
-    tip_line: f64
-    tip_swatch: f64
-    tip_gap: f64
-    tip_offset: f64
+    priv palette: [redplot.Rgba; 6]
+    priv background: redplot.Rgba
+    priv text: redplot.Rgba
+    priv muted: redplot.Rgba
+    priv margin: f64
+    priv label_size: f64
+    priv label_gap: f64
+    priv x_ticks: f64
+    priv y_ticks: f64
+    priv grid: redplot.Rgba
+    priv grid_width: f64
+    priv band_padding: f64
+    priv bar_inset: f64
+    priv bar_radius: f64
+    priv line_width: f64
+    priv dot_radius: f64
+    priv band: redplot.Rgba
+    priv band_inset: f64
+    priv band_radius: f64
+    priv rule: redplot.Rgba
+    priv rule_width: f64
+    priv picked_radius: f64
+    priv picked_ring: f64
+    priv tip_fill: redplot.Rgba
+    priv tip_border: redplot.Rgba
+    priv tip_border_width: f64
+    priv tip_radius: f64
+    priv tip_pad_x: f64
+    priv tip_pad_y: f64
+    priv tip_size: f64
+    priv tip_title_bold: bool
+    priv tip_line: f64
+    priv tip_swatch: f64
+    priv tip_gap: f64
+    priv tip_offset: f64
 }
 
 priv fn srgb(hex: u32, a: f32) -> redplot.Rgba {
@@ -52,15 +52,31 @@ priv fn mix(ink: redplot.Rgba, share: f64, back: redplot.Rgba) -> redplot.Rgba {
 
 priv fn mix_byte(ink: u8, share: f64, back: u8) -> u8 { std.f64.round(ink.to_f64() * share + back.to_f64() * (1.0 - share)).to_u8() }
 
-pub fn default_style() -> redplot.Style {
-    let background = srgb(0xffffff, 1.0)
-    let text = srgb(0x0f172a, 1.0)
-    let muted = srgb(0x64748b, 1.0)
+pub fn light() -> redplot.Style { styled(srgb(0xffffff, 1.0), srgb(0x0f172a, 1.0), srgb(0x64748b, 1.0)) }
+pub fn dark() -> redplot.Style { styled(srgb(0x0f172a, 1.0), srgb(0xe2e8f0, 1.0), srgb(0x94a3b8, 1.0)) }
+
+/// A style for a page with these two colours. Everything but the series colours is mixed from them. Both count as opaque.
+pub fn themed(background: redplot.Rgba, text: redplot.Rgba) -> redplot.Style {
+    styled(Rgba { a: 1.0, ..background }, Rgba { a: 1.0, ..text }, mix(text, 0.6, background))
+}
+
+pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
+
+priv fn brightness(c: redplot.Rgba) -> f64 { 0.299 * c.r.to_f64() + 0.587 * c.g.to_f64() + 0.114 * c.b.to_f64() }
+
+priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba) -> redplot.Style {
     Style {
-        palette: [
-            srgb(0x2563eb, 1.0), srgb(0xf97316, 1.0), srgb(0x10b981, 1.0),
-            srgb(0x8b5cf6, 1.0), srgb(0xec4899, 1.0), srgb(0x06b6d4, 1.0),
-        ]
+        palette: if brightness(text) > brightness(background) {
+            [
+                srgb(0x60a5fa, 1.0), srgb(0xfb923c, 1.0), srgb(0x34d399, 1.0),
+                srgb(0xa78bfa, 1.0), srgb(0xf472b6, 1.0), srgb(0x22d3ee, 1.0),
+            ]
+        } else {
+            [
+                srgb(0x2563eb, 1.0), srgb(0xf97316, 1.0), srgb(0x10b981, 1.0),
+                srgb(0x8b5cf6, 1.0), srgb(0xec4899, 1.0), srgb(0x06b6d4, 1.0),
+            ]
+        }
         background
         text
         muted
@@ -83,7 +99,7 @@ pub fn default_style() -> redplot.Style {
         rule_width: 1.0
         picked_radius: 5.0
         picked_ring: 1.5
-        tip_fill: srgb(0xffffff, 0.92)
+        tip_fill: background
         tip_border: mix(text, 0.12, background)
         tip_border_width: 1.0
         tip_radius: 10.0

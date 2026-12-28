@@ -37,7 +37,7 @@ pub fn run(scatter: bool, post: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio
         redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Reading")
     }
     let start = std.perf.now_ns()
-    let live = redplot.ui.prepare(redplot.ui.scene(chart, 1000.0, 300.0, sh))
+    let live = redplot.ui.prepare(redplot.ui.scene(chart, 1000.0, 300.0, redplot.light(), sh))
     let prepare_us = (std.perf.now_ns() - start) / 1000
     let state = demo.State { live: move live, hover: .None }
 

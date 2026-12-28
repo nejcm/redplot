@@ -1,0 +1,47 @@
+namespace candle
+
+struct Volume { day: str, n: f64 }
+
+test "candlesticks share their axes with a built-in bar" {
+    let volumes: Vec<Volume> = [Volume { day: "Mon", n: 10.0 }, Volume { day: "Tue", n: 40.0 }]
+    let days: Vec<candle.Candle> = [candle.Candle { day: "Tue", open: 40.0, high: 100.0, low: 20.0, close: 80.0 }]
+    let green = redplot.Rgba { r: 0, g: 160, b: 80, a: 1.0 }
+    let s = redplot.new()
+        .bar(volumes, { r => r.day.clone() }, { r => r.n }, name: "Volume")
+        .add(candle.layer(days, "Price").color(green))
+        .scene(452.0, 243.0, redplot.light()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 }
+
+    let bodies: Vec<(f64, f64, f64, f64)> = []
+    let wicks: Vec<Vec<redplot.Pt>> = []
+    for shape in s.shapes {
+        match shape {
+            .Rect { x, y, w, h, fill, .. } => { if fill == green { bodies.push((std.f64.round(x), std.f64.round(y), std.f64.round(w), std.f64.round(h))) } }
+            .Path { pts, ink, .. } => { if ink == green { wicks.push(pts.clone()) } }
+            .Text { .. } => {}
+        }
+    }
+    assert bodies == [(296.0, 52.0, 88.0, 80.0)]
+    assert wicks == [[redplot.Pt { x: 340.0, y: 172.0 }, redplot.Pt { x: 340.0, y: 12.0 }]]
+
+    let .Some(sel) = s.pick(340.0, 52.0) else { return assert false }
+    assert s.rows(sel) == [0]
+    assert s.hover(sel) is .Some(h) && h.text == "Tue: Volume 40, Price 80"
+}
+
+test "candlesticks far from zero fill the chart" {
+    let days: Vec<candle.Candle> = [
+        candle.Candle { day: "Mon", open: 40000.0, high: 41500.0, low: 39500.0, close: 41000.0 },
+        candle.Candle { day: "Tue", open: 41000.0, high: 42000.0, low: 40500.0, close: 41500.0 },
+    ]
+    let s = redplot.new().add(candle.layer(days, "Price")).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    let labels: Vec<str> = []
+    for shape in s.shapes { if shape is .Text { text, align, .. } && align == .Right { labels.push(text.clone()) } }
+    assert labels == ["39500", "40000", "40500", "41000", "41500", "42000"]
+}
+
+test "a selection gives back the row number the layer was built with" {
+    let marks: Vec<redplot.Mark> = [redplot.Mark.point(redplot.At.new(redplot.Pos.num(1.0), redplot.Pos.num(2.0)))]
+    let targets: Vec<redplot.Target> = [redplot.Target.new(redplot.At.new(redplot.Pos.num(1.0), redplot.Pos.num(2.0)), 7)]
+    let s = redplot.new().add(redplot.layer("Low", .Nearest, move marks, move targets)).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert s.pick(200.0, 100.0) is .Some(sel) && s.rows(sel) == [7]
+}

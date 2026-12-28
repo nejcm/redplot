@@ -4,8 +4,8 @@ namespace redplot.ui
 pub struct Live { priv scene: redplot.Scene, priv tris: Vec<ui.engine.TriInst> }
 
 /// `Chart.scene` with the window's real font widths.
-pub fn scene(c: redplot.Chart, w: f64, h: f64, sh: ui.Window) -> redplot.Scene needs { ui.WindowHost } {
-    c.scene(w, h) { (text: str, size: f64) -> f64 => sh.measure_text(text, size.to_f32(), ui.FACE_REGULAR, "").to_f64() }
+pub fn scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, sh: ui.Window) -> redplot.Scene needs { ui.WindowHost } {
+    c.scene(w, h, style) { (text: str, size: f64, bold: bool) -> f64 => sh.measure_text(text, size.to_f32(), face(bold), "").to_f64() }
 }
 
 pub fn prepare(move scene: redplot.Scene) -> redplot.ui.Live {
@@ -23,13 +23,13 @@ pub fn Live.scene(l: redplot.ui.Live) -> view redplot.Scene from { l } { l.scene
 pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>,
                  on_hover: |Option<redplot.Selection>| -> Msg from { on_hover }) {
     v.stack(key, ui.Box { w: ui.Sizing.fixed(l.scene.w.to_f32()), h: ui.Sizing.fixed(l.scene.h.to_f32()) }) { mut v =>
-        let over = if hover is .Some(sel) { l.scene.hover(sel) } else { [] }
-        if over.len() > 0 { paint(mut v, over[0..1], l.scene.w) }
+        let picked: Option<redplot.Hover> = if hover is .Some(sel) { l.scene.hover(sel) } else { .None }
+        if picked is .Some(p) { paint(mut v, p.under, l.scene.w) }
         // shortcut: a group paints rects, then lines, then text, so a line is always above the bars; use one group per layer when that order matters.
         paint(mut v, l.scene.shapes, l.scene.w)
         v.tris(l.tris)
-        if over.len() > 0 {
-            v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, over[1..over.len()], l.scene.w) }
+        if picked is .Some(p) {
+            v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, p.over, l.scene.w) }
         }
     }
     v.on_input { move e =>
@@ -59,15 +59,16 @@ priv fn paint<Msg>(mut v: ui.View<Msg>, shapes: [redplot.Shape], room: f64) {
                     .Center => (x - room / 2.0, ui.TextAlign.Center)
                     .Right => (x - room, ui.TextAlign.Right)
                 }
-                let face = if bold { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }
                 let _ = v.paint_text(text, ui.PaintText {
-                    at: area(left, y - size, room, 2.0 * size), color: color(ink), font: ui.Font.aligned(size.to_f32(), face, side)
+                    at: area(left, y - size, room, 2.0 * size), color: color(ink), font: ui.Font.aligned(size.to_f32(), face(bold), side)
                 })
             }
             .Path { .. } => {}
         }
     }
 }
+
+priv fn face(bold: bool) -> u8 { if bold { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR } }
 
 priv fn area(x: f64, y: f64, w: f64, h: f64) -> ui.Rect { ui.Rect.new(x.to_f32(), y.to_f32(), w.to_f32(), h.to_f32()) }
 

@@ -27,7 +27,7 @@ fn revenue_and_goal() -> redplot.Chart {
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
-    let back = redplot.default_style().background
+    let back = redplot.light().background()
     let page = v.style(ui.Style { bg: .Some(ui.Color.srgb(back.r, back.g, back.b, back.a)) })
     v.stack("page", ui.Box { h: .Fill, style: page }) { mut v =>
         redplot.ui.show(s.live, mut v, "chart", s.hover, { sel => Msg.Hover(sel) })
@@ -47,7 +47,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } {
             return 2u8
         }
         let scene = ui.Scene.open<Msg>(64, 1000.0, 300.0)
-        let state = State { live: redplot.ui.prepare(redplot.ui.scene(revenue_and_goal(), 1000.0, 300.0, sh)), hover: .None }
+        let state = State { live: redplot.ui.prepare(redplot.ui.scene(revenue_and_goal(), 1000.0, 300.0, redplot.light(), sh)), hover: .None }
         sh.run_with(mut scene, mut state, 0u64, draw, on)
         sh.close()
         0u8

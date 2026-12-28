@@ -1,9 +1,11 @@
 namespace redplot
 
-/// A position on an axis: a number, or a category plus an offset across its band (-0.5..0.5).
-@derive(Eq, Show) pub enum Pos { Num(f64), Cat { name: str, shift: f64 } }
+/// A position on an axis: a number, or a category plus an offset across its band (-0.5..0.5). Experimental until 1.0: build it with the functions below.
+@derive(Eq, Show) pub enum Pos { Num(f64), Cat { name: str, shift: f64 }, Missing }
 pub fn Pos.num(n: f64) -> redplot.Pos { .Num(n) }
 pub fn Pos.cat(name: str, shift: f64) -> redplot.Pos { .Cat { name: name.clone(), shift } }
+/// The y of a row without a value, in its marks and in its target: the row keeps its place on the x axis, draws nothing, cannot be selected and gives no warning. As an x it has no place, so the mark is skipped with a warning.
+pub fn Pos.missing() -> redplot.Pos { .Missing }
 
 @derive(Eq, Show) pub struct At { x: redplot.Pos, y: redplot.Pos }
 pub fn At.new(move x: redplot.Pos, move y: redplot.Pos) -> redplot.At { At { x: move x, y: move y } }
@@ -11,9 +13,22 @@ pub fn At.new(move x: redplot.Pos, move y: redplot.Pos) -> redplot.At { At { x: 
 /// Turns a caller's x value into a position.
 pub trait AxisValue { fn axis_pos(v: Self) -> redplot.Pos }
 impl AxisValue for f64 { fn axis_pos(v: f64) -> redplot.Pos { Pos.num(v) } }
+impl AxisValue for i64 { fn axis_pos(v: i64) -> redplot.Pos { Pos.num(v.to_f64()) } }
+impl AxisValue for u64 { fn axis_pos(v: u64) -> redplot.Pos { Pos.num(v.to_f64()) } }
+impl AxisValue for i32 { fn axis_pos(v: i32) -> redplot.Pos { Pos.num(v.to_f64()) } }
+impl AxisValue for u32 { fn axis_pos(v: u32) -> redplot.Pos { Pos.num(v.to_f64()) } }
 impl AxisValue for str { fn axis_pos(v: str) -> redplot.Pos { Pos.cat(v, 0.0) } }
 
-/// A shape in data units, turned into pixels once every layer is known. Build it with the functions below: its form may change until 1.0.
+/// Turns a caller's y value into a number. `.None`, NaN and infinite values leave a gap; the last two also give a warning. Whole numbers beyond 2^53, here and on the x axis, are rounded to the nearest one an f64 can hold.
+pub trait Value { fn value(v: Self) -> Option<f64> }
+impl Value for f64 { fn value(v: f64) -> Option<f64> { .Some(v) } }
+impl Value for i64 { fn value(v: i64) -> Option<f64> { .Some(v.to_f64()) } }
+impl Value for u64 { fn value(v: u64) -> Option<f64> { .Some(v.to_f64()) } }
+impl Value for i32 { fn value(v: i32) -> Option<f64> { .Some(v.to_f64()) } }
+impl Value for u32 { fn value(v: u32) -> Option<f64> { .Some(v.to_f64()) } }
+impl Value for Option<f64> { fn value(v: Option<f64>) -> Option<f64> { v } }
+
+/// A shape in data units, turned into pixels once every layer is known. Experimental until 1.0: build it with the functions below.
 @derive(Eq, Show)
 pub enum Mark {
     Box { x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos, y1: redplot.Pos }
@@ -26,27 +41,34 @@ pub fn Mark.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos
 pub fn Mark.path(move pts: Vec<redplot.At>) -> redplot.Mark { .Path { pts: move pts } }
 pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } }
 
-/// How the chart places a layer against the others.
-@derive(Copy, Eq, Show) pub enum Place { Overlaid }
+priv enum Place { Overlaid }
 
-/// How the pointer finds a layer's targets: by x distance, or by distance in both directions.
+/// How the pointer finds a layer's targets: by x distance, or by distance in both directions. Experimental until 1.0.
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
 
-/// A selectable position and the caller's original row number.
+/// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes.
 pub struct Target { at: redplot.At, row: u64 }
 pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at: move at, row } }
 
+/// One series of marks and what can be selected in it. Experimental until 1.0: build it with `redplot.layer` and the functions below.
 pub struct Layer {
-    name: str
-    place: redplot.Place
-    pick: redplot.Pick
-    marks: Vec<redplot.Mark>
-    targets: Vec<redplot.Target>
+    priv name: str
+    priv place: Place
+    priv pick: redplot.Pick
+    priv color: Option<redplot.Rgba>
+    priv marks: Vec<redplot.Mark>
+    priv targets: Vec<redplot.Target>
 }
 
 /// Builds a layer for `Chart.add`.
 pub fn layer(name: str, pick: redplot.Pick, move marks: Vec<redplot.Mark>, move targets: Vec<redplot.Target>) -> redplot.Layer {
-    Layer { name: name.clone(), place: .Overlaid, pick, marks: move marks, targets: move targets }
+    Layer { name: name.clone(), place: .Overlaid, pick, color: .None, marks: move marks, targets: move targets }
+}
+
+/// Replaces the colour the layer would take from the style's palette.
+pub fn Layer.color(move l: redplot.Layer, c: redplot.Rgba) -> redplot.Layer {
+    l.color = .Some(c)
+    move l
 }
 
 pub struct Chart { priv layers: Vec<redplot.Layer> }
@@ -59,46 +81,47 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
     move c
 }
 
-pub struct Opts { name: str = "" }
+pub struct Opts { name: str = "", color: Option<redplot.Rgba> = .None }
 
 /// Adds a bar from zero to `y` for each row.
-pub fn Chart.bar<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
-    let marks: Vec<redplot.Mark> = []
-    let targets = targets_of(rows, x, y)
-    for t in targets {
-        marks.push(Mark.box(shifted(t.at.x, -0.5), shifted(t.at.x, 0.5), Pos.num(0.0), t.at.y.clone()))
+pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
+    let l = layer_of(rows, x, y, .SharedX, o) { pts =>
+        [Mark.box(shifted(at.x, -0.5), shifted(at.x, 0.5), Pos.num(0.0), at.y.clone()) for at in pts]
     }
-    let l = redplot.layer(o.name, .SharedX, move marks, move targets)
     c.add(move l)
 }
 
-/// Adds one line through the rows, in the order given.
-pub fn Chart.line<T, X: redplot.AxisValue>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
-    let targets = targets_of(rows, x, y)
-    let marks: Vec<redplot.Mark> = [Mark.path([t.at.clone() for t in targets])]
-    let l = redplot.layer(o.name, .SharedX, move marks, move targets)
+/// Adds one line through the rows, in the order given, broken where a value is missing.
+pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
+    let l = layer_of(rows, x, y, .SharedX, o) { pts => [Mark.path(pts.clone())] }
     c.add(move l)
 }
 
 /// Adds a dot for each row.
-pub fn Chart.scatter<T>(move c: redplot.Chart, rows: [T], x: T -> f64, y: T -> f64, o: redplot.Opts = .{}) -> redplot.Chart {
-    let targets = targets_of(rows, x, y)
-    let marks: Vec<redplot.Mark> = [Mark.point(t.at.clone()) for t in targets]
-    let l = redplot.layer(o.name, .Nearest, move marks, move targets)
+pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
+    let l = layer_of(rows, x, y, .Nearest, o) { pts => [Mark.point(at.clone()) for at in pts] }
     c.add(move l)
 }
 
-priv fn targets_of<T, X: redplot.AxisValue>(rows: [T], x: T -> X, y: T -> f64) -> Vec<redplot.Target> {
-    let out: Vec<redplot.Target> = []
+priv fn layer_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> X, y: T -> Y, pick: redplot.Pick, o: redplot.Opts, marks_of: Vec<redplot.At> -> Vec<redplot.Mark>) -> redplot.Layer {
+    let pts: Vec<redplot.At> = []
+    let targets: Vec<redplot.Target> = []
     for i in 0..rows.len {
-        out.push(Target.new(At.new(x(rows[i]).axis_pos(), Pos.num(y(rows[i]))), i))
+        let at_x = x(rows[i]).axis_pos()
+        let at_y = match y(rows[i]).value() { .Some(v) => Pos.num(v), .None => Pos.missing() }
+        let at = At.new(move at_x, move at_y)
+        targets.push(Target.new(at.clone(), i))
+        pts.push(move at)
     }
-    out
+    let l = redplot.layer(o.name, pick, marks_of(pts), move targets)
+    if o.color is .Some(ink) { l = l.color(ink) }
+    move l
 }
 
 priv fn shifted(p: redplot.Pos, shift: f64) -> redplot.Pos {
     match p {
         .Num(n) => Pos.num(n)
         .Cat { name, .. } => Pos.cat(name, shift)
+        .Missing => Pos.missing()
     }
 }

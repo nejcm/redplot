@@ -18,13 +18,13 @@ fn zigzag(count: u64) -> Vec<Dot> { [Dot { x: i.to_f64(), y: (i % 2).to_f64() } 
 fn line_tris(rows: [Dot]) -> u64 {
     let chart = redplot.new().line(rows, { r => r.x }, { r => r.y })
     // 20 px wide labels leave a plot 200 px wide.
-    redplot.ui.prepare(chart.scene(252.0, 243.0) { (_t: str, _size: f64) -> f64 => 20.0 }).tris.len()
+    redplot.ui.prepare(chart.scene(252.0, 243.0, redplot.light()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 }).tris.len()
 }
 
 test "the pointer selects the bar under it, leaving clears it, and only a change sends a message" {
     let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }, Sale { month: "Mar", revenue: 20.0 }]
     let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue })
-    let state = State { live: redplot.ui.prepare(chart.scene(400.0, 200.0, redplot.estimate)), hover: .None }
+    let state = State { live: redplot.ui.prepare(chart.scene(400.0, 200.0, redplot.light(), redplot.estimate)), hover: .None }
     let scene = ui.Scene.open<Msg>(64, 400.0, 200.0)
     scene.prefer(.Instant)
     let shell = ui.Window.headless(.Light)
@@ -57,7 +57,7 @@ test "the hover band is painted before the chart" {
     let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }]
     let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue })
     // 20 px wide labels make the plot 400 px wide at 40, so February's band starts at 243.
-    let live = redplot.ui.prepare(chart.scene(452.0, 243.0) { (_t: str, _size: f64) -> f64 => 20.0 })
+    let live = redplot.ui.prepare(chart.scene(452.0, 243.0, redplot.light()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 })
     let state = State { hover: live.scene.pick(340.0, 100.0), live: move live }
     let scene = ui.Scene.open<Msg>(64, 452.0, 243.0)
     let shell = ui.Window.headless(.Light)

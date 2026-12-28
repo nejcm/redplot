@@ -4,7 +4,7 @@ struct Row { x: f64, y: f64 }
 
 fn report(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
     let start = std.perf.now_ns()
-    let s = c.scene(1000.0, 300.0, redplot.estimate)
+    let s = c.scene(1000.0, 300.0, redplot.light(), redplot.estimate)
     let ms = (std.perf.now_ns() - start).to_f64() / 1e6
     std.sys.Stdio.write_out("$name: prepare ${std.text.fmt_f64_fixed(ms, 1)} ms, ${s.shapes.len()} shapes, ${s.warnings.len()} warnings\n")?
 }
