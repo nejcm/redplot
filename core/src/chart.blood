@@ -89,13 +89,13 @@ pub fn Layer.color(move l: redplot.Layer, c: redplot.Rgba) -> redplot.Layer {
     move l
 }
 
-/// Replaces the dash that `Auto` would give the layer's lines and area edges.
+/// Replaces the dash that `Auto` would give the layer's lines and area edges. A layer that has marks but no lines ignores it with a warning.
 pub fn Layer.dash(move l: redplot.Layer, d: redplot.Dash) -> redplot.Layer {
     l.dash = d
     move l
 }
 
-/// Replaces the marker that `Auto` would give the layer's dots, also the lone ones of a line or an area.
+/// Replaces the marker that `Auto` would give the layer's dots, also the lone ones of a line or an area. A layer with only boxes ignores it with a warning.
 pub fn Layer.marker(move l: redplot.Layer, m: redplot.Marker) -> redplot.Layer {
     l.marker = m
     move l
@@ -167,7 +167,7 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
     move c
 }
 
-/// `horizontal` works as `Layer.horizontal` does.
+/// `horizontal`, `dash` and `marker` work as they do on `Layer`: bars ignore both with a warning, and scatter layers ignore `dash` with one.
 pub struct Opts { name: str = "", horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
 
 /// Adds a bar from zero to `y` for each row.

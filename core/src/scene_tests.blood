@@ -837,7 +837,22 @@ test "min, max and ticks set an axis, and an end the caller sets is not rounded"
     assert prepared(slope().y_axis(ticks: 100000)).shapes.len() < 100
 }
 
-test "an axis setting that cannot be used is ignored with a warning" {
+// Every kind of layer, two of them without rows. Only the bars and the first scatter layer cannot draw what is set.
+fn every_layer(dash: redplot.Dash, marker: redplot.Marker) -> redplot.Chart {
+    let (rows, none): (Vec<Dot>, Vec<Dot>) = ([Dot { x: 2.0, y: 10.0 }, Dot { x: 8.0, y: 40.0 }], [])
+    let (low, high) = (At.new(Pos.num(2.0), Pos.num(5.0)), At.new(Pos.num(2.0), Pos.num(20.0)))
+    let wick: Vec<redplot.Mark> = [Mark.box(Pos.num(2.0), Pos.num(3.0), Pos.num(8.0), Pos.num(9.0)), Mark.path([move low, move high])]
+    redplot.new()
+        .bar(rows, { r => r.x }, { r => r.y }, name: "Bars", dash: dash, marker: marker)
+        .scatter(rows, { r => r.x }, { r => r.y }, dash: dash, marker: .Ring)
+        .bar(none, { r => r.x }, { r => r.y }, dash: dash, marker: marker)
+        .scatter(none, { r => r.x }, { r => r.y }, dash: dash)
+        .line(rows, { r => r.x }, { r => r.y }, dash: .Dotted, marker: marker)
+        .area(rows, { r => r.x }, { r => r.y }, dash: .Dashed, marker: marker)
+        .add(redplot.layer("", .SharedX, move wick, []).dash(.Solid).marker(marker))
+}
+
+test "a setting that cannot be used is ignored with a warning" {
     let nan = std.f64.NAN
     let usual = prepared(slope())
     let cases: Vec<(redplot.Chart, Vec<str>)> = [
@@ -854,6 +869,14 @@ test "an axis setting that cannot be used is ignored with a warning" {
     }
     let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
     assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
+    let (plain, set) = (prepared(every_layer(.Auto, .Auto)), prepared(every_layer(.Solid, .Square)))
+    assert plain.warnings.len() == 0
+    assert set.warnings == [
+        "Bars: dash ignored, because the layer has no lines",
+        "Bars: marker ignored, because the layer has no dots",
+        "Layer 2: dash ignored, because the layer has no lines",
+    ]
+    assert set.shapes == plain.shapes
 }
 
 test "fixed margins are kept, and the other sides still fit their labels" {

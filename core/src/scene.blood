@@ -281,6 +281,12 @@ priv fn collect(c: redplot.Chart) -> Extent {
         if e.bad_value > 0 { e.warnings.push("$name: skipped ${e.bad_value} with a NaN, infinite or too large value${if e.milliseconds { HINT } else { "" }}") }
         if e.unpaired > 0 { e.warnings.push("$name: skipped ${e.unpaired} without a partner at the same x on the other edge") }
         if c.layers[i].horizontal && !flipped(c) { e.warnings.push("$name: drawn vertically, like the first layer") }
+        // A layer without marks may only be waiting for its rows.
+        let l = c.layers[i]
+        if l.marks.len() > 0 {
+            if l.dash != .Auto && !has_lines(l) { e.warnings.push("$name: dash ignored, because the layer has no lines") }
+            if l.marker != .Auto && l.marks.all({ m => m is .Box { .. } }) { e.warnings.push("$name: marker ignored, because the layer has no dots") }
+        }
     }
     move e
 }

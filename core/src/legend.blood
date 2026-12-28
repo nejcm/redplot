@@ -6,6 +6,8 @@ priv struct Look { ink: redplot.Rgba, dash: Vec<f64>, marker: redplot.Marker, ov
 priv const DASHES: [redplot.Dash; 4] = [.Solid, .Dashed, .Dotted, .DashDot]
 priv const MARKERS: [redplot.Marker; 4] = [.Circle, .Frame, .Square, .Ring]
 
+priv fn has_lines(l: redplot.Layer) -> bool { l.marks.any({ m => m is .Path { .. } | .Area { .. } }) }
+
 priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
     let out: Vec<Look> = []
     let dashes: Vec<redplot.Dash> = []
@@ -16,7 +18,7 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
         // A scatter layer without rows has no marks. It keeps its marker, so that the later ones do not change when its rows arrive.
         let look = Look {
             ink: mix(own, opacity(own), style.background), dash: [], marker: l.marker, over_boxes: out.any({ k => k.boxes })
-            boxes: l.marks.any({ m => m is .Box { .. } }), lines: l.marks.any({ m => m is .Path { .. } | .Area { .. } }), points: l.marks.any({ m => m is .Point { .. } }) || (l.marks.len() == 0 && l.pick == .Nearest)
+            boxes: l.marks.any({ m => m is .Box { .. } }), lines: has_lines(l), points: l.marks.any({ m => m is .Point { .. } }) || (l.marks.len() == 0 && l.pick == .Nearest)
         }
         if look.lines {
             let dash = if l.dash == .Auto { unused(DASHES, dashes) } else { l.dash }
