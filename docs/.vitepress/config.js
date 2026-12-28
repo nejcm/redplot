@@ -2,7 +2,6 @@
 import { defineConfig } from 'vitepress'
 
 const page = (text, link) => ({ text, link })
-const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="#2563eb"><path d="M1 9h4v6H1zM6 5h4v10H6zM11 1h4v14h-4z"/></svg>'
 
 export default defineConfig({
   title: 'redplot',
@@ -10,12 +9,16 @@ export default defineConfig({
   lang: 'en-GB',
   base: '/redplot/',
   cleanUrls: true,
-  head: [['link', { rel: 'icon', href: `data:image/svg+xml,${encodeURIComponent(icon)}` }]],
+  head: [
+    ['link', { rel: 'icon', href: '/redplot/redplot-icon.svg' }],
+    ['meta', { property: 'og:image', content: 'https://nejcm.github.io/redplot/redplot-social.png' }],
+  ],
   // The pictures are in gallery/. As files, only those of the current theme are loaded.
-  vite: { server: { fs: { allow: ['..'] } }, build: { assetsInlineLimit: 0 } },
+  vite: { publicDir: '../logo', server: { fs: { allow: ['..'] } }, build: { assetsInlineLimit: 0 } },
   // Shiki has no grammar for Blood. Rust's is the closest: it shares nearly all of the keywords.
   markdown: { languageAlias: { blood: 'rust' } },
   themeConfig: {
+    logo: '/redplot-icon.svg',
     search: { provider: 'local' },
     outline: [2, 3],
     nav: [page('Get started', '/get-started'), page('Charts', '/charts/'), page('API', '/api/redplot')],

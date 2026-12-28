@@ -1,4 +1,9 @@
-# redplot
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/redplot-dark.png">
+    <img src="logo/redplot-light.png" alt="redplot" width="480">
+  </picture>
+</h1>
 
 A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart by adding layers over your own records, then save it as SVG or show it live in a Blood UI app, with tooltips, clicks and arrow keys.
 

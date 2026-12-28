@@ -1,7 +1,6 @@
 ---
 layout: home
 hero:
-  name: redplot
   text: Charts for the Blood language
   tagline: Build a chart from your own records. Save it as SVG, or show it live in a Blood UI app.
   actions:

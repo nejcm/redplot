@@ -1,0 +1,4 @@
+.home-logo { width: 100%; max-width: 480px; height: auto; margin: 0 auto 24px; }
+@media (min-width: 960px) { .home-logo { margin-left: 0; } }
+.home-logo.dark, .dark .home-logo.light { display: none; }
+.dark .home-logo.dark { display: block; }
