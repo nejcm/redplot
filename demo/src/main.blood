@@ -1,55 +1,77 @@
 namespace demo
 
-struct Sale { month: str, revenue: f64 }
-struct Goal { month: str, amount: f64 }
+struct Cell { name: str, live: redplot.ui.Live, hover: Option<redplot.Selection> = .None }
+struct State { cells: Vec<Cell>, style: redplot.Style }
+@derive(Copy, Eq) enum Msg { Chart(u64, redplot.ui.Event) }
 
-@derive(Copy, Eq) enum Msg { Hover(Option<redplot.Selection>) }
-struct State { live: redplot.ui.Live, hover: Option<redplot.Selection> }
+fn columns(count: u64) -> u64 { std.f64.ceil(std.f64.sqrt(count.to_f64())).to_u64() }
 
-fn revenue_and_goal() -> redplot.Chart {
-    let sales: Vec<Sale> = [
-        Sale { month: "January", revenue: 420.0 }, Sale { month: "February", revenue: 515.0 },
-        Sale { month: "March", revenue: 480.0 }, Sale { month: "April", revenue: 610.0 },
-        Sale { month: "May", revenue: 735.0 }, Sale { month: "June", revenue: 690.0 },
-        Sale { month: "July", revenue: 820.0 }, Sale { month: "August", revenue: 905.0 },
-    ]
-    // The goal was raised in April, so that month has two rows.
-    let goals: Vec<Goal> = [
-        Goal { month: "January", amount: 450.0 }, Goal { month: "February", amount: 475.0 },
-        Goal { month: "March", amount: 500.0 }, Goal { month: "April", amount: 525.0 },
-        Goal { month: "April", amount: 700.0 }, Goal { month: "May", amount: 740.0 },
-        Goal { month: "June", amount: 775.0 }, Goal { month: "July", amount: 810.0 },
-        Goal { month: "August", amount: 850.0 },
-    ]
-    redplot.new()
-        .bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
-        .line(goals, { r => r.month.clone() }, { r => r.amount }, name: "Goal")
+fn cell_size(count: u64, w: f64, h: f64) -> (f64, f64) {
+    let across = columns(count)
+    (w / across.to_f64(), h / ((count + across - 1) / across).to_f64())
+}
+
+fn gallery(w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> State {
+    let charts = demo.gallery.charts()
+    let size = cell_size(charts.len(), w, h)
+    let cells: Vec<Cell> = []
+    for (name, chart) in move charts { cells.push(Cell { name: move name, live: redplot.ui.prepare(move chart, size.0, size.1, style, f) }) }
+    State { cells: move cells, style: style.clone() }
+}
+
+fn State.restyle(mut s: State, style: redplot.Style) {
+    s.style = style.clone()
+    for i in 0..s.cells.len() { s.cells[i].live.restyle(style) }
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
-    let back = redplot.light().background()
+    let back = s.style.background()
     let page = v.style(ui.Style { bg: .Some(ui.Color.srgb(back.r, back.g, back.b, back.a)) })
-    v.stack("page", ui.Box { h: .Fill, style: page }) { mut v =>
-        redplot.ui.show(s.live, mut v, "chart", s.hover, { sel => Msg.Hover(sel) })
+    let count = s.cells.len()
+    let across = columns(count)
+    let (w, h) = cell_size(count, v.width().to_f64(), v.height().to_f64())
+    v.col("page", ui.Box { h: .Fill, style: page }) { mut v =>
+        for row in 0..(count + across - 1) / across {
+            v.row("row $row", ui.Box {}) { mut v =>
+                for i in row * across..std.num.min((row + 1) * across, count) {
+                    redplot.ui.show(s.cells[i].live, mut v, s.cells[i].name, s.cells[i].hover, { e => Msg.Chart(i, e) }, w: w, h: h)
+                }
+            }
+        }
     }
 }
 
 fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
-    match msg { .Hover(sel) => { s.hover = sel } }
+    match msg { .Chart(i, e) => match e {
+        .Hover(sel) => { s.cells[i].hover = sel }
+        // All cells have one size, so the others need not wait for an event of their own.
+        .Resized { w, h } => { for j in 0..s.cells.len() { s.cells[j].live.resize(w, h) } }
+        _ => {}
+    } }
     move cmds
 }
 
-pub fn main() -> u8 needs { std.sys.Stdio } {
-    provide { ui.WindowHost } {
-        let sh = ui.Window.open(1000.0, 300.0, "redplot", ui.tokens.Theme.Light, ui.SurfaceMode.Standard {})
-        if !sh.is_open() {
-            std.sys.Stdio.eprintln("demo: no window opened; build with BLOOD_CC=.wgpu/bin/wgpu-cc")
-            return 2u8
-        }
-        let scene = ui.Scene.open<Msg>(64, 1000.0, 300.0)
-        let state = State { live: redplot.ui.prepare(redplot.ui.scene(revenue_and_goal(), 1000.0, 300.0, redplot.light(), sh)), hover: .None }
-        sh.run_with(mut scene, mut state, 0u64, draw, on)
-        sh.close()
-        0u8
-    }
+fn on_printed(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Stdio } {
+    if msg is .Chart(i, .Click(sel)) { std.sys.Stdio.eprintln("click: ${s.cells[i].name}, layer ${sel.layer}, rows ${s.cells[i].live.scene().rows(sel)}") }
+    on(mut s, msg, move cmds)
 }
+
+fn run(dark: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio } {
+    let sh = ui.Window.open(1200.0, 720.0, "redplot", if dark { .Dark } else { .Light }, ui.SurfaceMode.Standard {})
+    if !sh.is_open() {
+        std.sys.Stdio.eprintln("demo: no window opened; build with BLOOD_CC=.wgpu/bin/wgpu-cc")
+        return 2u8
+    }
+    let scene = ui.Scene.open<Msg>(64, 1200.0, 720.0)
+    let state = gallery(1200.0, 720.0, if dark { redplot.dark() } else { redplot.light() }, redplot.ui.fonts(sh))
+    for c in state.cells { for w in c.live.scene().warnings { std.sys.Stdio.eprintln("${c.name}: $w") } }
+    // Waiting 0 ms would keep a CPU core busy.
+    sh.run_with(mut scene, mut state, 16u64, draw, on_printed)
+    sh.close()
+    0u8
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } { provide { ui.WindowHost } { run(false) } }
+
+namespace demo.dark
+pub fn main() -> u8 needs { std.sys.Stdio } { provide { ui.WindowHost } { demo.run(true) } }

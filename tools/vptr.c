@@ -1,4 +1,4 @@
-// Virtual pointer for a wlroots compositor (wlr-virtual-pointer-unstable-v1): moves to each "x y" line on stdin, in output pixels.
+// Virtual pointer for a wlroots compositor (wlr-virtual-pointer-unstable-v1): moves to each "x y" line on stdin, in output pixels, and presses the left button for each "click" line.
 // Build: clang -O1 -Wall -o build/vptr tools/vptr.c -lwayland-client
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,10 +49,20 @@ int main(int argc, char **argv) {
     if (!manager) { fprintf(stderr, "vptr: compositor has no virtual pointer protocol\n"); return 1; }
     struct wl_proxy *p = wl_proxy_marshal_flags(manager, 0, &pointer_iface, 1, 0, NULL, NULL);
     wl_display_roundtrip(d);
-    unsigned x, y;
-    while (scanf("%u %u", &x, &y) == 2) {
-        wl_proxy_marshal_flags(p, 1, NULL, 1, 0, now_ms(), x, y, w, h);
-        wl_proxy_marshal_flags(p, 4, NULL, 1, 0);
+    char line[64];
+    while (fgets(line, sizeof line, stdin)) {
+        unsigned x, y;
+        if (strcmp(line, "click\n") == 0) {
+            for (uint32_t down = 2; down-- > 0;) {
+                wl_proxy_marshal_flags(p, 2, NULL, 1, 0, now_ms(), 0x110u /* BTN_LEFT */, down);
+                wl_proxy_marshal_flags(p, 4, NULL, 1, 0);
+            }
+        } else if (sscanf(line, "%u %u", &x, &y) == 2) {
+            wl_proxy_marshal_flags(p, 1, NULL, 1, 0, now_ms(), x, y, w, h);
+            wl_proxy_marshal_flags(p, 4, NULL, 1, 0);
+        } else {
+            break;
+        }
         wl_display_roundtrip(d);
     }
     return 0;

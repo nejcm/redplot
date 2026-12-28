@@ -114,15 +114,12 @@ fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoE
     std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(640.0, 320.0, redplot.dark())}")?
 }
 
-/// Prints every gallery chart. `scripts/snapshots.sh` splits the output into files.
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    show("bar", bar())?
-    show("bar-horizontal", bar_horizontal())?
-    show("line", line())?
-    show("area", area())?
-    show("bar-line", bar_line())?
-    show("scatter", scatter())?
-    show("gaps", gaps())?
-    show("time", time())?
-    show("empty", empty())?
+fn charts() -> Vec<(str, redplot.Chart)> {
+    [
+        ("bar", bar()), ("bar-horizontal", bar_horizontal()), ("line", line()), ("area", area()), ("bar-line", bar_line()),
+        ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("empty", empty()),
+    ]
 }
+
+/// Prints every gallery chart. `scripts/snapshots.sh` splits the output into files.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { show(name, chart)? } }

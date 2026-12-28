@@ -3,67 +3,313 @@ namespace redplot.ui
 struct Sale { month: str, revenue: f64 }
 struct Dot { x: f64, y: f64 }
 
-enum Msg { Hover(Option<redplot.Selection>) }
-struct State { live: redplot.ui.Live, hover: Option<redplot.Selection>, sent: u64 = 0 }
+enum Msg { Chart(redplot.ui.Event) }
+struct State { live: redplot.ui.Live, hover: Option<redplot.Selection> = .None, sent: Vec<redplot.ui.Event> = [] }
 
-fn draw(s: State, mut v: ui.View<Msg>) { redplot.ui.show(s.live, mut v, "chart", s.hover, { sel => Msg.Hover(sel) }) }
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let (w, h) = (v.width().to_f64(), v.height().to_f64())
+    redplot.ui.show(s.live, mut v, "chart", s.hover, { e => Msg.Chart(e) }, w: w, h: h)
+}
 fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
-    s.sent += 1
-    match msg { .Hover(sel) => { s.hover = sel } }
+    match msg { .Chart(e) => {
+        s.sent.push(e)
+        match e {
+            .Hover(sel) => { s.hover = sel }
+            .Resized { w, h } => { s.live.resize(w, h) }
+            _ => {}
+        }
+    } }
     move cmds
 }
+
+struct App { state: State, scene: ui.Scene<Msg>, shell: ui.Window }
+
+fn opened(move chart: redplot.Chart, w: f64, h: f64) -> App {
+    let live = redplot.ui.prepare(move chart, w, h, redplot.light(), redplot.ui.estimated())
+    let app = App { state: State { live: move live }, scene: ui.Scene.open<Msg>(64, w.to_f32(), h.to_f32()), shell: ui.Window.headless(.Light) }
+    app.scene.prefer(.Instant)
+    app.frame()
+    app
+}
+
+fn App.frame(mut a: App) { let _ = a.scene.step_with(a.state, mut a.shell, ui.OutlineText {}, draw) }
+
+/// The events the chart sent for these inputs.
+fn App.send(mut a: App, inputs: [ui.Input]) -> Vec<redplot.ui.Event> {
+    a.state.sent = []
+    for i in inputs {
+        a.scene.input_with(mut a.state, i, draw, on)
+        a.frame()
+    }
+    a.state.sent.clone()
+}
+
+fn App.tooltip(a: App) -> bool { a.scene.rect_of(ui.key("chart").child("hover")) is .Some(_) }
+
+fn key(k: ui.KeyIn) -> ui.Input { .Key { key: k } }
+fn at(layer: u64, target: u64) -> Option<redplot.Selection> { .Some(redplot.Selection { layer, target }) }
+
+// The plot is 300 px wide at 40, so a month is 100 px.
+fn revenue(sales: [Sale]) -> redplot.Chart {
+    redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }).margins(left: .Some(40.0), right: .Some(60.0))
+}
+
+fn quarter() -> redplot.Chart { revenue([Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }, Sale { month: "Mar", revenue: 20.0 }]) }
 
 fn zigzag(count: u64) -> Vec<Dot> { [Dot { x: i.to_f64(), y: (i % 2).to_f64() } for i in 0..count] }
 
 fn line_tris(rows: [Dot]) -> u64 {
-    let chart = redplot.new().line(rows, { r => r.x }, { r => r.y })
-    // 20 px wide labels leave a plot 200 px wide.
-    redplot.ui.prepare(chart.scene(252.0, 243.0, redplot.light()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 }).tris.len()
+    let chart = redplot.new().line(rows, { r => r.x }, { r => r.y }).margins(left: .Some(40.0), right: .Some(12.0))
+    redplot.ui.prepare(move chart, 252.0, 243.0, redplot.light(), redplot.ui.estimated()).drawing.tris.len()
 }
 
 test "the pointer selects the bar under it, leaving clears it, and only a change sends a message" {
-    let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }, Sale { month: "Mar", revenue: 20.0 }]
-    let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue })
-    let state = State { live: redplot.ui.prepare(chart.scene(400.0, 200.0, redplot.light(), redplot.estimate)), hover: .None }
-    let scene = ui.Scene.open<Msg>(64, 400.0, 200.0)
-    scene.prefer(.Instant)
-    let shell = ui.Window.headless(.Light)
-    let tip = ui.key("chart").child("hover")
-    let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw)
-    assert scene.rect_of(tip) is .None
+    let app = opened(quarter(), 400.0, 200.0)
+    assert !app.tooltip()
 
-    scene.input_with(mut state, ui.Input.Move { x: 215.0, y: 100.0 }, draw, on)
-    let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw)
-    assert state.hover is .Some(sel) && state.live.scene.rows(sel) == [1]
-    assert scene.rect_of(tip) is .Some(_)
-    assert state.sent == 1
+    assert app.send([.Move { x: 215.0, y: 100.0 }]) == [.Hover(at(0, 1))]
+    assert app.tooltip()
+    assert app.send([.Move { x: 220.0, y: 90.0 }]) == []
 
-    scene.input_with(mut state, ui.Input.Move { x: 220.0, y: 90.0 }, draw, on)
-    assert state.sent == 1
-
-    scene.input_with(mut state, ui.Input.Move { x: 500.0, y: 100.0 }, draw, on)
-    let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw)
-    assert state.hover is .None
-    assert scene.rect_of(tip) is .None
-    assert state.sent == 2
+    assert app.send([.Move { x: 500.0, y: 100.0 }]) == [.Hover(.None)]
+    assert !app.tooltip()
 
     // The margin is on the chart but selects nothing.
-    scene.input_with(mut state, ui.Input.Move { x: 2.0, y: 2.0 }, draw, on)
-    scene.input_with(mut state, ui.Input.Move { x: 500.0, y: 100.0 }, draw, on)
-    assert state.sent == 2
+    assert app.send([.Move { x: 2.0, y: 2.0 }, .Move { x: 500.0, y: 100.0 }]) == []
+}
+
+test "a press on a bar clicks it, and one outside the plot does nothing" {
+    let app = opened(quarter(), 400.0, 200.0)
+    assert app.send([.Down { x: 215.0, y: 100.0 }, .Up { x: 215.0, y: 100.0 }]) == [.Click(redplot.Selection { layer: 0, target: 1 })]
+    assert app.send([.Down { x: 2.0, y: 2.0 }, .Up { x: 2.0, y: 2.0 }]) == []
+}
+
+fn two_lines() -> redplot.Chart {
+    redplot.new().line(zigzag(3), { r => r.x }, { r => r.y }).line(zigzag(3), { r => r.x }, { r => r.y + 1.0 })
+}
+
+test "keys work once the chart has focus, which a press or Tab gives it" {
+    let click = redplot.Selection { layer: 1, target: 1 }
+    let press: Vec<ui.Input> = [.Down { x: 2.0, y: 2.0 }, .Up { x: 2.0, y: 2.0 }]
+    for focus in [press, [key(.Tab)]] {
+        let app = opened(two_lines(), 400.0, 200.0)
+        assert app.send([key(.Right), key(.Enter), key(.Escape)]) == []
+        assert app.send(focus) == []
+        // Nothing is selected yet.
+        assert app.send([key(.Enter), key(.Space), key(.Escape)]) == []
+        assert app.send([key(.Right), key(.Right), key(.Up), key(.Up)]) == [.Hover(at(0, 0)), .Hover(at(0, 1)), .Hover(at(1, 1))]
+        assert app.tooltip()
+        assert app.send([key(.Enter), key(.Space)]) == [.Click(click), .Click(click)]
+        assert app.send([.Key { key: .Left, mods: ui.Mods { cmd: true } }]) == []
+        assert app.send([key(.Down), key(.Left)]) == [.Hover(at(0, 1)), .Hover(at(0, 0))]
+        assert app.send([key(.Escape)]) == [.Hover(.None)]
+        assert !app.tooltip()
+    }
+}
+
+fn resized(w: f64, h: f64) -> redplot.ui.Event { .Resized { w, h } }
+
+test "a chart in a resized window is drawn at the new size at once, and asks for it when the pointer says nothing new" {
+    let app = opened(quarter(), 400.0, 200.0)
+    assert app.send([.Resize { width: 700.0, height: 200.0 }]) == []
+    // The first shape is a grid line, as wide as the plot.
+    assert app.scene.slab.v.decl.paints[0].mark.at.w == 600.0
+    // A month is 200 px now, so this is February and no longer to the right of the plot.
+    assert app.send([.Move { x: 400.0, y: 100.0 }]) == [.Hover(at(0, 1))]
+    assert app.state.live.scene().w == 400.0
+    assert app.send([.Move { x: 401.0, y: 100.0 }, .Move { x: 402.0, y: 100.0 }]) == [resized(700.0, 200.0)]
+    assert app.state.live.scene().w == 700.0
+}
+
+test "focus, a release and a leave without a tooltip ask for the new size" {
+    let cases: Vec<(Vec<ui.Input>, ui.Input)> = [
+        ([], key(.Tab)),
+        // Without the move, Blood UI adds a leave to the release.
+        ([.Move { x: 2.0, y: 2.0 }, .Down { x: 2.0, y: 2.0 }], .Up { x: 2.0, y: 2.0 }),
+        ([.Move { x: 2.0, y: 2.0 }], .Move { x: 900.0, y: 2.0 }),
+    ]
+    for (before, after) in move cases {
+        let app = opened(quarter(), 400.0, 200.0)
+        assert app.send(before) == []
+        assert app.send([.Resize { width: 700.0, height: 200.0 }, move after]) == [resized(700.0, 200.0)]
+    }
+}
+
+test "the first key, press or leave after a resize is not lost" {
+    let app = opened(quarter(), 400.0, 200.0)
+    let _ = app.send([key(.Tab), key(.Right)])
+    let keys = app.send([.Resize { width: 700.0, height: 200.0 }, key(.Right), key(.Right), key(.Right), key(.Escape)])
+    assert keys == [.Hover(at(0, 1)), .Hover(at(0, 2)), resized(700.0, 200.0), .Hover(.None)]
+
+    let click = app.send([.Resize { width: 1000.0, height: 200.0 }, .Down { x: 501.0, y: 100.0 }, .Up { x: 501.0, y: 100.0 }])
+    assert click == [.Click(redplot.Selection { layer: 0, target: 1 }), resized(1000.0, 200.0)]
+
+    let _ = app.send([.Move { x: 501.0, y: 100.0 }])
+    assert app.send([.Resize { width: 400.0, height: 200.0 }, .Move { x: 900.0, y: 100.0 }]) == [.Hover(.None)]
+    assert !app.tooltip()
+}
+
+fn App.host(mut a: App, kind: u32, first: i32, second: i32 = 0, mods: u32 = 0u32) -> Vec<redplot.ui.Event> {
+    a.state.sent = []
+    let _ = ui.engine.dispatch_host_event_with(ui.engine.HostEvent { kind, mods, a: first, b: second, t_ns: 0u64 }, mut a.scene, mut a.state, draw, on)
+    a.frame()
+    a.state.sent.clone()
+}
+
+test "releasing an arrow key or pressing a modifier asks for the new size, and a right press on a bar does nothing" {
+    let app = opened(quarter(), 400.0, 200.0)
+    let _ = app.send([key(.Tab), .Resize { width: 700.0, height: 200.0 }])
+    // 63235 is the Right key, and places are in sixteenths of a point.
+    assert app.host(ui.engine.EV_KEY, 63235) == [.Hover(at(0, 0))]
+    assert app.host(ui.engine.EV_KEY_UP, 63235) == [resized(700.0, 200.0)]
+    let _ = app.send([.Resize { width: 900.0, height: 200.0 }])
+    assert app.host(ui.engine.EV_MODS, 0) == [resized(900.0, 200.0)]
+    let right = 1u32 << ui.engine.BUTTON_SHIFT
+    assert app.host(ui.engine.EV_DOWN, 500 * 16, 100 * 16, right) == []
+    assert app.host(ui.engine.EV_DOWN, 500 * 16, 100 * 16) == [.Click(redplot.Selection { layer: 0, target: 1 })]
+}
+
+struct Page { live: redplot.ui.Live, hover: Option<redplot.Selection> = .None, sent: Vec<redplot.ui.Event> = [] }
+
+// Taller than the window, so the wheel has something to scroll.
+fn draw_page(s: Page, mut v: ui.View<Msg>) {
+    let w = v.width().to_f64()
+    v.scroll("page", ui.Box { h: .Fill }) { mut v =>
+        redplot.ui.show(s.live, mut v, "chart", s.hover, { e => Msg.Chart(e) }, w: w)
+        v.button("after", "After", Msg.Chart(.Hover(.None)))
+    }
+}
+fn on_page(mut s: Page, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg { .Chart(e) => {
+        s.sent.push(e)
+        if e is .Hover(sel) { s.hover = sel }
+    } }
+    move cmds
+}
+
+test "a chart whose app ignores Resized keeps working, and lets Tab and the wheel through" {
+    let state = Page { live: redplot.ui.prepare(quarter(), 400.0, 200.0, redplot.light(), redplot.ui.estimated()) }
+    let scene = ui.Scene.open<Msg>(64, 400.0, 100.0)
+    scene.prefer(.Instant)
+    let shell = ui.Window.headless(.Light)
+    let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw_page)
+    let chart = ui.key("page").child("chart")
+    let inputs: Vec<ui.Input> = [
+        .Resize { width: 700.0, height: 100.0 }, .Move { x: 401.0, y: 50.0 }, .Down { x: 401.0, y: 50.0 }, .Up { x: 401.0, y: 50.0 }, key(.Right),
+        .Wheel { x: 401.0, y: 50.0, dy: 150.0 },
+    ]
+    for i in inputs {
+        scene.input_with(mut state, i, draw_page, on_page)
+        let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw_page)
+    }
+    let told = [e for e in state.sent if !(e is .Resized { .. })]
+    assert told == [.Hover(at(0, 1)), .Click(redplot.Selection { layer: 0, target: 1 }), .Hover(at(0, 2))]
+    assert scene.rect_of(chart) is .Some(r) && r.y < 0.0
+    assert scene.focused() == chart
+    // The keyboard's tooltip leaves with the focus.
+    scene.input_with(mut state, key(.Tab), draw_page, on_page)
+    assert scene.focused() != chart
+    assert state.hover is .None
+    // Tab gives the focus back and takes it away again.
+    state.sent = []
+    for _ in 0..2 { scene.input_with(mut state, key(.Tab), draw_page, on_page) }
+    assert state.sent == [resized(700.0, 200.0), resized(700.0, 200.0)]
+}
+
+test "a chart survives any size and no rows" {
+    let charts = [quarter(), revenue([])]
+    for chart in move charts {
+        let app = opened(move chart, 400.0, 200.0)
+        for (width, height) in [(0.0f32, 0.0f32), (1.0, 1.0), (30.0, 500.0), (400.0, 2.0)] {
+            let _ = app.send([.Resize { width, height }, .Move { x: 0.5, y: 0.5 }, .Down { x: 0.5, y: 0.5 }, .Up { x: 0.5, y: 0.5 }, key(.Right), key(.Enter)])
+        }
+        let last = app.send([.Resize { width: 400.0, height: 200.0 }, .Move { x: 9.0, y: 9.0 }, .Move { x: 8.0, y: 9.0 }])
+        assert last[last.len() - 1] == resized(400.0, 200.0)
+    }
+}
+
+test "a selection whose row is gone after an update shows nothing, and an arrow key starts again" {
+    let app = opened(quarter(), 400.0, 200.0)
+    let _ = app.send([.Move { x: 330.0, y: 100.0 }, .Down { x: 330.0, y: 100.0 }])
+    assert app.state.hover == at(0, 2) && app.tooltip()
+    app.state.live.update(revenue([Sale { month: "Apr", revenue: 10.0 }]))
+    app.scene.invalidate()
+    app.frame()
+    assert !app.tooltip()
+    assert app.state.live.scene().w == 400.0
+    assert app.state.live.scene().rows(redplot.Selection { layer: 0, target: 2 }).len() == 0
+    assert app.send([key(.Enter)]) == []
+    assert app.send([key(.Right)]) == [.Hover(at(0, 0))]
+}
+
+test "a chart takes the colours of a Blood theme, and keeps its size" {
+    let app = opened(quarter(), 400.0, 200.0)
+    app.state.live.restyle(redplot.ui.style(ui.Theme.dark()))
+    let dark = app.state.live.scene()
+    assert dark.w == 400.0
+    // Blood's dark page.
+    assert dark.svg().contains("height=\"200\" fill=\"#111113\"")
+    app.state.live.update(quarter())
+    assert app.state.live.scene().svg().contains("height=\"200\" fill=\"#111113\"")
+}
+
+test "a screen reader hears the description, and the selected value" {
+    let app = opened(quarter().describe("Revenue in the first quarter"), 400.0, 200.0)
+    assert app.scene.a11y.speak(ui.key("chart")) == "Revenue in the first quarter, image"
+    let _ = app.send([.Move { x: 215.0, y: 100.0 }])
+    assert app.scene.a11y.speak(ui.key("chart")) == "Revenue in the first quarter, image, Feb: 80"
+    assert opened(quarter(), 400.0, 200.0).scene.a11y.speak(ui.key("chart")) == "Bar chart. Series: Layer 1 (3 rows). x axis: Jan to Mar, y axis: 0 to 80, image"
+}
+
+@derive(Copy, Eq) enum Side { Left(redplot.ui.Event), Right(redplot.ui.Event) }
+struct Pair { left: redplot.ui.Live, right: redplot.ui.Live, sent: Vec<Side> }
+
+fn draw_pair(s: Pair, mut v: ui.View<Side>) {
+    v.row("page", ui.Box {}) { mut v =>
+        redplot.ui.show(s.left, mut v, "left", .None, { e => Side.Left(e) })
+        redplot.ui.show(s.right, mut v, "right", .None, { e => Side.Right(e) })
+    }
+}
+fn on_pair(mut s: Pair, move msg: Side, move cmds: ui.Cmds<Side>) -> ui.Cmds<Side> {
+    s.sent.push(msg)
+    move cmds
+}
+
+test "two charts in a window each get their own pointer and keys" {
+    let one = redplot.ui.prepare(quarter(), 400.0, 200.0, redplot.light(), redplot.ui.estimated())
+    let two = redplot.ui.prepare(quarter(), 400.0, 200.0, redplot.light(), redplot.ui.estimated())
+    let state = Pair { left: move one, right: move two, sent: [] }
+    let scene = ui.Scene.open<Side>(64, 800.0, 200.0)
+    let shell = ui.Window.headless(.Light)
+    let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw_pair)
+    let inputs: Vec<ui.Input> = [.Down { x: 615.0, y: 100.0 }, .Up { x: 615.0, y: 100.0 }, key(.Right), .Down { x: 2.0, y: 2.0 }, .Up { x: 2.0, y: 2.0 }, key(.Left)]
+    for i in inputs { scene.input_with(mut state, i, draw_pair, on_pair) }
+    assert state.sent == [.Right(.Click(redplot.Selection { layer: 0, target: 1 })), .Right(.Hover(at(0, 0))), .Left(.Hover(at(0, 2)))]
 }
 
 test "the hover band is painted before the chart" {
     let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }]
-    let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue })
-    // 20 px wide labels make the plot 400 px wide at 40, so February's band starts at 243.
-    let live = redplot.ui.prepare(chart.scene(452.0, 243.0, redplot.light()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 })
-    let state = State { hover: live.scene.pick(340.0, 100.0), live: move live }
-    let scene = ui.Scene.open<Msg>(64, 452.0, 243.0)
-    let shell = ui.Window.headless(.Light)
-    let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw)
-    let first = scene.slab.v.decl.paints[0].mark.at
+    // The plot is 400 px wide at 40, so February's band starts at 243.
+    let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }).margins(left: .Some(40.0), right: .Some(12.0))
+    let app = opened(move chart, 452.0, 243.0)
+    let _ = app.send([.Move { x: 340.0, y: 100.0 }])
+    let first = app.scene.slab.v.decl.paints[0].mark.at
     assert (first.x, first.w) == (243.0, 194.0)
+}
+
+test "text is as wide as its characters, and one outside the measured ones counts as an em" {
+    let f = Fonts { regular: [i.to_f64() for i in 0..673u64], bold: [2.0 for _ in 0..673u64] }
+    assert [width(f, t, 10.0, false) for t in ["!", "Ͱ", "−", "漢", "!漢"]] == [10.0, 3520.0, 6720.0, 10.0, 20.0]
+    assert width(f, "!", 10.0, true) == 20.0
+}
+
+test "a chart is laid out with the fonts it is given" {
+    // Every character is an em wide, so "80" takes 24 px and the plot starts 18 px after it.
+    let wide = Fonts { regular: [1.0 for _ in 0..673u64], bold: [1.0 for _ in 0..673u64] }
+    let chart = redplot.new().bar([Sale { month: "Jan", revenue: 80.0 }], { r => r.month.clone() }, { r => r.revenue })
+    let live = redplot.ui.prepare(move chart, 400.0, 200.0, redplot.light(), wide)
+    let lefts = [x for s in live.scene().shapes if s is .Rect { x, .. }]
+    assert lefts[0] == 42.0
 }
 
 test "a vertical segment is one line width thick" {
@@ -91,5 +337,5 @@ test "an area's triangles meet where its edges cross" {
 
 test "a live area adds two triangles for each piece to those of its line" {
     let chart = redplot.new().area(zigzag(3), { r => r.x }, { r => r.y })
-    assert redplot.ui.prepare(chart.scene(252.0, 243.0, redplot.light(), redplot.estimate)).tris.len() == 2 * 2 + 2 * 6
+    assert redplot.ui.prepare(move chart, 252.0, 243.0, redplot.light(), redplot.ui.estimated()).drawing.tris.len() == 2 * 2 + 2 * 6
 }

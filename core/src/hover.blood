@@ -45,6 +45,55 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
     best
 }
 
+priv fn Scene.end(s: redplot.Scene, first: bool) -> Option<redplot.Selection> {
+    for i in 0..s.series.len() { if s.beside(i, .None, first) is .Some(sel) { return .Some(sel) } }
+    .None
+}
+
+// Goes by place, not by row, so the arrows also follow the screen when the rows are not sorted.
+priv fn Scene.beside(s: redplot.Scene, layer: u64, from: Option<(f64, u64)>, ahead: bool) -> Option<redplot.Selection> {
+    let best: Option<(f64, u64)> = .None
+    for t in s.series[layer].spots {
+        let at = (turn(s.plot, t.px.x, t.px.y).x, t.target)
+        if from is .Some(f) && (at == f || (at > f) != ahead) { continue }
+        if best is .Some(b) && (at > b) == ahead { continue }
+        best = .Some(at)
+    }
+    let .Some(found) = best else { return .None }
+    .Some(Selection { layer, target: found.1 })
+}
+
+// Grows upwards, or to the right in a horizontal chart.
+priv fn outward(p: Plot, turned: redplot.Pt) -> f64 { if p.flip { turned.y } else { -turned.y } }
+
+@derive(Copy, Eq, Show) pub enum Arrow { Left, Right, Up, Down }
+
+/// The selection after an arrow key. Along the x axis it moves to the next target of the same layer. Across it, it moves to the nearest target of any layer that lies further that way at the same x, or at the closest x of a layer without a value there. Without a selection, or with one that no longer exists, it starts at an end of the first layer. At an end it stays.
+pub fn Scene.step(s: redplot.Scene, from: Option<redplot.Selection>, a: redplot.Arrow) -> Option<redplot.Selection> {
+    let ahead = match a { .Right => true, .Left => false, .Up => !s.plot.flip, .Down => s.plot.flip }
+    let along = (a is .Left | .Right) != s.plot.flip
+    let .Some(sel) = from else { return s.end(ahead) }
+    let .Some(now) = s.spot(sel) else { return s.end(ahead) }
+    let at = turn(s.plot, now.px.x, now.px.y)
+    if along { return .Some(s.beside(sel.layer, .Some((at.x, sel.target)), ahead) ?? sel) }
+    // Layer and target break ties, so equal values are all visited.
+    let here = (outward(s.plot, at), sel.layer, sel.target)
+    let best: Option<(f64, u64, u64)> = .None
+    for layer in 0..s.series.len() {
+        let gap = std.f64.INFINITY
+        for t in s.series[layer].spots { gap = std.f64.min(gap, std.f64.abs(turn(s.plot, t.px.x, t.px.y).x - at.x)) }
+        for t in s.series[layer].spots {
+            let to = turn(s.plot, t.px.x, t.px.y)
+            let there = (outward(s.plot, to), layer, t.target)
+            if std.f64.abs(to.x - at.x) != gap || there == here || (there > here) != ahead { continue }
+            if best is .Some(b) && (there > b) == ahead { continue }
+            best = .Some(there)
+        }
+    }
+    let .Some(found) = best else { return .Some(sel) }
+    .Some(Selection { layer: found.1, target: found.2 })
+}
+
 /// The caller's row numbers behind a selection; empty when it no longer exists.
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
     if s.spot(sel) is .Some(t) { [t.row] } else { [] }

@@ -1,15 +1,18 @@
 namespace demo
 
+struct Sale { month: str, revenue: f64 }
+
 test "an app reads the hovered row and the warnings from a live chart" {
     let sales: Vec<Sale> = [Sale { month: "January", revenue: std.f64.NAN }, Sale { month: "February", revenue: 515.0 }]
     let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
-    let state = State { live: redplot.ui.prepare(chart.scene(400.0, 200.0, redplot.light(), redplot.estimate)), hover: .None }
+    let live = redplot.ui.prepare(move chart, 400.0, 200.0, redplot.light(), redplot.ui.estimated())
+    let state = State { cells: [Cell { name: "sales", live: move live }], style: redplot.light() }
     let scene = ui.Scene.open<Msg>(64, 400.0, 200.0)
     scene.prefer(.Instant)
     let shell = ui.Window.headless(.Light)
     let _ = scene.step_with(state, mut shell, ui.OutlineText {}, draw)
 
     scene.input_with(mut state, ui.Input.Move { x: 215.0, y: 100.0 }, draw, on)
-    assert state.hover is .Some(sel) && state.live.scene().rows(sel) == [1]
-    assert state.live.scene().warnings == ["Revenue: skipped 1 with a NaN, infinite or too large value"]
+    assert state.cells[0].hover is .Some(sel) && state.cells[0].live.scene().rows(sel) == [1]
+    assert state.cells[0].live.scene().warnings == ["Revenue: skipped 1 with a NaN, infinite or too large value"]
 }

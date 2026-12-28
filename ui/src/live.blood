@@ -1,14 +1,85 @@
 namespace redplot.ui
 
-/// A prepared chart, ready to draw. Keep it in the app's state and build it again only when the data or the size changes.
-pub struct Live { priv scene: redplot.Scene, priv tris: Vec<ui.engine.TriInst> }
+// First and last of each range: Latin with accents, Greek and Cyrillic, punctuation, currency signs, minus. Anything else counts as one em.
+priv const MEASURED: [(u32, u32); 5] = [(0x20, 0x17f), (0x370, 0x45f), (0x2010, 0x203f), (0x20a0, 0x20bf), (0x2212, 0x2212)]
+// About the size of the labels: small text is set up to 14 % wider than large text in the macOS system font.
+priv const MEASURED_AT: f64 = 12.0
 
-/// `Chart.scene` with the window's real font widths.
-pub fn scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, sh: ui.Window) -> redplot.Scene needs { ui.WindowHost } {
-    c.scene(w, h, style) { (text: str, size: f64, bold: bool) -> f64 => sh.measure_text(text, size.to_f32(), face(bold), "").to_f64() }
+/// Text widths of a window's fonts, measured once, so that a chart can be laid out where there is no window, such as in `on`.
+pub struct Fonts { priv regular: Vec<f64>, priv bold: Vec<f64> }
+
+/// Measures the window's fonts, or gives `estimated()` when the window cannot. Call it once: it takes tens of milliseconds.
+pub fn fonts(sh: ui.Window) -> redplot.ui.Fonts needs { ui.WindowHost } {
+    let f = estimated()
+    if sh.measure_text("0", MEASURED_AT.to_f32(), face(false), "") <= 0.0 { return move f }
+    for (first, last) in MEASURED {
+        for c in first..last + 1 {
+            let text = std.text.from_scalar(std.text.Char(c))
+            f.regular.push(sh.measure_text(text, MEASURED_AT.to_f32(), face(false), "").to_f64() / MEASURED_AT)
+            f.bold.push(sh.measure_text(text, MEASURED_AT.to_f32(), face(true), "").to_f64() / MEASURED_AT)
+        }
+    }
+    f
 }
 
-pub fn prepare(move scene: redplot.Scene) -> redplot.ui.Live {
+/// Widths without a window, for tests and `ui.run`.
+pub fn estimated() -> redplot.ui.Fonts { Fonts { regular: [], bold: [] } }
+
+priv fn width(f: redplot.ui.Fonts, text: str, size: f64, bold: bool) -> f64 {
+    if f.regular.len() == 0 { return redplot.estimate(text, size, bold) }
+    let ems: f64 = 0.0
+    for c: u32 in text.chars() {
+        let own: f64 = 1.0
+        let from: u64 = 0
+        for (first, last) in MEASURED {
+            if c >= first && c <= last { own = (if bold { f.bold } else { f.regular })[from + (c - first).to_u64()] }
+            from += (last - first + 1).to_u64()
+        }
+        ems += own
+    }
+    ems * size
+}
+
+/// The chart style that fits a Blood theme.
+pub fn style(t: ui.Theme) -> redplot.Style { redplot.themed(rgba(t.bg), rgba(t.text)) }
+
+priv fn rgba(c: ui.Color) -> redplot.Rgba {
+    redplot.Rgba { r: ui.linear_to_srgb_u8(c.r), g: ui.linear_to_srgb_u8(c.g), b: ui.linear_to_srgb_u8(c.b), a: c.a }
+}
+
+/// A chart laid out and ready to draw. Keep it in the app's state, and change it only when the data, the size or the theme does. After a change outside `on`, call `invalidate` on the `ui.Scene` to have it drawn.
+pub struct Live { priv chart: redplot.Chart, priv style: redplot.Style, priv fonts: redplot.ui.Fonts, priv drawing: Drawing }
+
+priv struct Drawing { scene: redplot.Scene, tris: Vec<ui.engine.TriInst> }
+
+/// Lays the chart out for a size. It needs no window, so `on` can call it too.
+pub fn prepare(move c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> redplot.ui.Live {
+    let drawing = drawn(c, w, h, style, f)
+    Live { chart: move c, style: style.clone(), fonts: f.clone(), drawing: move drawing }
+}
+
+/// Shows other data.
+pub fn Live.update(mut l: redplot.ui.Live, move c: redplot.Chart) {
+    l.chart = move c
+    l.drawing = l.laid(l.drawing.scene.w, l.drawing.scene.h)
+}
+
+/// Lays the chart out for another size, as an answer to `Event.Resized`.
+pub fn Live.resize(mut l: redplot.ui.Live, w: f64, h: f64) { l.drawing = l.laid(w, h) }
+
+/// Changes the look, for example when the app's theme changes.
+pub fn Live.restyle(mut l: redplot.ui.Live, style: redplot.Style) {
+    l.style = style.clone()
+    l.drawing = l.laid(l.drawing.scene.w, l.drawing.scene.h)
+}
+
+/// The scene being drawn, for `Scene.rows` and `Scene.warnings`.
+pub fn Live.scene(l: redplot.ui.Live) -> view redplot.Scene from { l } { l.drawing.scene }
+
+priv fn Live.laid(l: redplot.ui.Live, w: f64, h: f64) -> Drawing { drawn(l.chart, w, h, l.style, l.fonts) }
+
+priv fn drawn(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> Drawing {
+    let scene = c.scene(w, h, style) { (text: str, size: f64, bold: bool) -> f64 => width(f, text, size, bold) }
     let tris: Vec<ui.engine.TriInst> = []
     for s in scene.shapes {
         match s {
@@ -18,35 +89,86 @@ pub fn prepare(move scene: redplot.Scene) -> redplot.ui.Live {
             _ => {}
         }
     }
-    Live { scene: move scene, tris: move tris }
+    Drawing { scene: move scene, tris: move tris }
 }
 
-/// The scene being drawn, for `Scene.rows` and `Scene.warnings`.
-pub fn Live.scene(l: redplot.ui.Live) -> view redplot.Scene from { l } { l.scene }
+/// What happened on a chart. More kinds may come: `match` the ones you use and end with `_ =>`.
+@derive(Copy, Eq)
+pub enum Event {
+    /// The pointer or an arrow key picked something else. Keep it and give it to `show`.
+    Hover(Option<redplot.Selection>)
+    /// The left button went down on it, or Enter or Space was pressed.
+    Click(redplot.Selection)
+    /// The chart is drawn at another size than the prepared one. Answer with `Live.resize`: until then it works as usual, but every frame lays it out again. It takes the place of an input that has nothing else to tell, such as a small pointer move.
+    Resized { w: f64, h: f64 }
+    // No app can name it, so every `match` needs a `_ =>` and later kinds break nobody.
+    priv Later
+}
 
-/// Draws the chart and, for `hover`, its highlight and tooltip. `on_hover` makes the message for a changed selection.
+/// The size to draw at. 0 means the prepared one.
+pub struct Show { w: f64 = 0.0, h: f64 = 0.0 }
+
+/// Draws the chart and, for `hover`, its highlight and tooltip. `on` makes the app's message for an event.
 pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>,
-                 on_hover: |Option<redplot.Selection>| -> Msg from { on_hover }) {
-    v.stack(key, ui.Box { w: ui.Sizing.fixed(l.scene.w.to_f32()), h: ui.Sizing.fixed(l.scene.h.to_f32()) }) { mut v =>
-        let picked: Option<redplot.Hover> = if hover is .Some(sel) { l.scene.hover(sel) } else { .None }
-        if picked is .Some(p) { paint(mut v, p.under, l.scene.w) }
-        // shortcut: a group paints rects, then lines and areas, then text, so those are always above the bars; use one group per layer when that order matters.
-        paint(mut v, l.scene.shapes, l.scene.w)
-        v.tris(l.tris)
-        if picked is .Some(p) {
-            v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, p.over, l.scene.w) }
-        }
-    }
+                 on: |redplot.ui.Event| -> Msg from { on }, o: redplot.ui.Show = .{}) {
+    let (w, h) = (wanted(o.w, l.drawing.scene.w), wanted(o.h, l.drawing.scene.h))
+    let stale = w != l.drawing.scene.w || h != l.drawing.scene.h
+    let fresh: Option<Drawing> = if stale { .Some(l.laid(w, h)) } else { .None }
+    if fresh is .Some(d) { d.show(mut v, key, hover) } else { l.drawing.show(mut v, key, hover) }
     v.on_input { move e =>
-        match e.kind {
-            .Move => {
-                let next = l.scene.pick(e.x.to_f64(), e.y.to_f64())
-                if next == hover { .Pass } else { .Send(on_hover(next)) }
+        let said = answer(if fresh is .Some(d) { d.scene } else { l.drawing.scene }, e, hover)
+        if said is .Send(event) { return .Send(on(event)) }
+        // Passing these on does nothing in Blood UI, unlike a press, a key or the wheel.
+        let idle = e.kind is .Move | .Leave | .Up { .. } | .KeyUp { .. } | .Mods | .Focus | .Blur
+        if stale && (idle || said is .Take) { return .Send(on(.Resized { w, h })) }
+        if said is .Take { .Take } else { .Pass }
+    }
+}
+
+priv fn answer(s: redplot.Scene, e: ui.InputEvent, hover: Option<redplot.Selection>) -> ui.Reply<redplot.ui.Event> {
+    match e.kind {
+        .Move => {
+            let next = s.pick(e.x.to_f64(), e.y.to_f64())
+            if next == hover { .Pass } else { .Send(.Hover(next)) }
+        }
+        .Leave | .Blur => if hover is .None { .Pass } else { .Send(.Hover(.None)) }
+        .Down { button: .Left, .. } => if s.pick(e.x.to_f64(), e.y.to_f64()) is .Some(sel) { .Send(.Click(sel)) } else { .Take }
+        .Key { key, .. } => {
+            if e.mods != (ui.Mods {}) { return .Pass }
+            let arrow: redplot.Arrow = match key {
+                .Left => .Left
+                .Right => .Right
+                .Up => .Up
+                .Down => .Down
+                .Enter | .Space => return if hover is .Some(sel) && s.rows(sel).len() > 0 { .Send(.Click(sel)) } else { .Pass }
+                .Escape => return if hover is .None { .Pass } else { .Send(.Hover(.None)) }
+                _ => return .Pass
             }
-            .Leave => if hover is .None { .Pass } else { .Send(on_hover(.None)) }
-            _ => .Pass
+            let next = s.step(hover, arrow)
+            if next == hover { .Take } else { .Send(.Hover(next)) }
+        }
+        _ => .Pass
+    }
+}
+
+priv fn wanted(size: f64, prepared: f64) -> f64 { if size > 0.0 && std.f64.is_finite(size) { size } else { prepared } }
+
+priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>) {
+    let s = d.scene
+    let picked: Option<redplot.Hover> = if hover is .Some(sel) { s.hover(sel) } else { .None }
+    v.stack(key, ui.Box { w: ui.Sizing.fixed(s.w.to_f32()), h: ui.Sizing.fixed(s.h.to_f32()) }) { mut v =>
+        if picked is .Some(p) { paint(mut v, p.under, s.w) }
+        // shortcut: a group paints rects, then lines and areas, then text, so those are always above the bars; use one group per layer when that order matters.
+        paint(mut v, s.shapes, s.w)
+        v.tris(d.tris)
+        if picked is .Some(p) {
+            v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, p.over, s.w) }
         }
     }
+    // Screen readers put ", image" after it.
+    let words = s.description()
+    v.describe_image(words.strip_suffix(".") ?? words)
+    if picked is .Some(p) { v.describe(0u8, p.text) }
 }
 
 priv fn paint<Msg>(mut v: ui.View<Msg>, shapes: [redplot.Shape], room: f64) {

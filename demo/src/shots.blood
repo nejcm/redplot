@@ -1,0 +1,56 @@
+namespace demo.shots
+
+fn number(words: [str], i: u64) -> f64 fails { std.Malformed } { if i < words.len { std.num.parse_f64(words[i])? } else { 0.0 } }
+
+// Places and sizes travel in sixteenths of a point.
+fn post_at(sh: ui.Window, kind: u32, words: [str]) needs { ui.WindowHost } fails { std.Malformed } {
+    let _ = sh.post_event(kind, 0u32, (number(words, 1)? * 16.0).to_i32(), (number(words, 2)? * 16.0).to_i32())
+}
+
+/// Runs the demo in memory, never in a window, and prints clicks to stderr. The first line of input is `open <width> <height> <scale, 1 or 2>`, and the others are
+/// `move <x> <y>`, `click <x> <y>`, `key <code>`, `size <width> <height>`, `theme <dark or light>` and `shot <png path>`. A key's code is its macOS character: Tab 9, Enter 13, Escape 27, Up, Down, Left and Right 63232 to 63235.
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let script = std.sys.Stdio.read_all_bytes(65536)?.to_str()?
+    let lines = [[w.clone() for w in line.split(" ")] for line in script.split("\n") if line != ""]
+    if lines.len() == 0 || lines[0][0] != "open" {
+        std.sys.Stdio.eprintln("shots: the first line must be `open <width> <height> <scale>`")
+        return 2u8
+    }
+    let (w, h) = (number(lines[0], 1)?, number(lines[0], 2)?)
+    provide { ui.WindowHost } {
+        let sh = ui.Window.open(w.to_f32(), h.to_f32(), "redplot", .Light, ui.SurfaceMode.Headless { scale: if number(lines[0], 3)? == 2.0 { .Retina2x } else { .Scale1x } })
+        if !sh.is_open() { return 2u8 }
+        let scene = ui.Scene.open<demo.Msg>(64, w.to_f32(), h.to_f32())
+        scene.prefer(.Instant)
+        let state = demo.gallery(w, h, redplot.light(), redplot.ui.fonts(sh))
+        for line in lines[1..lines.len()] {
+            match line[0] {
+                "move" => post_at(sh, ui.engine.EV_MOVE, line)?
+                "click" => {
+                    post_at(sh, ui.engine.EV_DOWN, line)?
+                    post_at(sh, ui.engine.EV_UP, line)?
+                }
+                "key" => { let _ = sh.post_event(ui.engine.EV_KEY, 0u32, number(line, 1)?.to_i32(), 0) }
+                "size" => post_at(sh, ui.engine.EV_RESIZE, line)?
+                "theme" => {
+                    state.restyle(redplot.ui.style(if line[1] == "dark" { ui.Theme.dark() } else { ui.Theme.light() }))
+                    scene.invalidate()
+                }
+                "shot" => {}
+                _ => {
+                    std.sys.Stdio.eprintln("shots: cannot read ${line[0]}")
+                    return 2u8
+                }
+            }
+            // It ends `run_with` after one pass and leaves the window open.
+            let _ = sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
+            sh.run_with(mut scene, mut state, 0u64, demo.draw, demo.on_printed)
+            if line[0] == "shot" && !sh.screenshot(line[1]) {
+                std.sys.Stdio.eprintln("shots: cannot write ${line[1]}")
+                return 1u8
+            }
+        }
+        sh.close()
+        0u8
+    }
+}

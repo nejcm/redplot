@@ -36,10 +36,11 @@ pub fn run(scatter: bool, post: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio
     } else {
         redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Reading")
     }
+    let fonts = redplot.ui.fonts(sh)
     let start = std.perf.now_ns()
-    let live = redplot.ui.prepare(redplot.ui.scene(chart, 1000.0, 300.0, redplot.light(), sh))
+    let live = redplot.ui.prepare(move chart, 1000.0, 300.0, redplot.light(), fonts)
     let prepare_us = (std.perf.now_ns() - start) / 1000
-    let state = demo.State { live: move live, hover: .None }
+    let state = demo.State { cells: [demo.Cell { name: "bench", live: move live }], style: redplot.light() }
 
     let w = ui.Scene.open<demo.Msg>(64, 1000.0, 300.0)
     w.prefer(.Instant)
