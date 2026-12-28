@@ -48,6 +48,10 @@ test "a description names the chart types, series, rows and axes unless the call
     let body = Mark.box(Pos.cat("Tue", -0.25), Pos.cat("Tue", 0.25), Pos.num(5.0), Pos.num(8.0))
     let custom = redplot.new().add(redplot.layer("Wicks", .SharedX, [move wick, move body], []))
     assert prepared(custom).description() == "Chart. Series: Wicks. x axis: Tue, y axis: 4 to 9."
+    let flat = redplot.new().bar(dots, { r => r.x }, { r => r.y }, horizontal: true).area(dots, { r => r.x }, { r => r.y }, name: "Range", horizontal: true)
+    assert prepared(flat).description() == "Horizontal bar and area chart. Series: Layer 1 (2 rows), Range (2 rows). x axis: 0 to 5, y axis: 0.5 to 2.5."
+    let unpaired = Mark.area([At.new(Pos.num(1.0), Pos.num(1.0))], [])
+    assert prepared(redplot.new().line(dots, { r => r.x }, { r => r.y }).add(redplot.layer("", .SharedX, [move unpaired], []))).description().starts_with("Line chart.")
     assert prepared(two_bars().describe("Sales doubled.")).description() == "Sales doubled."
 }
 
@@ -61,6 +65,8 @@ test "odd numbers never reach the SVG" {
         Shape.rect(0.0, 0.0, 10.0, 8.0, BLUE, border: 20.0),
         Shape.path([Pt { x: 0.0, y: 1.0 / 3.0 }, Pt { x: nan, y: 0.0 }, Pt { x: 1.0, y: 2.0 }, Pt { x: 3.0, y: 4.0 }], BLUE, 1.5),
         Shape.path([Pt { x: 0.0, y: 0.0 }], BLUE, nan),
+        Shape.area([Pt { x: 0.0, y: 1.0 }, Pt { x: 9.0, y: 2.0 }], [Pt { x: 0.0, y: 5.0 }, Pt { x: 9.0, y: 6.0 }], Rgba { a: 0.25, ..BLUE }),
+        Shape.area([Pt { x: 0.0, y: 1.0 }, Pt { x: nan, y: 2.0 }], [Pt { x: 0.0, y: 5.0 }, Pt { x: 9.0, y: 6.0 }], BLUE), Shape.area([], [], BLUE),
         Shape.text(0.0, 0.0, "x", -1.0, BLUE), Shape.text(inf, 0.0, "x", 9.0, BLUE),
     ]
     s.w = nan
@@ -71,6 +77,7 @@ test "odd numbers never reach the SVG" {
 <rect x="1" y="1" width="8" height="6" rx="3" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-opacity="0.25" stroke-width="2"/>
 <rect x="2" y="2" width="6" height="4" fill="#2563eb" stroke="#2563eb" stroke-width="4"/>
 <path d="M0 0.33M1 2L3 4" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1.5"/>
+<path d="M0 1L9 2L9 6L0 5Z" fill="#2563eb" fill-opacity="0.25"/>
 </svg>
 "##)
 }

@@ -7,23 +7,38 @@ priv fn Scene.spot(s: redplot.Scene, sel: redplot.Selection) -> Option<view Spot
     spots.get_view(i)
 }
 
-/// The target nearest to a pixel, by each layer's own `Pick` rule; none outside the plot area.
+/// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. On a category axis, `SharedX` layers only offer targets of the category under the pointer. Outside the plot area only a target right at the pointer counts.
 pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> {
     let p = s.plot
-    if !(x >= p.left && x <= p.left + p.w && y >= p.top && y <= p.top + p.h) { return .None }
+    let r = s.style.dot_radius
+    if !(x >= p.left - r && x <= p.left + p.w + r && y >= p.top - r && y <= p.top + p.h + r) { return .None }
+    let inside = x >= p.left && x <= p.left + p.w && y >= p.top && y <= p.top + p.h
+    let to = turn(p, x, y)
+    let (band, reach) = if p.cats { (slot_center(p, to.x), slot_of(p) / 2.0) } else { (to.x, std.f64.INFINITY) }
     let best: Option<redplot.Selection> = .None
+    let on_dot = false
     let near = std.f64.INFINITY
     let tie = std.f64.INFINITY
     for i in 0..s.series.len() {
         let shared = s.series[i].pick == .SharedX
         for j in 0..s.series[i].spots.len() {
-            let at = s.series[i].spots[j].px
-            let dy = std.f64.abs(at.y - y)
-            let d = if shared { std.f64.abs(at.x - x) } else { std.f64.hypot(at.x - x, dy) }
-            if d < near || (d == near && dy < tie) {
+            let px = s.series[i].spots[j].px
+            let at = turn(p, px.x, px.y)
+            if shared && std.f64.abs(at.x - band) > reach { continue }
+            let across = std.f64.abs(at.y - to.y)
+            let d = std.f64.abs(at.x - to.x)
+            let gap = std.f64.hypot(d, across)
+            // Adding to a pixel and taking it off again leaves a rounding error, and the dot's edge belongs to the dot.
+            let touches = gap <= r + SLACK
+            if !inside && !touches { continue }
+            let dot = touches && s.series[i].spots[j].dot
+            if on_dot && !dot { continue }
+            if dot || !shared { d = gap }
+            if (dot && !on_dot) || d < near || (d == near && across < tie) {
+                on_dot = dot
                 best = .Some(Selection { layer: i, target: s.series[i].spots[j].target })
                 near = d
-                tie = dy
+                tie = across
             }
         }
     }
@@ -42,14 +57,14 @@ pub struct Hover { pub under: Vec<redplot.Shape>, pub over: Vec<redplot.Shape>, 
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.Hover> {
     let .Some(picked) = s.spot(sel) else { return .None }
     let at = picked.px
+    let along = turn(s.plot, at.x, at.y).x
     let st = s.style
     let under = if s.plot.cats {
         let slot = slot_of(s.plot)
-        let i = std.f64.floor((at.x - s.plot.left) / slot)
         let inset = std.f64.min(st.band_inset, slot / 4.0)
-        Shape.rect(s.plot.left + i * slot + inset, s.plot.top, slot - 2.0 * inset, s.plot.h, st.band, radius: st.band_radius)
+        stripe(s.plot, slot_center(s.plot, along) - slot / 2.0 + inset, slot - 2.0 * inset, st.band, st.band_radius)
     } else {
-        Shape.rect(at.x - st.rule_width / 2.0, s.plot.top, st.rule_width, s.plot.h, st.rule)
+        stripe(s.plot, along - st.rule_width / 2.0, st.rule_width, st.rule, 0.0)
     }
     let r = st.picked_radius
     let over: Vec<redplot.Shape> = [
@@ -62,7 +77,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     } else {
         for i in 0..s.series.len() {
             if s.series[i].pick != .SharedX { continue }
-            for t in s.series[i].spots { if t.px.x == at.x { rows.push((i, number(t.value))) } }
+            for t in s.series[i].spots { if turn(s.plot, t.px.x, t.px.y).x == along { rows.push((i, number(t.value))) } }
         }
     }
     let title = match picked.x { .Cat { name, .. } => name.clone(), .Num(n) => number(n), .Missing => "" }
@@ -99,10 +114,4 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         over.push(Shape.text(x + w - st.tip_pad_x, line, row.1, st.tip_size, st.text, align: .Right))
     }
     .Some(Hover { under: [move under], over: move over, text: move text })
-}
-
-priv fn number(v: f64) -> str {
-    let out: str = ""
-    out.push_f64_shortest_compact(v)
-    out
 }

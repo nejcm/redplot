@@ -80,3 +80,16 @@ test "only a path with more than two points per pixel drops its soft edge" {
     let vertical: Vec<Dot> = [Dot { x: 1.0, y: 0.0 }, Dot { x: 1.0, y: 1.0 }, Dot { x: 1.0, y: 2.0 }]
     assert line_tris(vertical) == 2 * 6
 }
+
+fn zero(x: f64) -> redplot.Pt { redplot.Pt { x, y: 50.0 } }
+
+test "an area's triangles meet where its edges cross" {
+    let (above, higher, below) = (redplot.Pt { x: 0.0, y: 40.0 }, redplot.Pt { x: 40.0, y: 20.0 }, redplot.Pt { x: 40.0, y: 80.0 })
+    assert band(above, higher, zero(0.0), zero(40.0)) == [[above, higher, zero(40.0)], [above, zero(40.0), zero(0.0)]]
+    assert band(above, below, zero(0.0), zero(40.0)) == [[above, zero(10.0), zero(0.0)], [below, zero(10.0), zero(40.0)]]
+}
+
+test "a live area adds two triangles for each piece to those of its line" {
+    let chart = redplot.new().area(zigzag(3), { r => r.x }, { r => r.y })
+    assert redplot.ui.prepare(chart.scene(252.0, 243.0, redplot.light(), redplot.estimate)).tris.len() == 2 * 2 + 2 * 6
+}

@@ -4,6 +4,8 @@ struct Sale { month: str, revenue: f64 }
 struct Goal { month: str, amount: f64 }
 struct Visit { day: u64, visitors: u64 }
 struct Trip { km: f64, minutes: f64 }
+struct Topic { name: str, tickets: u64 }
+struct Signup { week: u64, count: u64 }
 struct Reading { day: str, celsius: Option<f64> }
 
 fn sales() -> Vec<Sale> {
@@ -18,6 +20,24 @@ fn bar() -> redplot.Chart {
     redplot.new()
         .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
         .title("Monthly revenue")
+}
+
+fn bar_horizontal() -> redplot.Chart {
+    let topics: Vec<Topic> = [
+        Topic { name: "Password reset", tickets: 184 }, Topic { name: "Billing", tickets: 142 }, Topic { name: "Shipping", tickets: 117 },
+        Topic { name: "Returns", tickets: 86 }, Topic { name: "Account closed", tickets: 41 }, Topic { name: "Other", tickets: 29 },
+    ]
+    redplot.new()
+        .bar(topics, { r => r.name.clone() }, { r => r.tickets }, name: "Tickets", horizontal: true)
+        .title("Support tickets by topic")
+}
+
+fn area() -> redplot.Chart {
+    let counts: Vec<u64> = [34, 41, 38, 52, 60, 57, 71, 88, 83, 97, 104, 99]
+    let signups = [Signup { week: i + 1, count: counts[i] } for i in 0..counts.len()]
+    redplot.new()
+        .area(signups, { r => r.week }, { r => r.count }, name: "Signups")
+        .title("Signups per week")
 }
 
 fn line() -> redplot.Chart {
@@ -78,7 +98,9 @@ fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoE
 /// Prints every gallery chart. `scripts/snapshots.sh` splits the output into files.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     show("bar", bar())?
+    show("bar-horizontal", bar_horizontal())?
     show("line", line())?
+    show("area", area())?
     show("bar-line", bar_line())?
     show("scatter", scatter())?
     show("gaps", gaps())?

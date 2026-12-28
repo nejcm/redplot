@@ -11,7 +11,11 @@ pub fn scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, sh: ui.Wind
 pub fn prepare(move scene: redplot.Scene) -> redplot.ui.Live {
     let tris: Vec<ui.engine.TriInst> = []
     for s in scene.shapes {
-        if s is .Path { pts, ink, width } { add_path(mut tris, pts, color(ink), width) }
+        match s {
+            .Path { pts, ink, width } => { add_path(mut tris, pts, color(ink), width) }
+            .Area { upper, lower, fill } => { add_area(mut tris, upper, lower, color(fill)) }
+            _ => {}
+        }
     }
     Live { scene: move scene, tris: move tris }
 }
@@ -25,7 +29,7 @@ pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Optio
     v.stack(key, ui.Box { w: ui.Sizing.fixed(l.scene.w.to_f32()), h: ui.Sizing.fixed(l.scene.h.to_f32()) }) { mut v =>
         let picked: Option<redplot.Hover> = if hover is .Some(sel) { l.scene.hover(sel) } else { .None }
         if picked is .Some(p) { paint(mut v, p.under, l.scene.w) }
-        // shortcut: a group paints rects, then lines, then text, so a line is always above the bars; use one group per layer when that order matters.
+        // shortcut: a group paints rects, then lines and areas, then text, so those are always above the bars; use one group per layer when that order matters.
         paint(mut v, l.scene.shapes, l.scene.w)
         v.tris(l.tris)
         if picked is .Some(p) {
@@ -63,7 +67,7 @@ priv fn paint<Msg>(mut v: ui.View<Msg>, shapes: [redplot.Shape], room: f64) {
                     at: area(left, y - size, room, 2.0 * size), color: color(ink), font: ui.Font.aligned(size.to_f32(), face(bold), side)
                 })
             }
-            .Path { .. } => {}
+            .Path { .. } | .Area { .. } => {}
         }
     }
 }
@@ -98,6 +102,22 @@ priv fn add_path(mut out: Vec<ui.engine.TriInst>, pts: [redplot.Pt], ink: ui.Col
         add_quad(mut out, quad(pts[i - 1], pts[i], inner, outer), ink, clear)
         add_quad(mut out, quad(pts[i - 1], pts[i], -inner, -outer), ink, clear)
     }
+}
+
+priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], ink: ui.Color) {
+    for i in 1..std.num.min(upper.len, lower.len) {
+        for t in band(upper[i - 1], upper[i], lower[i - 1], lower[i]) { out.push(tri(t[0], t[1], t[2], ink, ink, ink)) }
+    }
+}
+
+// Where the edges cross, the triangles meet in the crossing. The two ends must be parallel, as the shared x of each pair makes them.
+priv fn band(a: redplot.Pt, b: redplot.Pt, low_a: redplot.Pt, low_b: redplot.Pt) -> [[redplot.Pt; 3]; 2] {
+    let (ax, ay) = (a.x - low_a.x, a.y - low_a.y)
+    let (bx, by) = (b.x - low_b.x, b.y - low_b.y)
+    if ax * bx + ay * by >= 0.0 { return [[a, b, low_b], [a, low_b, low_a]] }
+    let share = std.f64.hypot(ax, ay) / (std.f64.hypot(ax, ay) + std.f64.hypot(bx, by))
+    let mid = redplot.Pt { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share }
+    [[a, mid, low_a], [b, mid, low_b]]
 }
 
 // Corners run around the strip: a and b at offset `near`, then b and a at `far`.

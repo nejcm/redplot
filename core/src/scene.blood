@@ -8,6 +8,7 @@ namespace redplot
 pub enum Shape {
     Rect { x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, radius: f64, border: f64, border_ink: redplot.Rgba }
     Path { pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64 }
+    Area { upper: Vec<redplot.Pt>, lower: Vec<redplot.Pt>, fill: redplot.Rgba }
     Text { x: f64, y: f64, text: str, size: f64, bold: bool, ink: redplot.Rgba, align: redplot.Align }
 }
 
@@ -18,6 +19,9 @@ pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot
 
 pub fn Shape.path(move pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64) -> redplot.Shape { .Path { pts: move pts, ink, width } }
 
+/// The band between two edges with the same number of points. The nth points of both must share their x, or their y in a horizontal chart, and run one way.
+pub fn Shape.area(move upper: Vec<redplot.Pt>, move lower: Vec<redplot.Pt>, fill: redplot.Rgba) -> redplot.Shape { .Area { upper: move upper, lower: move lower, fill } }
+
 pub struct TextOpts { bold: bool = false, align: redplot.Align = .Left }
 /// `x` is the edge or centre named by `align`, and `y` the middle of the line.
 pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: redplot.TextOpts = .{}) -> redplot.Shape {
@@ -27,7 +31,7 @@ pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: re
 /// A selected target. Read it through `Scene.rows` and `Scene.hover`.
 @derive(Copy, Eq, Show) pub struct Selection { layer: u64, target: u64 }
 
-priv struct Spot { target: u64, px: redplot.Pt, x: redplot.Pos, value: f64, row: u64 }
+priv struct Spot { target: u64, px: redplot.Pt, x: redplot.Pos, value: f64, row: u64, dot: bool }
 priv struct Series { name: str, pick: redplot.Pick, ink: redplot.Rgba, spots: Vec<Spot> }
 
 /// A prepared chart in pixels. Build it once with `Chart.scene`, then draw and hover without rebuilding.
@@ -52,19 +56,44 @@ priv struct Plot {
     x: Range = Range {}
     y: Range = Range {}
     cats: bool = false
+    flip: bool = false
     names: Map<str, u64> = Map.new()
     band_padding: f64 = 0.0
     bar_room: f64 = 0.0
 }
 
-priv fn slot_of(p: Plot) -> f64 { p.w / std.num.max(p.names.len(), 1).to_f64() }
+// Swaps screen x and y in a flipped chart. A turned point has its place on the x axis as `x`, and turning it again undoes it.
+priv fn turn(p: Plot, x: f64, y: f64) -> redplot.Pt { if p.flip { Pt { x: y, y: x } } else { Pt { x, y } } }
+
+priv fn Plot.x_axis(p: Plot) -> (f64, f64) { if p.flip { (p.top, p.h) } else { (p.left, p.w) } }
+
+priv fn Plot.level(p: Plot, share: f64) -> f64 { if p.flip { p.left + share * p.w } else { p.top + (1.0 - share) * p.h } }
+
+priv fn Plot.rect(p: Plot, x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, radius: f64) -> redplot.Shape {
+    let (at, size) = (turn(p, x, y), turn(p, w, h))
+    Shape.rect(at.x, at.y, size.x, size.y, fill, radius: radius)
+}
+
+priv fn stripe(p: Plot, x: f64, w: f64, fill: redplot.Rgba, radius: f64) -> redplot.Shape {
+    let corner = turn(p, p.left, p.top)
+    p.rect(x, corner.y, w, turn(p, p.w, p.h).y, fill, radius)
+}
+
+priv fn slot_of(p: Plot) -> f64 { p.x_axis().1 / std.num.max(p.names.len(), 1).to_f64() }
+
+priv fn slot_center(p: Plot, x: f64) -> f64 {
+    let i = std.f64.floor((x - p.x_axis().0) / slot_of(p))
+    let last = p.names.len().to_f64() - 1.0
+    p.x_axis().0 + (std.f64.max(std.f64.min(i, last), 0.0) + 0.5) * slot_of(p)
+}
 
 priv fn Plot.px(p: Plot, x: redplot.Pos) -> Option<f64> {
+    let (start, length) = p.x_axis()
     match x {
-        .Num(n) => .Some(p.left + part(p.x, n) * p.w)
+        .Num(n) => .Some(start + part(p.x, n) * length)
         .Cat { name, shift } => {
             let .Some(i) = p.names.index_of_str_opt(name) else { return .None }
-            .Some(p.left + (i.to_f64() + 0.5 + shift * (1.0 - p.band_padding)) * slot_of(p))
+            .Some(start + (i.to_f64() + 0.5 + shift * (1.0 - p.band_padding)) * slot_of(p))
         }
         .Missing => .None
     }
@@ -74,7 +103,7 @@ priv fn Plot.point(p: Plot, x: redplot.Pos, y: redplot.Pos) -> Option<redplot.Pt
     if fault(x, y, p.cats) != .Fine { return .None }
     let .Some(px) = p.px(x) else { return .None }
     let .Num(n) = y else { return .None }
-    .Some(Pt { x: px, y: p.top + (1.0 - part(p.y, n)) * p.h })
+    .Some(turn(p, px, p.level(part(p.y, n))))
 }
 
 // Worst last: a mark is counted once, for the worst fault of all its positions.
@@ -105,6 +134,7 @@ priv struct Extent {
     warnings: Vec<str> = []
     other_kind: u64 = 0
     bad_value: u64 = 0
+    unpaired: u64 = 0
 }
 
 priv fn Extent.see_x(mut e: Extent, x: redplot.Pos) {
@@ -143,6 +173,11 @@ priv fn starts_with_category(c: redplot.Chart) -> bool {
                 .Box { x0, x1, .. } => { if kind_of(x0, x1) is .Some(cats) { return cats } }
                 .Point { at } => { if kind_of(at.x, at.x) is .Some(cats) { return cats } }
                 .Path { pts } => { for at in pts { if kind_of(at.x, at.x) is .Some(cats) { return cats } } }
+                .Area { upper, lower } => {
+                    for i in 0..std.num.min(upper.len(), lower.len()) {
+                        if upper[i].x == lower[i].x && kind_of(upper[i].x, lower[i].x) is .Some(cats) { return cats }
+                    }
+                }
             }
         }
     }
@@ -153,13 +188,22 @@ priv fn kind_of(x0: redplot.Pos, x1: redplot.Pos) -> Option<bool> {
     if x_fits(x0, x1, false) { .Some(false) } else if x_fits(x0, x1, true) { .Some(true) } else { .None }
 }
 
-priv fn bar_slot(mut at: Vec<f64>) -> f64 {
+priv fn flipped(c: redplot.Chart) -> bool { c.layers.len() > 0 && c.layers[0].horizontal }
+
+// The smallest gap between bars. Closer ones than a chart can show, such as 0.3 and 0.1 + 0.2, count as one bar.
+priv fn bar_slot(mut at: Vec<f64>, seen: Range) -> f64 {
     at.sort()
+    let size = largest(seen)
+    let span = seen.hi - seen.lo
+    let least = std.f64.max(std.f64.max(span * SLACK, size * PLACE_NOISE), TINY)
     let slot = std.f64.INFINITY
     for i in 1..at.len() {
-        if at[i] > at[i - 1] { slot = std.f64.min(slot, at[i] - at[i - 1]) }
+        let gap = at[i] - at[i - 1]
+        if gap > least { slot = std.f64.min(slot, gap) }
     }
-    if usable(slot) { slot } else { 1.0 }
+    if std.f64.is_finite(slot) { return slot }
+    let unit = std.f64.max(size * SLACK, 1.0)
+    if span > least { std.f64.min(unit, span / 2.0) } else { unit }
 }
 
 priv fn layer_name(c: redplot.Chart, i: u64) -> str {
@@ -171,6 +215,7 @@ priv fn collect(c: redplot.Chart) -> Extent {
     for i in 0..c.layers.len() {
         e.other_kind = 0
         e.bad_value = 0
+        e.unpaired = 0
         for m in c.layers[i].marks {
             match m {
                 .Box { x0, x1, y0, y1 } => {
@@ -178,6 +223,17 @@ priv fn collect(c: redplot.Chart) -> Extent {
                     if x0 is .Num(n) && x0 == x1 && x_fits(x0, x1, e.cats) { e.bars.push(n) }
                 }
                 .Path { pts } => { for at in pts { e.see(at.x, at.y, at.x, at.y) } }
+                .Area { upper, lower } => {
+                    let paired = std.num.min(upper.len(), lower.len())
+                    for j in 0..paired {
+                        if upper[j].x != lower[j].x && x_fits(upper[j].x, lower[j].x, e.cats) {
+                            e.unpaired += 1
+                        } else {
+                            e.see(upper[j].x, upper[j].y, lower[j].x, lower[j].y)
+                        }
+                    }
+                    e.unpaired += std.num.max(upper.len(), lower.len()) - paired
+                }
                 .Point { at } => { e.see(at.x, at.y, at.x, at.y) }
             }
         }
@@ -185,85 +241,142 @@ priv fn collect(c: redplot.Chart) -> Extent {
         let axis = if e.cats { "category" } else { "number" }
         if e.other_kind > 0 { e.warnings.push("$name: skipped ${e.other_kind} that do not fit the $axis axis") }
         if e.bad_value > 0 { e.warnings.push("$name: skipped ${e.bad_value} with a NaN, infinite or too large value") }
+        if e.unpaired > 0 { e.warnings.push("$name: skipped ${e.unpaired} without a partner at the same x on the other edge") }
+        if c.layers[i].horizontal && !flipped(c) { e.warnings.push("$name: drawn vertically, like the first layer") }
     }
     move e
 }
 
-priv struct Ticks { step: f64 = 0.0, at: Vec<f64> = [], labels: Vec<str> = [] }
+// `at` holds shares of the axis, and `shown` the labels that have room.
+priv struct Ticks { at: Vec<f64>, labels: Vec<str>, shown: Vec<u64> = [] }
 
 priv fn ticks_of(r: Range, step: f64) -> Ticks {
     let at = ticks(r, step)
-    Ticks { step, labels: tick_labels(at, step), at: move at }
+    Ticks { labels: tick_labels(at, step), at: [part(r, v) for v in at] }
 }
 
-priv fn choose_axes(move e: Extent, style: redplot.Style) -> (Plot, Ticks, Ticks) {
-    let bar_room = if e.bars.len() > 0 { bar_slot(mut e.bars) } else { 0.0 }
+priv fn bar_ticks(r: Range, bars: [f64], slot: f64, count: f64) -> Ticks {
+    let at = apart(bars, slot / 2.0)
+    if at.len().to_f64() > count {
+        let (first, last) = (at[0], at[at.len() - 1])
+        let step = tick_step(r, count)
+        let near = std.f64.max((r.hi - r.lo) * SLACK, largest(r) * PLACE_NOISE)
+        for _i in 0u64..3 {
+            let round = ticks(Range { lo: first - near, hi: last + near }, step)
+            if round.len() > 2 && round.all({ t => at.any({ n => std.f64.abs(n - t) <= near }) }) { return Ticks { labels: tick_labels(round, step), at: [part(r, v) for v in round] } }
+            // The next coarser step: 1, 2, 5, 10.
+            step = tick_step(Range { lo: 0.0, hi: 2.0 * step }, 1.0)
+        }
+        at = apart(at, (std.f64.floor((last - first) / slot / count) - 0.5) * slot)
+    }
+    Ticks { labels: [bar_label(n, slot) for n in at], at: [part(r, v) for v in at] }
+}
+
+priv fn apart(sorted: [f64], room: f64) -> Vec<f64> {
+    let out: Vec<f64> = []
+    for n in sorted { if out.len() == 0 || n - out[out.len() - 1] > room { out.push(n) } }
+    out
+}
+
+priv fn choose_axes(move e: Extent, flip: bool, style: redplot.Style) -> (Plot, Ticks, Ticks) {
+    let bar_room = if e.bars.len() > 0 { bar_slot(mut e.bars, e.x) } else { 0.0 }
     for n in e.bars { e.x = grow(grow(e.x, n - bar_room / 2.0), n + bar_room / 2.0) }
 
-    let y_range = open(e.y)
+    let y_range = open(e.y, VALUE_NOISE)
     let y_step = tick_step(y_range, style.y_ticks)
     let y = nice(y_range, y_step)
-    let x = if e.cats { Range {} } else { open(e.x) }
+    let count = e.bars.len()
+    // Another layer's values beyond the bars would have no labels if only the bars had ticks.
+    let covered = count > 0 && e.x.lo >= e.bars[0] - bar_room / 2.0 && e.x.hi <= e.bars[count - 1] + bar_room / 2.0
+    let x = if e.cats { Range {} } else { open(e.x, PLACE_NOISE) }
     let x_ticks = if e.cats {
-        Ticks { labels: [n.clone() for n in e.names.keys_view()] }
+        let slots = e.names.len().to_f64()
+        Ticks { labels: [n.clone() for n in e.names.keys_view()], at: [(i.to_f64() + 0.5) / slots for i in 0..e.names.len()] }
+    } else if covered {
+        bar_ticks(x, e.bars, bar_room, style.x_ticks)
     } else {
         ticks_of(x, tick_step(x, style.x_ticks))
     }
-    let plot = Plot { x, y, cats: e.cats, names: move e.names, band_padding: style.band_padding, bar_room }
+    let plot = Plot { x, y, cats: e.cats, flip, names: move e.names, band_padding: style.band_padding, bar_room }
     (move plot, move x_ticks, ticks_of(y, y_step))
 }
 
-priv fn lay_out(mut p: Plot, x: Ticks, y: Ticks, w: f64, h: f64, head: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> u64 {
-    let y_width: f64 = 0.0
-    for l in y.labels { y_width = std.f64.max(y_width, measure(l, style.label_size, false)) }
-    let longest: u64 = 0
-    for i in 0..x.labels.len() { if x.labels[i].len() > x.labels[longest].len() { longest = i } }
-    let x_width = if x.labels.len() > 0 { measure(x.labels[longest], style.label_size, false) } else { 0.0 }
+priv fn thin(mut t: Ticks, length: f64, room: f64) {
+    let last = std.f64.NEG_INFINITY
+    for i in 0..t.at.len() {
+        let at = t.at[i] * length
+        if at - last < room - SLACK { continue }
+        t.shown.push(i)
+        last = at
+    }
+}
 
-    p.left = style.margin + y_width + style.label_gap
+priv fn lay_out(mut p: Plot, mut side: Ticks, mut below: Ticks, w: f64, h: f64, head: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) {
     p.top = style.margin + head
     p.h = std.f64.max(h - p.top - style.label_gap - style.label_size - style.margin, 1.0)
-    p.w = std.f64.max(w - p.left - style.margin, 1.0)
-    // An outer x label may stick out of the plot by half its width, less half its slot.
-    let overhang = x_width / 2.0 - (if p.cats { slot_of(p) / 2.0 } else { 0.0 })
-    let side = std.f64.max(std.f64.min(overhang, w / 4.0), style.margin)
-    p.left = std.f64.max(p.left, side)
-    p.w = std.f64.max(w - p.left - side, 1.0)
-
-    let room = if p.cats { slot_of(p) } else { x.step / (p.x.hi - p.x.lo) * p.w }
-    std.num.max(std.f64.ceil((x_width + style.label_gap) / room).to_u64(), 1)
+    thin(mut side, p.h, style.label_line)
+    let side_width: f64 = 0.0
+    for i in side.shown { side_width = std.f64.max(side_width, measure(side.labels[i], style.label_size, false)) }
+    // A long category name may not push the plot out of the chart.
+    p.left = style.margin + std.f64.min(side_width, w * style.side_share) + style.label_gap
+    let longest: u64 = 0
+    for i in 0..below.labels.len() { if below.labels[i].len() > below.labels[longest].len() { longest = i } }
+    let width = if below.labels.len() > 0 { measure(below.labels[longest], style.label_size, false) } else { 0.0 }
+    let right = style.margin
+    if below.at.len() > 0 {
+        let last = below.at.len() - 1
+        for i in [0u64, last] { width = std.f64.max(width, measure(below.labels[i], style.label_size, false)) }
+        let half = width / 2.0 + style.label_edge
+        let cap = w * style.edge_share
+        let (before, after) = (below.at[0], 1.0 - below.at[last])
+        p.left = std.f64.max(p.left, std.f64.min(margin_for(half, before, w - right), cap))
+        // This is the larger one only when both outer labels touch the chart's edges, where each margin depends on the other.
+        if last > 0 { p.left = std.f64.max(p.left, std.f64.min(half - before * (w - 2.0 * half) / (1.0 - before - after), cap)) }
+        right = std.f64.max(right, std.f64.min(margin_for(half, after, w - p.left), cap))
+    }
+    p.w = std.f64.max(w - p.left - right, 1.0)
+    thin(mut below, p.w, width + style.label_gap)
 }
+
+// The margin that keeps `half` a label inside the chart when its tick is a `share` of the plot away from it. `room` is the width without the other margin.
+priv fn margin_for(half: f64, share: f64, room: f64) -> f64 { (half - share * room) / (1.0 - share) }
 
 priv fn add_grid(mut out: Vec<redplot.Shape>, p: Plot, y: Ticks, style: redplot.Style) {
+    let (start, length) = p.x_axis()
     for i in 0..y.at.len() {
-        let at = p.top + (1.0 - part(p.y, y.at[i])) * p.h
-        out.push(Shape.rect(p.left, std.f64.round(at - style.grid_width / 2.0), p.w, style.grid_width, style.grid))
-        out.push(Shape.text(p.left - style.label_gap, at, y.labels[i], style.label_size, style.muted, align: .Right))
+        let at = p.level(y.at[i])
+        // Rounding can leave a tick just short of a whole pixel, which must not move its line a pixel back.
+        out.push(p.rect(start, std.f64.round(at - style.grid_width / 2.0 + SLACK), length, style.grid_width, style.grid, 0.0))
+        if y.shown.contains(i) { out.push(label(p, at, y.labels[i], !p.flip, style)) }
     }
 }
 
-priv fn add_x_labels(mut out: Vec<redplot.Shape>, p: Plot, x: Ticks, label_every: u64, style: redplot.Style) {
-    let y = p.top + p.h + style.label_gap + style.label_size / 2.0
-    for i in 0..x.labels.len() {
-        if i % label_every != 0 { continue }
-        let at = p.left + (if p.cats { (i.to_f64() + 0.5) * slot_of(p) } else { part(p.x, x.at[i]) * p.w })
-        out.push(Shape.text(at, y, x.labels[i], style.label_size, style.muted, align: .Center))
-    }
+priv fn add_x_labels(mut out: Vec<redplot.Shape>, p: Plot, x: Ticks, style: redplot.Style) {
+    let (start, length) = p.x_axis()
+    for i in x.shown { out.push(label(p, start + x.at[i] * length, x.labels[i], p.flip, style)) }
 }
 
-priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: redplot.Rgba, style: redplot.Style) {
+priv fn label(p: Plot, at: f64, text: str, side: bool, style: redplot.Style) -> redplot.Shape {
+    if side { return Shape.text(p.left - style.label_gap, at, text, style.label_size, style.muted, align: .Right) }
+    Shape.text(at, p.top + p.h + style.label_gap + style.label_size / 2.0, text, style.label_size, style.muted, align: .Center)
+}
+
+priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     match m {
         .Box { x0, x1, y0, y1 } => {
             let .Some(a) = p.point(x0, y0) else { return }
             let .Some(b) = p.point(x1, y1) else { return }
-            let left = std.f64.min(a.x, b.x)
-            let width = std.f64.abs(b.x - a.x)
+            let (from, to) = (turn(p, a.x, a.y), turn(p, b.x, b.y))
+            let start = std.f64.min(from.x, to.x)
+            let width = std.f64.abs(to.x - from.x)
             if !p.cats && x0 == x1 {
-                width = part(p.x, p.x.lo + p.bar_room) * p.w * (1.0 - style.band_padding)
-                left -= width / 2.0
+                let room = p.bar_room / (p.x.hi - p.x.lo) * p.x_axis().1 * (1.0 - style.band_padding)
+                // Twice, because the inset below takes half of a narrow bar.
+                width = std.f64.max(room, 2.0 * style.bar_min)
+                start -= width / 2.0
             }
             let inset = std.f64.min(style.bar_inset, width / 4.0)
-            out.push(Shape.rect(left + inset, std.f64.min(a.y, b.y), width - 2.0 * inset, std.f64.abs(b.y - a.y), ink, radius: style.bar_radius))
+            out.push(p.rect(start + inset, std.f64.min(from.y, to.y), width - 2.0 * inset, std.f64.abs(to.y - from.y), ink, style.bar_radius))
         }
         .Path { pts } => {
             let run: Vec<redplot.Pt> = []
@@ -271,27 +384,67 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: red
                 if p.point(at.x, at.y) is .Some(px) {
                     run.push(px)
                 } else {
-                    add_run(mut out, move run, ink, style)
+                    add_run(mut out, move run, ink, style, mut dots)
                     run = []
                 }
             }
-            add_run(mut out, move run, ink, style)
+            add_run(mut out, move run, ink, style, mut dots)
         }
-        .Point { at } => { if p.point(at.x, at.y) is .Some(px) { out.push(dot(px, style.dot_radius, ink)) } }
+        .Area { upper, lower } => {
+            let (top, bottom): (Vec<redplot.Pt>, Vec<redplot.Pt>) = ([], [])
+            for i in 0..std.num.min(upper.len(), lower.len()) {
+                match (p.point(upper[i].x, upper[i].y), p.point(lower[i].x, lower[i].y)) {
+                    (.Some(a), .Some(b)) if upper[i].x == lower[i].x => {
+                        top.push(a)
+                        bottom.push(b)
+                    }
+                    _ => {
+                        add_band(mut out, p, move top, move bottom, ink, style, mut dots)
+                        top = []
+                        bottom = []
+                    }
+                }
+            }
+            add_band(mut out, p, move top, move bottom, ink, style, mut dots)
+        }
+        .Point { at } => { if p.point(at.x, at.y) is .Some(px) { add_dot(mut out, px, ink, style, mut dots) } }
     }
 }
 
-priv fn add_run(mut out: Vec<redplot.Shape>, move run: Vec<redplot.Pt>, ink: redplot.Rgba, style: redplot.Style) {
+priv fn add_run(mut out: Vec<redplot.Shape>, move run: Vec<redplot.Pt>, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     if run.len() == 0 { return }
-    out.push(if run.len() == 1 { dot(run[0], style.dot_radius, ink) } else { Shape.path(move run, ink, style.line_width) })
+    if run.len() == 1 { add_dot(mut out, run[0], ink, style, mut dots) } else { out.push(Shape.path(move run, ink, style.line_width)) }
 }
 
-priv fn series_of(l: redplot.Layer, p: Plot, ink: redplot.Rgba) -> Series {
+priv fn add_dot(mut out: Vec<redplot.Shape>, at: redplot.Pt, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+    let r = style.dot_radius
+    out.push(Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, ink, radius: r))
+    let _ = dots.insert((at.x, at.y))
+}
+
+priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+    let fill = Rgba { a: style.area_opacity, ..ink }
+    let start: u64 = 0
+    let way: f64 = 0.0
+    for i in 1..top.len() {
+        let step = turn(p, top[i].x, top[i].y).x - turn(p, top[i - 1].x, top[i - 1].y).x
+        if step * way < 0.0 {
+            // An outline that turns back cancels its own fill in SVG, so each way gets a piece of its own.
+            out.push(Shape.area(top[start..i].to_vec(), bottom[start..i].to_vec(), fill))
+            start = i - 1
+        }
+        if step != 0.0 { way = step }
+    }
+    if top.len() > 1 { out.push(Shape.area(top[start..].to_vec(), bottom[start..].to_vec(), fill)) }
+    add_run(mut out, move top, ink, style, mut dots)
+}
+
+priv fn series_of(l: redplot.Layer, p: Plot, ink: redplot.Rgba, dots: Set<(f64, f64)>) -> Series {
     let spots: Vec<Spot> = []
     for j in 0..l.targets.len() {
         let t = l.targets[j]
         let .Some(px) = p.point(t.at.x, t.at.y) else { continue }
-        if t.at.y is .Num(value) { spots.push(Spot { target: j, px, x: t.at.x.clone(), value, row: t.row }) }
+        if t.at.y is .Num(value) { spots.push(Spot { target: j, px, x: t.at.x.clone(), value, row: t.row, dot: dots.contains((px.x, px.y)) }) }
     }
     Series { name: l.name.clone(), pick: l.pick, ink, spots: move spots }
 }
@@ -312,25 +465,23 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, "No data"), series: [], plot: Plot {}, style: style.clone() }
     }
     let seen = e.x
-    let (plot, x, y) = choose_axes(move e, style)
-    let label_every = lay_out(mut plot, x, y, w, h, head, style, measure)
+    let (plot, x, y) = choose_axes(move e, flipped(c), style)
+    if plot.flip { lay_out(mut plot, mut x, mut y, w, h, head, style, measure) } else { lay_out(mut plot, mut y, mut x, w, h, head, style, measure) }
     add_grid(mut shapes, plot, y, style)
     let series: Vec<Series> = []
     for i in 0..c.layers.len() {
         let own = c.layers[i].color ?? style.palette[i % style.palette.len]
         let ink = mix(own, opacity(own), style.background)
-        for m in c.layers[i].marks { add_mark(mut shapes, plot, m, ink, style) }
-        series.push(series_of(c.layers[i], plot, ink))
+        let dots: Set<(f64, f64)> = Set.new()
+        for m in c.layers[i].marks { add_mark(mut shapes, plot, m, ink, style, mut dots) }
+        series.push(series_of(c.layers[i], plot, ink, dots))
     }
-    add_x_labels(mut shapes, plot, x, label_every, style)
+    add_x_labels(mut shapes, plot, x, style)
     let across = if plot.cats { span(x.labels[0], x.labels[x.labels.len() - 1]) } else { span(number(seen.lo + 0.0), number(seen.hi + 0.0)) }
     let up = span(y.labels[0], y.labels[y.labels.len() - 1])
-    let description = description(c, "x axis: $across, y axis: $up")
+    // Named as they are seen, because the reader does not know which one the caller calls x.
+    let description = description(c, if plot.flip { "x axis: $up, y axis: $across" } else { "x axis: $across, y axis: $up" })
     Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
-}
-
-priv fn dot(at: redplot.Pt, radius: f64, fill: redplot.Rgba) -> redplot.Shape {
-    Shape.rect(at.x - radius, at.y - radius, 2.0 * radius, 2.0 * radius, fill, radius: radius)
 }
 
 /// A text's width without a font. It counts bytes, so text outside ASCII comes out too wide rather than cut off.

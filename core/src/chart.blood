@@ -33,17 +33,20 @@ impl Value for Option<f64> { fn value(v: Option<f64>) -> Option<f64> { v } }
 pub enum Mark {
     Box { x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos, y1: redplot.Pos }
     Path { pts: Vec<redplot.At> }
+    Area { upper: Vec<redplot.At>, lower: Vec<redplot.At> }
     Point { at: redplot.At }
 }
 pub fn Mark.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos) -> redplot.Mark {
     .Box { x0: move x0, x1: move x1, y0: move y0, y1: move y1 }
 }
 pub fn Mark.path(move pts: Vec<redplot.At>) -> redplot.Mark { .Path { pts: move pts } }
+/// A filled band with a line along `upper`. The nth points of both edges belong together and must share their x. One without such a partner is skipped with a warning.
+pub fn Mark.area(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> redplot.Mark { .Area { upper: move upper, lower: move lower } }
 pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } }
 
 priv enum Place { Overlaid }
 
-/// How the pointer finds a layer's targets: by x distance, or by distance in both directions. Experimental until 1.0.
+/// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, or by distance in both directions. Experimental until 1.0.
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
 
 /// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes.
@@ -56,18 +59,25 @@ pub struct Layer {
     priv place: Place
     priv pick: redplot.Pick
     priv color: Option<redplot.Rgba>
+    priv horizontal: bool
     priv marks: Vec<redplot.Mark>
     priv targets: Vec<redplot.Target>
 }
 
 /// Builds a layer for `Chart.add`.
 pub fn layer(name: str, pick: redplot.Pick, move marks: Vec<redplot.Mark>, move targets: Vec<redplot.Target>) -> redplot.Layer {
-    Layer { name: name.clone(), place: .Overlaid, pick, color: .None, marks: move marks, targets: move targets }
+    Layer { name: name.clone(), place: .Overlaid, pick, color: .None, horizontal: false, marks: move marks, targets: move targets }
 }
 
 /// Replaces the colour the layer would take from the style's palette.
 pub fn Layer.color(move l: redplot.Layer, c: redplot.Rgba) -> redplot.Layer {
     l.color = .Some(c)
+    move l
+}
+
+/// Runs the x values down the left side and the y values to the right. The chart's first layer decides for all of them.
+pub fn Layer.horizontal(move l: redplot.Layer) -> redplot.Layer {
+    l.horizontal = true
     move l
 }
 
@@ -93,7 +103,8 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
     move c
 }
 
-pub struct Opts { name: str = "", color: Option<redplot.Rgba> = .None }
+/// `horizontal` works as `Layer.horizontal` does.
+pub struct Opts { name: str = "", horizontal: bool = false, color: Option<redplot.Rgba> = .None }
 
 /// Adds a bar from zero to `y` for each row.
 pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
@@ -106,6 +117,12 @@ pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Char
 /// Adds one line through the rows, in the order given, broken where a value is missing.
 pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
     let l = layer_of(rows, x, y, .SharedX, o) { pts => [Mark.path(pts.clone())] }
+    c.add(move l)
+}
+
+/// Adds an area between zero and `y`, with a line along `y`, broken where a value is missing.
+pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
+    let l = layer_of(rows, x, y, .SharedX, o) { pts => [Mark.area(pts.clone(), [At.new(at.x.clone(), Pos.num(0.0)) for at in pts])] }
     c.add(move l)
 }
 
@@ -127,6 +144,7 @@ priv fn layer_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> X
     }
     let l = redplot.layer(o.name, pick, marks_of(pts), move targets)
     if o.color is .Some(ink) { l = l.color(ink) }
+    if o.horizontal { l = l.horizontal() }
     move l
 }
 

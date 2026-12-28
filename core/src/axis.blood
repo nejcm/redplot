@@ -5,6 +5,9 @@ priv const LIMIT: f64 = 1e300
 priv const TINY: f64 = 1e-300
 // Keeps a value that should be a whole number of steps from rounding to the wrong side.
 priv const SLACK: f64 = 1e-9
+// Gaps below these shares of the largest number count as rounding errors. Values are coarser because they are often sums, and positions finer to keep milliseconds since 1970 apart.
+priv const VALUE_NOISE: f64 = 1e-12
+priv const PLACE_NOISE: f64 = 1e-14
 
 priv fn usable(v: f64) -> bool { std.f64.abs(v) <= LIMIT }
 
@@ -16,10 +19,12 @@ priv fn grow(r: Range, v: f64) -> Range {
 
 priv fn part(r: Range, v: f64) -> f64 { (v - r.lo) / (r.hi - r.lo) }
 
-priv fn open(r: Range) -> Range {
-    let size = std.f64.max(std.f64.abs(r.lo), std.f64.abs(r.hi))
+priv fn largest(r: Range) -> f64 { std.f64.max(std.f64.abs(r.lo), std.f64.abs(r.hi)) }
+
+priv fn open(r: Range, noise: f64) -> Range {
+    let size = largest(r)
     let span = r.hi - r.lo
-    if span > TINY && span > size * 1e-12 { return r }
+    if span > TINY && span > size * noise { return r }
     if size <= TINY { return Range { lo: r.lo, hi: r.lo + 1.0 } }
     Range { lo: r.lo - size * 0.1, hi: r.hi + size * 0.1 }
 }
@@ -51,4 +56,23 @@ priv fn tick_labels(at: [f64], step: f64) -> Vec<str> {
     }
     let decimals = std.f64.max(-std.f64.floor(std.f64.log10(step) + SLACK), 0.0).to_u64()
     [std.text.fmt_f64_fixed(v, decimals) for v in at]
+}
+
+// Short numbers are exact. A long one far smaller than the gap between bars is a computed zero. Any other, such as 1/3, is cut to a thousandth of that gap and at least four digits and two decimals.
+priv fn bar_label(v: f64, slot: f64) -> str {
+    if rounded(v, 11.0) == v { return number(v + 0.0) }
+    if std.f64.abs(v) < slot * SLACK { return "0" }
+    let digits = magnitude(v) - std.f64.min(magnitude(slot) - 3.0, -2.0)
+    number(rounded(v, std.f64.max(digits, 3.0)))
+}
+
+priv fn magnitude(v: f64) -> f64 { std.f64.floor(std.f64.log10(std.f64.abs(v))) }
+
+// Through text, because scaling by a power of ten and back adds an error of its own.
+priv fn rounded(v: f64, decimals: f64) -> f64 { std.num.parse_f64(std.text.fmt_f64_sci(v, decimals.to_u64())) ?? v }
+
+priv fn number(v: f64) -> str {
+    let out: str = ""
+    out.push_f64_shortest_compact(v)
+    out
 }

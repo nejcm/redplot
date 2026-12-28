@@ -17,6 +17,10 @@ pub struct Style {
     priv title_gap: f64
     priv label_size: f64
     priv label_gap: f64
+    priv label_line: f64
+    priv label_edge: f64
+    priv side_share: f64
+    priv edge_share: f64
     priv x_ticks: f64
     priv y_ticks: f64
     priv grid: redplot.Rgba
@@ -24,6 +28,8 @@ pub struct Style {
     priv band_padding: f64
     priv bar_inset: f64
     priv bar_radius: f64
+    priv bar_min: f64
+    priv area_opacity: f32
     priv line_width: f64
     priv line_join: str
     priv dot_radius: f64
@@ -99,6 +105,11 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         title_gap: 16.0
         label_size: 11.0
         label_gap: 8.0
+        label_line: 14.0
+        label_edge: 4.0
+        // The most of the chart's width that labels on the left, and an outer label below, may take from the plot.
+        side_share: 0.5
+        edge_share: 0.25
         x_ticks: 10.0
         y_ticks: 5.0
         grid: mix(text, 0.12, background)
@@ -106,6 +117,8 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         band_padding: 0.1
         bar_inset: 1.0
         bar_radius: 0.0
+        bar_min: 1.0
+        area_opacity: 0.2
         line_width: 2.0
         line_join: "round"
         dot_radius: 2.5

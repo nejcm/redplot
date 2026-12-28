@@ -17,7 +17,7 @@ test "candlesticks share their axes with a built-in bar" {
         match shape {
             .Rect { x, y, w, h, fill, .. } => { if fill == green { bodies.push((std.f64.round(x), std.f64.round(y), std.f64.round(w), std.f64.round(h))) } }
             .Path { pts, ink, .. } => { if ink == green { wicks.push(pts.clone()) } }
-            .Text { .. } => {}
+            .Area { .. } | .Text { .. } => {}
         }
     }
     assert bodies == [(296.0, 52.0, 88.0, 80.0)]

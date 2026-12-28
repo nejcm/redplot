@@ -69,6 +69,23 @@ priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style) {
             add_number(mut out, "stroke-width", width)
             out.push("/>\n")
         }
+        .Area { upper, lower, fill } => {
+            let pen = "M"
+            let line: str = ""
+            for i in 0..upper.len() + lower.len() {
+                let p = if i < upper.len() { upper[i] } else { lower[upper.len() + lower.len() - 1 - i] }
+                if !std.f64.is_finite(p.x + p.y) { return }
+                line.push(pen)
+                push_number(mut line, p.x)
+                line.push(" ")
+                push_number(mut line, p.y)
+                pen = "L"
+            }
+            if line == "" { return }
+            out.push("<path d=\"${line}Z\"")
+            add_color(mut out, "fill", fill)
+            out.push("/>\n")
+        }
         .Text { x, y, text, size, bold, ink, align } => {
             if !std.f64.is_finite(x + y + size) || size <= 0.0 { return }
             out.push("<text")

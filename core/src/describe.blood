@@ -25,7 +25,7 @@ priv fn heading(c: redplot.Chart) -> str {
     }
     if kinds.len() == 0 { return "Chart" }
     let last = kinds.len() - 1
-    let out: str = ""
+    let out: str = if flipped(c) { "horizontal " } else { "" }
     for i in 0..kinds.len() {
         if i > 0 { out.push(if i == last { " and " } else { ", " }) }
         out.push(kinds[i])
@@ -38,7 +38,8 @@ priv fn kind_name(l: redplot.Layer) -> Option<str> {
     let kind: str = ""
     for m in l.marks {
         if m is .Path { pts } && pts.len() == 0 { continue }
-        let own: str = match m { .Box { .. } => "bar", .Path { .. } => "line", .Point { .. } => "scatter" }
+        if m is .Area { upper, lower } && std.num.min(upper.len(), lower.len()) == 0 { continue }
+        let own: str = match m { .Box { .. } => "bar", .Path { .. } => "line", .Area { .. } => "area", .Point { .. } => "scatter" }
         if kind != "" && kind != own { return .None }
         kind = move own
     }
