@@ -66,6 +66,7 @@ priv fn Scene.beside(s: redplot.Scene, layer: u64, from: Option<(f64, u64)>, ahe
 // Grows upwards, or to the right in a horizontal chart.
 priv fn outward(p: Plot, turned: redplot.Pt) -> f64 { if p.flip { turned.y } else { -turned.y } }
 
+/// An arrow key, for `Scene.step`.
 @derive(Copy, Eq, Show) pub enum Arrow { Left, Right, Up, Down }
 
 /// The selection after an arrow key. Along the x axis it moves to the next target of the same layer. Across it, it moves to the nearest target of any layer that lies further that way at the same x, or at the closest x of a layer without a value there. Without a selection, or with one that no longer exists, it starts at an end of the first layer. At an end it stays.

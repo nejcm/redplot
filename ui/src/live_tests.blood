@@ -226,6 +226,10 @@ test "a chart survives any size and no rows" {
         let last = app.send([.Resize { width: 400.0, height: 200.0 }, .Move { x: 9.0, y: 9.0 }, .Move { x: 8.0, y: 9.0 }])
         assert last[last.len() - 1] == resized(400.0, 200.0)
     }
+    let live = redplot.ui.prepare(quarter(), std.f64.NAN, std.f64.INFINITY, redplot.light(), redplot.ui.estimated())
+    assert (live.scene().w, live.scene().h) == (0.0, 0.0)
+    live.resize(400.0, std.f64.NAN)
+    assert (live.scene().w, live.scene().h) == (400.0, 0.0)
 }
 
 test "a selection whose row is gone after an update shows nothing, and an arrow key starts again" {
@@ -238,7 +242,7 @@ test "a selection whose row is gone after an update shows nothing, and an arrow 
     assert !app.tooltip()
     assert app.state.live.scene().w == 400.0
     assert app.state.live.scene().rows(redplot.Selection { layer: 0, target: 2 }).len() == 0
-    assert app.send([key(.Enter)]) == []
+    assert app.send([key(.Enter), key(.Escape)]) == []
     assert app.send([key(.Right)]) == [.Hover(at(0, 0))]
 }
 
@@ -325,6 +329,102 @@ test "only a path with more than two points per pixel drops its soft edge" {
     assert line_tris(zigzag(401)) == 400 * 2
     let vertical: Vec<Dot> = [Dot { x: 1.0, y: 0.0 }, Dot { x: 1.0, y: 1.0 }, Dot { x: 1.0, y: 2.0 }]
     assert line_tris(vertical) == 2 * 6
+}
+
+test "a dashed line is drawn in pieces" {
+    let rows: Vec<Dot> = [Dot { x: 0.0, y: 0.0 }, Dot { x: 1.0, y: 0.0 }]
+    let chart = redplot.new().line(rows, { r => r.x }, { r => r.y }, dash: .Dashed).margins(left: .Some(40.0), right: .Some(12.0))
+    // 200 px of 6 drawn and 4 left out.
+    assert redplot.ui.prepare(move chart, 252.0, 243.0, redplot.light(), redplot.ui.estimated()).drawing.tris.len() == 20 * 6
+    assert line_tris(rows) == 6
+}
+
+test "a repeated point adds no triangle" {
+    let rows: Vec<Dot> = [Dot { x: 0.0, y: 0.0 }, Dot { x: 1.0, y: 1.0 }, Dot { x: 1.0, y: 1.0 }, Dot { x: 2.0, y: 0.0 }]
+    assert line_tris(rows) == 2 * 6
+}
+
+test "a line of 10,000 points stays under 9,000 triangles in a plot 1000 px wide" {
+    let chart = redplot.new().line(zigzag(10000), { r => r.x }, { r => r.y }).margins(left: .Some(40.0), right: .Some(12.0))
+    let count = redplot.ui.prepare(move chart, 1052.0, 243.0, redplot.light(), redplot.ui.estimated()).drawing.tris.len()
+    assert count > 0 && count < 9000
+}
+
+test "dashes keep their pattern along the line and around a bend" {
+    let start = redplot.Pt { x: 0.0, y: 50.0 }
+    let straight = dashes([start, redplot.Pt { x: 100.0, y: 50.0 }], [6.0, 4.0])
+    assert [(p[0].x, p[p.len() - 1].x) for p in straight] == [
+        (0.0, 6.0), (10.0, 16.0), (20.0, 26.0), (30.0, 36.0), (40.0, 46.0), (50.0, 56.0), (60.0, 66.0), (70.0, 76.0), (80.0, 86.0), (90.0, 96.0),
+    ]
+    let corner = redplot.Pt { x: 13.0, y: 50.0 }
+    let bent = dashes([start, corner, redplot.Pt { x: 13.0, y: 60.0 }], [6.0, 4.0])
+    assert bent == [[start, redplot.Pt { x: 6.0, y: 50.0 }], [redplot.Pt { x: 10.0, y: 50.0 }, corner, redplot.Pt { x: 13.0, y: 53.0 }], [redplot.Pt { x: 13.0, y: 57.0 }, redplot.Pt { x: 13.0, y: 60.0 }]]
+}
+
+test "bars added after a line are painted over it" {
+    let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }]
+    let chart = redplot.new().line(sales, { r => r.month.clone() }, { r => r.revenue }).bar(sales, { r => r.month.clone() }, { r => r.revenue })
+    let d = redplot.ui.prepare(move chart, 400.0, 200.0, redplot.light(), redplot.ui.estimated()).drawing
+    let count = d.scene.shapes.len()
+    let lines = [i for i in 0..count if d.scene.shapes[i] is .Path { .. }]
+    let rects = [i for i in 0..count if d.scene.shapes[i] is .Rect { .. }]
+    let (line, bar) = (lines[lines.len() - 1], rects[rects.len() - 1])
+    // A group ends between them.
+    assert [true for (end, _) in d.groups if line < end && end <= bar].len() == 1
+}
+
+fn draw_band(flags: u32) -> u32 { (flags & ui.engine.QUAD_DRAW_BAND_MASK) >> ui.engine.QUAD_DRAW_BAND_SHIFT }
+
+fn spot(x: f64, y: f64) -> redplot.At { redplot.At.new(redplot.Pos.num(x), redplot.Pos.num(y)) }
+
+test "a layer that alternates lines and boxes leaves its tooltip on top, and draw bands for other charts" {
+    let marks: Vec<redplot.Mark> = []
+    let targets: Vec<redplot.Target> = []
+    for i in 0u64..300 {
+        let x = i.to_f64()
+        marks.push(redplot.Mark.path([spot(x, 0.0), spot(x, 9.0)]))
+        marks.push(redplot.Mark.box(redplot.Pos.num(x - 0.3), redplot.Pos.num(x + 0.3), redplot.Pos.num(3.0), redplot.Pos.num(6.0)))
+        targets.push(redplot.Target.new(spot(x, 5.0), i))
+    }
+    let app = opened(redplot.new().add(redplot.layer("Price", .SharedX, move marks, move targets)), 400.0, 200.0)
+    let _ = app.send([.Move { x: 350.0, y: 100.0 }])
+    assert app.tooltip()
+    let fb = app.shell.core.fb
+    let lines = [draw_band(std.simd.u32x4.to_array(t.meta)[1]) for t in fb.tris]
+    lines.sort()
+    let top = draw_band(fb.quads[fb.quads.len() - 1].flags)
+    assert lines[lines.len() - 1] < top && top < 40
+}
+
+test "every shape and triangle of a chart is painted once" {
+    let app = opened(two_lines().bar(zigzag(3), { r => r.x }, { r => r.y + 1.0 }), 400.0, 200.0)
+    let d = app.state.live.drawing
+    assert d.groups.len() > 2
+    let rects = [1u64 for s in d.scene.shapes if s is .Rect { .. }].len()
+    assert app.scene.slab.v.decl.paints.len() == rects
+    assert app.shell.core.fb.tris.len() == d.tris.len()
+}
+
+test "a live area has the tinted colour" {
+    let chart = redplot.new().area(zigzag(3), { r => r.x }, { r => r.y })
+    let d = redplot.ui.prepare(move chart, 252.0, 243.0, redplot.light(), redplot.ui.estimated()).drawing
+    let ink = std.simd.f16x4.to_array(d.tris[0].ink_a)
+    // Premultiplied, over white.
+    assert [ui.linear_to_srgb_u8(ink[i].to_f32() + 1.0 - ink[3].to_f32()) for i in 0u64..3] == [211u8, 224, 251]
+}
+
+test "a translucent fill looks on the page as it does in an SVG" {
+    // Per channel, the ink's share plus the page's.
+    let cases = [
+        (redplot.Rgba { r: 37, g: 99, b: 235, a: 0.2 }, redplot.Rgba { r: 255, g: 255, b: 255, a: 1.0 }, [211u8, 224, 251]),
+        (redplot.Rgba { r: 96, g: 165, b: 250, a: 0.25 }, redplot.Rgba { r: 15, g: 23, b: 42, a: 1.0 }, [35u8, 59, 94]),
+    ]
+    for (ink, page, seen) in cases {
+        let (top, under) = (tint(ink, page), color(page))
+        let mixed = [ui.linear_to_srgb_u8(t * top.a + p * (1.0 - top.a)) for (t, p) in [(top.r, under.r), (top.g, under.g), (top.b, under.b)]]
+        assert mixed == seen
+        for part in [top.r, top.g, top.b, top.a] { assert part >= 0.0 && part <= 1.0 }
+    }
 }
 
 fn zero(x: f64) -> redplot.Pt { redplot.Pt { x, y: 50.0 } }

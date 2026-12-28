@@ -50,7 +50,8 @@ priv fn rgba(c: ui.Color) -> redplot.Rgba {
 /// A chart laid out and ready to draw. Keep it in the app's state, and change it only when the data, the size or the theme does. After a change outside `on`, call `invalidate` on the `ui.Scene` to have it drawn.
 pub struct Live { priv chart: redplot.Chart, priv style: redplot.Style, priv fonts: redplot.ui.Fonts, priv drawing: Drawing }
 
-priv struct Drawing { scene: redplot.Scene, tris: Vec<ui.engine.TriInst> }
+// `groups` holds the end of each group's shapes and of its triangles.
+priv struct Drawing { scene: redplot.Scene, tris: Vec<ui.engine.TriInst>, groups: Vec<(u64, u64)> }
 
 /// Lays the chart out for a size. It needs no window, so `on` can call it too.
 pub fn prepare(move c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> redplot.ui.Live {
@@ -78,18 +79,33 @@ pub fn Live.scene(l: redplot.ui.Live) -> view redplot.Scene from { l } { l.drawi
 
 priv fn Live.laid(l: redplot.ui.Live, w: f64, h: f64) -> Drawing { drawn(l.chart, w, h, l.style, l.fonts) }
 
+// Blood UI has 255 draw bands for a whole window, and a group takes at most one. Without a free band a tooltip ends up under the lines.
+priv const MOST_GROUPS: u64 = 32
+
 priv fn drawn(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> Drawing {
-    let scene = c.scene(w, h, style) { (text: str, size: f64, bold: bool) -> f64 => width(f, text, size, bold) }
+    let scene = c.scene(wanted(w, 0.0), wanted(h, 0.0), style) { (text: str, size: f64, bold: bool) -> f64 => width(f, text, size, bold) }
     let tris: Vec<ui.engine.TriInst> = []
-    for s in scene.shapes {
-        match s {
-            // shortcut: a dashed path is drawn solid until the dashes become triangles of their own.
-            .Path { pts, ink, width, .. } => { add_path(mut tris, pts, color(ink), width) }
-            .Area { upper, lower, fill } => { add_area(mut tris, upper, lower, color(fill)) }
-            _ => {}
+    let groups: Vec<(u64, u64)> = []
+    let top: u64 = 0
+    for i in 0..scene.shapes.len() {
+        // Blood UI paints a group's rects first, then its triangles, then its text. A shape that would end up under an earlier one starts a new group, while there may be more.
+        let rank: u64 = match scene.shapes[i] { .Rect { .. } => 0, .Path { .. } | .Area { .. } => 1, .Text { .. } => 2 }
+        if rank < top && groups.len() + 1 < MOST_GROUPS { groups.push((i, tris.len())) }
+        top = rank
+        match scene.shapes[i] {
+            .Path { pts, ink, width, dash } => {
+                let (own, dense) = (color(ink), crowded(pts))
+                // Blood UI blends in linear light, where the soft edge of a line brighter than the page weighs more than in an SVG, and that of a darker one less.
+                let inner = if luminance(own) > luminance(color(style.background())) { 0.4 } else { 0.2 }
+                if dash.len() == 0 { add_path(mut tris, pts, own, width, inner, dense) }
+                else { for piece in dashes(pts, dash) { add_path(mut tris, piece, own, width, inner, dense) } }
+            }
+            .Area { upper, lower, fill } => { add_area(mut tris, upper, lower, tint(fill, style.background())) }
+            .Rect { .. } | .Text { .. } => {}
         }
     }
-    Drawing { scene: move scene, tris: move tris }
+    groups.push((scene.shapes.len(), tris.len()))
+    Drawing { scene: move scene, tris: move tris, groups: move groups }
 }
 
 /// What happened on a chart. More kinds may come: `match` the ones you use and end with `_ =>`.
@@ -141,7 +157,7 @@ priv fn answer(s: redplot.Scene, e: ui.InputEvent, hover: Option<redplot.Selecti
                 .Up => .Up
                 .Down => .Down
                 .Enter | .Space => return if hover is .Some(sel) && s.rows(sel).len() > 0 { .Send(.Click(sel)) } else { .Pass }
-                .Escape => return if hover is .None { .Pass } else { .Send(.Hover(.None)) }
+                .Escape => return if hover is .Some(sel) && s.rows(sel).len() > 0 { .Send(.Hover(.None)) } else { .Pass }
                 _ => return .Pass
             }
             let next = s.step(hover, arrow)
@@ -158,9 +174,16 @@ priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Opti
     let picked: Option<redplot.Hover> = if hover is .Some(sel) { s.hover(sel) } else { .None }
     v.stack(key, ui.Box { w: ui.Sizing.fixed(s.w.to_f32()), h: ui.Sizing.fixed(s.h.to_f32()) }) { mut v =>
         if picked is .Some(p) { paint(mut v, p.under, s.w) }
-        // shortcut: a group paints rects, then lines and areas, then text, so those are always above the bars; use one group per layer when that order matters.
-        paint(mut v, s.shapes, s.w)
-        v.tris(d.tris)
+        let (shape, tri): (u64, u64) = (0, 0)
+        for i in 0..d.groups.len() {
+            let (shapes, tris) = d.groups[i]
+            v.stack("group $i", ui.Box { h: .Fill }) { mut v =>
+                paint(mut v, s.shapes.view_of()[shape..shapes], s.w)
+                v.tris(d.tris.view_of()[tri..tris])
+            }
+            shape = shapes
+            tri = tris
+        }
         if picked is .Some(p) {
             v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, p.over, s.w) }
         }
@@ -201,35 +224,99 @@ priv fn area(x: f64, y: f64, w: f64, h: f64) -> ui.Rect { ui.Rect.new(x.to_f32()
 
 priv fn color(c: redplot.Rgba) -> ui.Color { ui.Color.srgb(c.r, c.g, c.b, c.a) }
 
-priv fn add_path(mut out: Vec<ui.engine.TriInst>, pts: [redplot.Pt], ink: ui.Color, width: f64) {
-    let lo = std.f64.INFINITY
-    let hi = std.f64.NEG_INFINITY
+// SVG mixes a translucent colour with the page as sRGB, Blood UI in linear light. This colour gives SVG's result on `page`.
+priv fn tint(ink: redplot.Rgba, page: redplot.Rgba) -> ui.Color {
+    let share = ink.a.to_f64()
+    let seen = color(redplot.Rgba { r: blend(ink.r, share, page.r), g: blend(ink.g, share, page.g), b: blend(ink.b, share, page.b), a: 1.0 })
+    let back = color(page)
+    // The least opacity with which every channel can get from the page to its result.
+    let a = ink.a
+    for (to, from) in [(seen.r, back.r), (seen.g, back.g), (seen.b, back.b)] { if to < from { a = std.num.max(a, 1.0 - to / from) } }
+    ui.Color { r: (seen.r - back.r * (1.0 - a)) / a, g: (seen.g - back.g * (1.0 - a)) / a, b: (seen.b - back.b * (1.0 - a)) / a, a }
+}
+
+priv fn blend(ink: u8, share: f64, page: u8) -> u8 { std.f64.round(ink.to_f64() * share + page.to_f64() * (1.0 - share)).to_u8() }
+
+// The drawn pieces of a dashed line, each with the bends that lie in it.
+priv fn dashes(pts: [redplot.Pt], pattern: [f64]) -> Vec<Vec<redplot.Pt>> {
+    let out: Vec<Vec<redplot.Pt>> = []
+    let piece: Vec<redplot.Pt> = [pts[0]]
+    let (part, left, drawn): (u64, f64, bool) = (0, pattern[0], true)
+    for i in 1..pts.len {
+        let (a, b) = (pts[i - 1], pts[i])
+        let length = std.f64.hypot(b.x - a.x, b.y - a.y)
+        let done: f64 = 0.0
+        while length - done > left {
+            done += left
+            let at = redplot.Pt { x: a.x + (b.x - a.x) * done / length, y: a.y + (b.y - a.y) * done / length }
+            if drawn {
+                piece.push(at)
+                out.push(move piece)
+                piece = []
+            } else {
+                piece = [at]
+            }
+            drawn = !drawn
+            part = (part + 1) % pattern.len
+            left = pattern[part]
+        }
+        left -= length - done
+        if drawn { piece.push(b) }
+    }
+    if drawn { out.push(move piece) }
+    out
+}
+
+priv fn luminance(c: ui.Color) -> f32 { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+
+// Up to 200 points are cheap at any density, so a short vertical path stays soft.
+priv fn crowded(pts: [redplot.Pt]) -> bool {
+    let (lo, hi) = (std.f64.INFINITY, std.f64.NEG_INFINITY)
     for p in pts {
         lo = std.f64.min(lo, p.x)
         hi = std.f64.max(hi, p.x)
     }
-    // Dense paths skip the soft edge to stay inside the frame budget.
-    // Up to 200 points are cheap at any density, so a short vertical path stays soft.
-    let dense = pts.len.to_f64() > 2.0 * std.f64.max(hi - lo, 100.0)
-    for i in 1..pts.len {
-        if pts[i] == pts[i - 1] { continue }
+    pts.len.to_f64() > 2.0 * std.f64.max(hi - lo, 100.0)
+}
+
+// `inner` is how much of the 0.6 px soft edge lies inside the width. Dense paths skip that edge to stay inside the frame budget.
+priv fn add_path(mut out: Vec<ui.engine.TriInst>, pts: [redplot.Pt], ink: ui.Color, width: f64, inner: f64, dense: bool) {
+    let run: Vec<redplot.Pt> = []
+    for p in pts { if run.len() == 0 || run[run.len() - 1] != p { run.push(p) } }
+    let half = width / 2.0
+    let clear = ui.Color { a: 0.0, ..ink }
+    for i in 1..run.len() {
+        let (a, b) = (run[i - 1], run[i])
+        let length = std.f64.hypot(b.x - a.x, b.y - a.y)
+        let along = redplot.Pt { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
+        let before = if i > 1 { overlap(run[i - 2], a, b, half) } else { 0.0 }
+        let after = if i + 1 < run.len() { overlap(a, b, run[i + 1], half) } else { 0.0 }
+        let from = redplot.Pt { x: a.x - along.x * before, y: a.y - along.y * before }
+        let to = redplot.Pt { x: b.x + along.x * after, y: b.y + along.y * after }
         if dense {
-            add_quad(mut out, quad(pts[i - 1], pts[i], width / 2.0, -width / 2.0), ink, ink)
+            add_quad(mut out, quad(from, to, half, -half), ink, ink, false)
             continue
         }
-        // The 1 px fade straddles the edge, so the line still looks `width` wide.
-        let inner = std.f64.max(width - 1.0, 0.0) / 2.0
-        let outer = inner + 1.0
-        let clear = ui.Color { a: 0.0, ..ink }
-        add_quad(mut out, quad(pts[i - 1], pts[i], inner, -inner), ink, ink)
-        add_quad(mut out, quad(pts[i - 1], pts[i], inner, outer), ink, clear)
-        add_quad(mut out, quad(pts[i - 1], pts[i], -inner, -outer), ink, clear)
+        let (solid, end) = (half - inner, half - inner + 0.6)
+        add_quad(mut out, quad(from, to, solid, -solid), ink, ink, true)
+        add_quad(mut out, quad(from, to, solid, end), ink, clear, true)
+        add_quad(mut out, quad(from, to, -solid, -end), ink, clear, true)
     }
+}
+
+// How far both segments at a bend run past it, so that neither a notch nor a seam shows: to the mitre's corner, or half the width at a sharp bend.
+priv fn overlap(a: redplot.Pt, bend: redplot.Pt, b: redplot.Pt, half: f64) -> f64 {
+    let (x0, y0, x1, y1) = (bend.x - a.x, bend.y - a.y, b.x - bend.x, b.y - bend.y)
+    let dot = x0 * x1 + y0 * y1
+    if dot <= 0.0 { return half }
+    half * std.f64.max(std.f64.abs(x0 * y1 - y0 * x1) / (std.f64.hypot(x0, y0) * std.f64.hypot(x1, y1) + dot), 0.25)
 }
 
 priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], ink: ui.Color) {
     for i in 1..std.num.min(upper.len, lower.len) {
-        for t in band(upper[i - 1], upper[i], lower[i - 1], lower[i]) { out.push(tri(t[0], t[1], t[2], ink, ink, ink)) }
+        let pieces = band(upper[i - 1], upper[i], lower[i - 1], lower[i])
+        out.push(tri(pieces[0][0], pieces[0][1], pieces[0][2], ink, ink, ink, ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA))
+        out.push(tri(pieces[1][0], pieces[1][1], pieces[1][2], ink, ink, ink, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA))
     }
 }
 
@@ -254,11 +341,13 @@ priv fn quad(a: redplot.Pt, b: redplot.Pt, near: f64, far: f64) -> [redplot.Pt; 
     ]
 }
 
-priv fn add_quad(mut out: Vec<ui.engine.TriInst>, q: [redplot.Pt; 4], near: ui.Color, far: ui.Color) {
-    out.push(tri(q[0], q[1], q[2], near, near, far))
-    out.push(tri(q[0], q[2], q[3], near, far, far))
+// `sharp` sides leave no seam next to another strip; without it macOS smooths them.
+priv fn add_quad(mut out: Vec<ui.engine.TriInst>, q: [redplot.Pt; 4], near: ui.Color, far: ui.Color, sharp: bool) {
+    let (side_a, side_b) = if sharp { (ui.engine.TRI_SHARP_AB, ui.engine.TRI_SHARP_BC) } else { (0u32, 0u32) }
+    out.push(tri(q[0], q[1], q[2], near, near, far, ui.engine.TRI_SHARP_CA | side_a))
+    out.push(tri(q[0], q[2], q[3], near, far, far, ui.engine.TRI_SHARP_AB | side_b))
 }
 
-priv fn tri(a: redplot.Pt, b: redplot.Pt, c: redplot.Pt, ink_a: ui.Color, ink_b: ui.Color, ink_c: ui.Color) -> ui.engine.TriInst {
-    ui.engine.tri_inst(a.x.to_f32(), a.y.to_f32(), b.x.to_f32(), b.y.to_f32(), c.x.to_f32(), c.y.to_f32(), ink_a, ink_b, ink_c, 1.0, ui.engine.NO_CLIP, 0u32)
+priv fn tri(a: redplot.Pt, b: redplot.Pt, c: redplot.Pt, ink_a: ui.Color, ink_b: ui.Color, ink_c: ui.Color, sharp: u32) -> ui.engine.TriInst {
+    ui.engine.tri_inst(a.x.to_f32(), a.y.to_f32(), b.x.to_f32(), b.y.to_f32(), c.x.to_f32(), c.y.to_f32(), ink_a, ink_b, ink_c, 1.0, ui.engine.NO_CLIP, sharp)
 }

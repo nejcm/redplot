@@ -4,15 +4,18 @@ pub struct Candle { day: str, open: f64, high: f64, low: f64, close: f64 }
 
 /// A candlestick layer for `Chart.add`: a wick from low to high and a body from open to close. Hovering shows the close.
 pub fn layer(rows: [candle.Candle], name: str) -> redplot.Layer {
-    let marks: Vec<redplot.Mark> = []
+    let wicks: Vec<redplot.Mark> = []
+    let bodies: Vec<redplot.Mark> = []
     let targets: Vec<redplot.Target> = []
     for i in 0..rows.len {
         let r = rows[i]
-        marks.push(redplot.Mark.path([at(r, r.low), at(r, r.high)]))
-        marks.push(redplot.Mark.box(redplot.Pos.cat(r.day, -0.25), redplot.Pos.cat(r.day, 0.25), redplot.Pos.num(r.open), redplot.Pos.num(r.close)))
+        wicks.push(redplot.Mark.path([at(r, r.low), at(r, r.high)]))
+        bodies.push(redplot.Mark.box(redplot.Pos.cat(r.day, -0.25), redplot.Pos.cat(r.day, 0.25), redplot.Pos.num(r.open), redplot.Pos.num(r.close)))
         targets.push(redplot.Target.new(at(r, r.close), i))
     }
-    redplot.layer(name, .SharedX, move marks, move targets).dash(.Solid)
+    // All wicks first: a live chart has few turns between lines and boxes to give.
+    wicks.append_move(move bodies)
+    redplot.layer(name, .SharedX, move wicks, move targets).dash(.Solid)
 }
 
 priv fn at(r: candle.Candle, y: f64) -> redplot.At { redplot.At.new(redplot.Pos.cat(r.day, 0.0), redplot.Pos.num(y)) }

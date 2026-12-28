@@ -35,6 +35,9 @@ test "candlesticks far from zero fill the chart" {
         candle.Candle { day: "Tue", open: 41000.0, high: 42000.0, low: 40500.0, close: 41500.0 },
     ]
     let s = redplot.new().add(candle.layer(days, "Price")).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    // Bodies after all wicks, so that a live chart needs few groups.
+    let marks = [shape is .Path { .. } for shape in s.shapes if !(shape is .Text { .. })]
+    assert marks[marks.len() - 4..marks.len()] == [true, true, false, false]
     let labels: Vec<str> = []
     for shape in s.shapes { if shape is .Text { text, align, .. } && align == .Right { labels.push(text.clone()) } }
     assert labels == ["39500", "40000", "40500", "41000", "41500", "42000"]
