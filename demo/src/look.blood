@@ -1,0 +1,57 @@
+namespace demo.look
+
+struct Month { name: str, income: f64, costs: f64, goal: f64 }
+struct Reading { day: u64, value: f64 }
+
+fn months() -> Vec<Month> {
+    [
+        Month { name: "Jan", income: 420.0, costs: 310.0, goal: 260.0 }, Month { name: "Feb", income: 515.0, costs: 340.0, goal: 300.0 },
+        Month { name: "Mar", income: 480.0, costs: 455.0, goal: 380.0 }, Month { name: "Apr", income: 610.0, costs: 390.0, goal: 470.0 },
+        Month { name: "May", income: 735.0, costs: 520.0, goal: 560.0 }, Month { name: "Jun", income: 690.0, costs: 575.0, goal: 640.0 },
+    ]
+}
+
+fn overlapping_bars() -> redplot.Chart {
+    redplot.new()
+        .bar(months(), { r => r.name.clone() }, { r => r.income }, name: "Income")
+        .bar(months(), { r => r.name.clone() }, { r => r.costs }, name: "Costs")
+        .title("Income and costs")
+}
+
+fn five_lines() -> redplot.Chart {
+    let names = ["North", "East", "South", "West", "Centre"]
+    let c = redplot.new()
+    for i in 0..names.len() {
+        let sold = [Reading { day: d + 1, value: (40 + i * 25 + d * 37 % 20).to_f64() } for d in 0..12]
+        c = c.line(sold, { r => r.day }, { r => r.value }, name: names[i].clone())
+    }
+    c.title("Sales by region")
+}
+
+fn see_through() -> redplot.Chart {
+    redplot.new()
+        .bar(months(), { r => r.name.clone() }, { r => r.income }, name: "Income")
+        .line(months(), { r => r.name.clone() }, { r => r.goal }, name: "Goal")
+        .area(months(), { r => r.name.clone() }, { r => r.costs }, name: "Costs")
+        .area(months(), { r => r.name.clone() }, { r => r.goal + 150.0 }, name: "Forecast")
+        .title("Areas over bars, a line and each other")
+}
+
+fn sharp_bends() -> redplot.Chart {
+    let values: Vec<f64> = [20.0, 90.0, 15.0, 80.0, 10.0, 95.0, 30.0, 85.0, 12.0, 75.0, 25.0, 88.0, 18.0]
+    let readings = [Reading { day: i + 1, value: values[i] } for i in 0..values.len()]
+    redplot.new()
+        .line(readings, { r => r.day }, { r => r.value }, name: "Level")
+        .title("Level per day")
+}
+
+fn charts() -> Vec<(str, redplot.Chart)> {
+    let all = demo.gallery.charts()
+    all.push(("overlapping-bars", overlapping_bars()))
+    all.push(("five-lines", five_lines()))
+    all.push(("see-through", see_through()))
+    all.push(("sharp-bends", sharp_bends()))
+    all
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { demo.gallery.show(name, chart)? } }

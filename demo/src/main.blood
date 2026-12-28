@@ -11,8 +11,7 @@ fn cell_size(count: u64, w: f64, h: f64) -> (f64, f64) {
     (w / across.to_f64(), h / ((count + across - 1) / across).to_f64())
 }
 
-fn gallery(w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> State {
-    let charts = demo.gallery.charts()
+fn prepared(move charts: Vec<(str, redplot.Chart)>, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> State {
     let size = cell_size(charts.len(), w, h)
     let cells: Vec<Cell> = []
     for (name, chart) in move charts { cells.push(Cell { name: move name, live: redplot.ui.prepare(move chart, size.0, size.1, style, f) }) }
@@ -63,7 +62,7 @@ fn run(dark: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio } {
         return 2u8
     }
     let scene = ui.Scene.open<Msg>(64, 1200.0, 720.0)
-    let state = gallery(1200.0, 720.0, if dark { redplot.dark() } else { redplot.light() }, redplot.ui.fonts(sh))
+    let state = prepared(demo.gallery.charts(), 1200.0, 720.0, if dark { redplot.dark() } else { redplot.light() }, redplot.ui.fonts(sh))
     for c in state.cells { for w in c.live.scene().warnings { std.sys.Stdio.eprintln("${c.name}: $w") } }
     // Waiting 0 ms would keep a CPU core busy.
     sh.run_with(mut scene, mut state, 16u64, draw, on_printed)
