@@ -33,7 +33,20 @@ pub struct Style {
     priv area_opacity: f32
     priv line_width: f64
     priv line_join: str
+    priv halo: f64
+    priv dashed: [f64; 2]
+    priv dotted: [f64; 2]
+    priv dash_dot: [f64; 4]
     priv dot_radius: f64
+    priv marker_border: f64
+    priv legend_top: f64
+    priv legend_line: f64
+    priv legend_key: f64
+    priv legend_swatch: f64
+    priv legend_pad: f64
+    priv legend_gap: f64
+    priv legend_share: f64
+    priv legend_plot: f64
     priv band: redplot.Rgba
     priv band_inset: f64
     priv band_radius: f64
@@ -75,6 +88,15 @@ pub fn themed(background: redplot.Rgba, text: redplot.Rgba) -> redplot.Style {
 }
 
 pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
+
+priv fn pattern(s: redplot.Style, d: redplot.Dash) -> Vec<f64> {
+    match d {
+        .Auto | .Solid => []
+        .Dashed => s.dashed.to_vec()
+        .Dotted => s.dotted.to_vec()
+        .DashDot => s.dash_dot.to_vec()
+    }
+}
 
 priv fn opacity(c: redplot.Rgba) -> f64 { std.f64.max(std.f64.min(c.a.to_f64(), 1.0), 0.0) }
 
@@ -124,7 +146,26 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         area_opacity: 0.2
         line_width: 2.0
         line_join: "round"
+        // The page's colour on each side of a line or dot over bars, where both can be equally bright.
+        halo: 1.5
+        // Lengths drawn and left out in turn.
+        dashed: [6.0, 4.0]
+        dotted: [2.0, 3.0]
+        dash_dot: [8.0, 3.0, 2.0, 3.0]
         dot_radius: 2.5
+        marker_border: 1.5
+        // Between the title and the legend.
+        legend_top: 6.0
+        legend_line: 16.0
+        // Long enough to show every dash pattern once.
+        legend_key: 24.0
+        legend_swatch: 8.0
+        legend_pad: 6.0
+        legend_gap: 16.0
+        // The most of the chart's height that the legend may take.
+        legend_share: 0.25
+        // The least height the legend must leave the plot: room for a few labels.
+        legend_plot: 40.0
         band: mix(muted, 0.14, background)
         band_inset: 3.0
         band_radius: 4.0

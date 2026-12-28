@@ -19,6 +19,7 @@ fn sales_and_goals() -> redplot.Chart {
     redplot.new()
         .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
         .line(goals, { r => r.label.clone() }, { r => r.value }, name: "Goal")
+        .legend(false)
 }
 
 // 20 px wide labels make the plot 200 px high at (40, 12), and 400 px wide or 398 if the last tick sits at its right edge. A month is then 100 px and a unit of revenue 2.5 px.
@@ -173,7 +174,7 @@ test "the pointer and the highlight follow a horizontal chart" {
     let goals: Vec<Goal> = [Goal { label: "Feb", value: 60.0 }]
     let months = prepared(redplot.new()
         .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue", horizontal: true)
-        .line(goals, { r => r.label.clone() }, { r => r.value }, name: "Goal", horizontal: true))
+        .line(goals, { r => r.label.clone() }, { r => r.value }, name: "Goal", horizontal: true).legend(false))
     assert months.rows(picked(months, 430.0, 63.0)) == [1]
     let .Some(feb) = months.hover(picked(months, 50.0, 111.0)) else { return assert false }
     assert feb.under[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (40.0, 65.0, 398.0, 44.0)

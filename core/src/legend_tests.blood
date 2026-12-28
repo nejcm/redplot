@@ -1,0 +1,183 @@
+namespace redplot
+
+const ORANGE: redplot.Rgba = Rgba { r: 249, g: 115, b: 22, a: 1.0 }
+
+fn rising(c: redplot.Chart, name: str, o: redplot.Opts = .{}) -> redplot.Chart {
+    let rows: Vec<Dot> = [Dot { x: 0.0, y: 0.0 }, Dot { x: 1.0, y: 1.0 }]
+    c.clone().line(rows, { r => r.x }, { r => r.y }, name: name.clone(), dash: o.dash)
+}
+
+fn dots(c: redplot.Chart, name: str, marker: redplot.Marker) -> redplot.Chart {
+    c.clone().scatter([Dot { x: 0.0, y: 0.0 }], { r => r.x }, { r => r.y }, name: name.clone(), marker: marker)
+}
+
+// Names, places and the plot's top, from a chart whose texts are 10 px wide per character.
+fn legend_of(c: redplot.Chart, w: f64, h: f64) -> (Vec<(str, f64, f64)>, f64) {
+    let s = c.scene(w, h, redplot.light()) { (t: str, _size: f64, _bold: bool) -> f64 => if t.ends_with("…") { t.len().to_f64() * 10.0 - 20.0 } else { t.len().to_f64() * 10.0 } }
+    let out: Vec<(str, f64, f64)> = []
+    for shape in s.shapes { if shape is .Text { text, x, y, align, bold, .. } && align == .Left && !bold { out.push((text.clone(), x, y)) } }
+    (move out, s.plot.top)
+}
+
+fn line_dashes(c: redplot.Chart) -> Vec<Vec<f64>> {
+    let out: Vec<Vec<f64>> = []
+    for s in prepared(c.clone().legend(false)).shapes { if s is .Path { dash, ink, .. } && ink != light().background() { out.push(dash.clone()) } }
+    out
+}
+
+test "each line gets a dash of its own unless the caller chooses it, and an area's edge counts as a line" {
+    let (solid, dashed, dotted, both): (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) = ([], [6.0, 4.0], [2.0, 3.0], [8.0, 3.0, 2.0, 3.0])
+    let two = rising(rising(redplot.new(), "A"), "B")
+    assert line_dashes(rising(rising(rising(rising(two, "C"), "D"), "E"), "F")) == [solid.clone(), dashed.clone(), dotted.clone(), both.clone(), solid.clone(), dashed.clone()]
+    let none: Vec<Dot> = []
+    assert line_dashes(rising(redplot.new().line(none, { r => r.x }, { r => r.y }), "B")) == [dashed.clone()]
+    assert line_dashes(rising(rising(redplot.new(), "A"), "B", dash: .Solid)) == [solid.clone(), solid.clone()]
+    assert line_dashes(rising(rising(redplot.new(), "A", dash: .Dashed), "B")) == [dashed.clone(), dotted.clone()]
+    let area = redplot.new().bar(sales(), { r => r.month.clone() }, { r => r.revenue }).area(sales(), { r => r.month.clone() }, { r => r.revenue }).area(sales(), { r => r.month.clone() }, { r => r.revenue })
+    assert line_dashes(area) == [solid.clone(), dashed.clone()]
+    assert two.svg(400.0, 200.0, redplot.light()).contains("stroke=\"#f97316\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/>")
+}
+
+test "each scatter layer gets a marker of its own, with or without rows, unless the caller chooses it" {
+    let c = dots(dots(dots(dots(redplot.new(), "A", .Auto), "B", .Auto), "C", .Auto), "D", .Auto)
+    let page = light().background()
+    // Radius, border and fill: a circle, a frame, a square and a ring.
+    let want = [(2.5f64, 0.0f64, BLUE), (0.0, 1.5, page), (0.0, 0.0, light().palette[2]), (2.5, 1.5, page)]
+    let none: Vec<Dot> = []
+    let late = redplot.new().scatter(none, { r => r.x }, { r => r.y })
+    let cases = [
+        (move c, want.to_vec()),
+        (dots(redplot.new(), "A", .Square), [(0.0f64, 0.0f64, BLUE)]),
+        (dots(late, "B", .Auto), [(0.0f64, 1.5f64, page)]),
+        (dots(rising(redplot.new(), "A"), "B", .Auto), [(2.5f64, 0.0f64, ORANGE)]),
+    ]
+    for (chart, looks) in cases {
+        let found: Vec<(f64, f64, redplot.Rgba)> = []
+        for s in prepared(chart.clone().legend(false)).shapes { if s is .Rect { w, radius, border, fill, .. } && w == 5.0 { found.push((radius, border, fill)) } }
+        assert found == looks
+    }
+}
+
+test "a line and dots over bars get an outline in the page's colour, and those behind bars do not" {
+    let goal: Vec<Goal> = [Goal { label: "Jan", value: 30.0 }, Goal { label: "Feb", value: 50.0 }]
+    let bars = redplot.new().bar(goal, { r => r.label.clone() }, { r => r.value })
+    let marks = redplot.new().line(goal, { r => r.label.clone() }, { r => r.value })
+    for m in [Marker.Circle, .Square, .Ring] { marks = marks.scatter([goal[0].clone()], { r => r.label.clone() }, { r => r.value }, marker: m) }
+    let (front, back) = (bars.clone(), marks.clone())
+    for l in marks.layers { front = front.add(l.clone()) }
+    for l in bars.layers { back = back.add(l.clone()) }
+    let (page, colors) = (light().background(), light().palette)
+    // Fill, width and radius. A filled dot has the outline as its border, and a ring lies on a larger disc.
+    let over = [(colors[2], 8.0f64, 4.0f64), (colors[3], 8.0, 0.0), (page, 8.0, 4.0), (page, 5.0, 2.5)]
+    let behind = [(colors[1], 5.0f64, 2.5f64), (colors[2], 5.0, 0.0), (page, 5.0, 2.5)]
+    for (c, dots, paths) in [(move front, over.to_vec(), 2u64), (move back, behind.to_vec(), 1u64)] {
+        let found: Vec<(redplot.Rgba, f64, f64)> = []
+        let lines: u64 = 0
+        for s in prepared(c).shapes {
+            if s is .Path { .. } { lines += 1 }
+            if s is .Rect { fill, w, radius, border, border_ink, .. } && w < 9.0 {
+                found.push((fill, w, radius))
+                assert w == 5.0 || (border == 1.5 && border_ink == page)
+            }
+        }
+        assert found == dots && lines == paths
+    }
+}
+
+test "the legend lists named series in layer order when there are two, or as the caller says" {
+    let one = rising(redplot.new(), "Visitors")
+    let two = dots(one, "Members", .Auto)
+    assert legend_of(one, 400.0, 320.0) == ([], 12.0)
+    // A 24 px line and an 8 px marker, each 6 px from its name, 16 px between the entries.
+    let shown: Vec<(str, f64, f64)> = [("Visitors", 42.0, 20.0), ("Members", 152.0, 20.0)]
+    assert legend_of(two, 400.0, 320.0) == (shown.clone(), 44.0)
+    assert legend_of(rising(two, ""), 400.0, 320.0) == (shown.clone(), 44.0)
+    assert legend_of(two.clone().legend(false), 400.0, 320.0) == ([], 12.0)
+    assert legend_of(one.clone().legend(true), 400.0, 320.0) == ([("Visitors", 42.0, 20.0)], 44.0)
+    assert prepared(rising(redplot.new(), "").legend(true)).warnings.len() == 0
+    // The title's 14 px and a 6 px gap come first.
+    assert legend_of(two.clone().title("Visits"), 400.0, 320.0) == ([("Visitors", 42.0, 40.0), ("Members", 152.0, 40.0)], 64.0)
+}
+
+test "legend entries show the layer's own dash and marker" {
+    // As in a candlestick chart, a layer with boxes shows a square even if it has lines too.
+    let candle = redplot.layer("D", .SharedX, [Mark.path([At.new(Pos.num(0.0), Pos.num(0.0)), At.new(Pos.num(0.0), Pos.num(1.0))]), Mark.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(1.0))], [])
+    let s = prepared(dots(rising(rising(redplot.new(), "A"), "B"), "C", .Ring).add(move candle))
+    let keys: Vec<redplot.Shape> = []
+    for shape in s.shapes {
+        match shape {
+            .Path { pts, .. } => { if pts[0].y == 20.0 { keys.push(shape.clone()) } }
+            .Rect { y, h, .. } => { if y + h / 2.0 == 20.0 { keys.push(shape.clone()) } }
+            _ => {}
+        }
+    }
+    assert keys == [
+        Shape.path([Pt { x: 12.0, y: 20.0 }, Pt { x: 36.0, y: 20.0 }], BLUE, 2.0),
+        .Path { pts: [Pt { x: 78.0, y: 20.0 }, Pt { x: 102.0, y: 20.0 }], ink: ORANGE, width: 2.0, dash: [6.0, 4.0] },
+        Shape.rect(145.5, 17.5, 5.0, 5.0, light().background(), radius: 2.5, border: 1.5, border_ink: .Some(light().palette[2])),
+        Shape.rect(194.0, 16.0, 8.0, 8.0, light().palette[3]),
+    ]
+}
+
+test "a legend wraps, cuts long names, and says how many series have no room" {
+    let long = rising(rising(redplot.new(), "A name far wider than this chart"), "Goal")
+    assert legend_of(long, 200.0, 320.0) == ([("A name far wi…", 42.0, 20.0), ("Goal", 42.0, 36.0)], 60.0)
+
+    let many = redplot.new()
+    for i in 0u64..30 { many = rising(many, "S${i + 10}") }
+    // Two rows are a quarter of the height, and a row holds three entries, or two and the note.
+    let few: Vec<(str, f64, f64)> = [("S10", 42.0, 20.0), ("S11", 118.0, 20.0), ("S12", 194.0, 20.0), ("S13", 42.0, 36.0), ("S14", 118.0, 36.0), ("+25 more", 164.0, 36.0)]
+    assert legend_of(many, 260.0, 140.0) == (move few, 60.0)
+    // The note gets the second row, because the first name leaves it no room.
+    let note = rising(rising(rising(redplot.new(), "A name of 20 letters"), "Another of that size"), "Third")
+    assert legend_of(note, 260.0, 140.0) == ([("A name of 20 letters", 42.0, 20.0), ("+2 more", 12.0, 36.0)], 60.0)
+}
+
+test "a legend stays above a plot with a fixed top, and is left out with a warning when it or the plot has no room" {
+    let two = rising(rising(redplot.new(), "A"), "B")
+    assert legend_of(two.clone().margins(top: .Some(40.0)), 400.0, 320.0) == ([("A", 42.0, 20.0), ("B", 98.0, 20.0)], 40.0)
+    for c in [two.clone().margins(top: .Some(30.0)), two.clone().title("Visits").margins(top: .Some(50.0)), two.clone().y_axis(title: "Visits").margins(top: .Some(40.0))] {
+        assert !legend_of(c, 400.0, 320.0).0.any({ e => e.0 == "A" || e.0 == "B" })
+        assert prepared(c).warnings == ["legend: left out, because there is no room for it"]
+    }
+    // Without a fixed top, the legend must leave the plot 40 px.
+    assert legend_of(two, 480.0, 115.0) == ([("A", 42.0, 20.0), ("B", 98.0, 20.0)], 44.0)
+    assert legend_of(two, 480.0, 114.0) == ([], 12.0)
+    assert two.scene(480.0, 114.0, redplot.light(), redplot.estimate).warnings == ["legend: left out, because there is no room for it"]
+    let none: Vec<Dot> = []
+    let empty = prepared(redplot.new().line(none, { r => r.x }, { r => r.y }, name: "A").line(none, { r => r.x }, { r => r.y }, name: "B"))
+    assert empty.shapes.len() == 1 && empty.warnings.len() == 0
+}
+
+test "numbers in words have six digits, never lose their whole part, and a computed zero reads 0" {
+    let third = 1.0 / 3.0
+    // The x and y of a point, the far corner of its chart, and what the tooltip says.
+    let cases: Vec<(f64, f64, f64, str)> = [
+        (0.1 + 0.2, 0.1 + 0.2, 1.0, "0.3: 0.3"),
+        (1234567.0, 1234567.0, 2e6, "1234567: 1234567"),
+        (1234568.25, 123.456789, 2e6, "1234568: 123.457"),
+        (-0.3 + 0.1 + 0.1 + 0.1, -0.3 + 0.1 + 0.1 + 0.1, 1.0, "0: 0"),
+        (1e-20 * third, -1e-20 * third, 1e-19, "3.33333e-21: -3.33333e-21"),
+        (1e-13, 1e-13, 1.0, "1e-13: 1e-13"),
+    ]
+    for (x, y, far, text) in cases {
+        let rows = [Dot { x, y }, Dot { x: far, y: far }]
+        for c in [redplot.new().line(rows, { r => r.x }, { r => r.y }), redplot.new().scatter(rows, { r => r.x }, { r => r.y })] {
+            let .Some(tip) = prepared(c).hover(Selection { layer: 0, target: 0 }) else { return assert false }
+            assert tip.text == text
+            assert "${texts(tip.over, .Left)[0]}: ${texts(tip.over, .Right)[0]}" == text
+        }
+    }
+    let words: Vec<(f64, f64, str)> = [
+        (-0.3 + 0.1 + 0.1 + 0.1, third, "x axis: 0 to 0.333333, y axis: 0.0 to 1.0."),
+        // Zero next to the gap of 1 between the bars, though not next to the axis's largest value.
+        (1e-10 * third, 1.0, "x axis: 0 to 1, y axis: 0.0 to 1.0."),
+        (1234567.0, 1234568.0, "x axis: 1234567 to 1234568, y axis: 0.0 to 1.0."),
+    ]
+    for (from, to, want) in words {
+        let s = prepared(redplot.new().bar([from, to], { x => x }, { _x => 1.0f64 }))
+        assert s.description().ends_with(want)
+    }
+    let high = prepared(redplot.new().line([Dot { x: 0.0, y: 1000.00012 }, Dot { x: 1.0, y: 1000.0009 }], { r => r.x }, { r => r.y }))
+    assert high.description().ends_with("y axis: 1000.0000 to 1000.0010.")
+}

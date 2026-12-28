@@ -9,6 +9,7 @@ test "candlesticks share their axes with a built-in bar" {
     let s = redplot.new()
         .bar(volumes, { r => r.day.clone() }, { r => r.n }, name: "Volume")
         .add(candle.layer(days, "Price").color(green))
+        .legend(false)
         .scene(452.0, 243.0, redplot.light()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 }
 
     let bodies: Vec<(f64, f64, f64, f64)> = []

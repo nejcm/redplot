@@ -52,6 +52,12 @@ pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } 
 
 priv enum Place { Overlaid }
 
+/// How a line, or the edge of an area, is broken up. `Auto` gives each layer with lines a pattern that no earlier one has while there are any left, the first one solid.
+@derive(Copy, Eq, Show) pub enum Dash { Auto, Solid, Dashed, Dotted, DashDot }
+
+/// The shape of a layer's dots; `Ring` and `Frame` are a hollow circle and square. `Auto` gives each scatter layer a shape that no earlier one has while there are any left, the first one circles. The lone dots of a line or an area are circles unless a shape is set.
+@derive(Copy, Eq, Show) pub enum Marker { Auto, Circle, Square, Ring, Frame }
+
 /// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, or by distance in both directions. Experimental until 1.0.
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
 
@@ -65,6 +71,8 @@ pub struct Layer {
     priv place: Place
     priv pick: redplot.Pick
     priv color: Option<redplot.Rgba>
+    priv dash: redplot.Dash
+    priv marker: redplot.Marker
     priv horizontal: bool
     priv marks: Vec<redplot.Mark>
     priv targets: Vec<redplot.Target>
@@ -72,12 +80,24 @@ pub struct Layer {
 
 /// Builds a layer for `Chart.add`.
 pub fn layer(name: str, pick: redplot.Pick, move marks: Vec<redplot.Mark>, move targets: Vec<redplot.Target>) -> redplot.Layer {
-    Layer { name: name.clone(), place: .Overlaid, pick, color: .None, horizontal: false, marks: move marks, targets: move targets }
+    Layer { name: name.clone(), place: .Overlaid, pick, color: .None, dash: .Auto, marker: .Auto, horizontal: false, marks: move marks, targets: move targets }
 }
 
 /// Replaces the colour the layer would take from the style's palette.
 pub fn Layer.color(move l: redplot.Layer, c: redplot.Rgba) -> redplot.Layer {
     l.color = .Some(c)
+    move l
+}
+
+/// Replaces the dash that `Auto` would give the layer's lines and area edges.
+pub fn Layer.dash(move l: redplot.Layer, d: redplot.Dash) -> redplot.Layer {
+    l.dash = d
+    move l
+}
+
+/// Replaces the marker that `Auto` would give the layer's dots, also the lone ones of a line or an area.
+pub fn Layer.marker(move l: redplot.Layer, m: redplot.Marker) -> redplot.Layer {
+    l.marker = m
     move l
 }
 
@@ -100,9 +120,10 @@ pub struct Chart {
     priv x_axis: redplot.Axis
     priv y_axis: redplot.Axis
     priv margins: redplot.Margins
+    priv legend: Option<bool>
 }
 
-pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, margins: Margins {} } }
+pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, margins: Margins {}, legend: .None } }
 
 /// Draws a title at the top left. It is also the title of the SVG.
 pub fn Chart.title(move c: redplot.Chart, text: str) -> redplot.Chart {
@@ -128,7 +149,13 @@ pub fn Chart.y_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Cha
     move c
 }
 
-/// Fixes the space around the plot area. Labels that do not fit in it are cut off.
+/// Shows or hides the legend above the plot, which lists the layers that have a name. Without this call it is there when at least two have one.
+pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart {
+    c.legend = .Some(show)
+    move c
+}
+
+/// Fixes the space around the plot area. Labels that do not fit in it are cut off, and a legend shows only the rows that fit.
 pub fn Chart.margins(move c: redplot.Chart, o: redplot.Margins = .{}) -> redplot.Chart {
     c.margins = o.clone()
     move c
@@ -141,7 +168,7 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
 }
 
 /// `horizontal` works as `Layer.horizontal` does.
-pub struct Opts { name: str = "", horizontal: bool = false, color: Option<redplot.Rgba> = .None }
+pub struct Opts { name: str = "", horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
 
 /// Adds a bar from zero to `y` for each row.
 pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts = .{}) -> redplot.Chart {
@@ -179,7 +206,7 @@ priv fn layer_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> X
         targets.push(Target.new(at.clone(), i))
         pts.push(move at)
     }
-    let l = redplot.layer(o.name, pick, marks_of(pts), move targets)
+    let l = redplot.layer(o.name, pick, marks_of(pts), move targets).dash(o.dash).marker(o.marker)
     if o.color is .Some(ink) { l = l.color(ink) }
     if o.horizontal { l = l.horizontal() }
     move l

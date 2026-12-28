@@ -12,7 +12,7 @@ pub fn layer(rows: [candle.Candle], name: str) -> redplot.Layer {
         marks.push(redplot.Mark.box(redplot.Pos.cat(r.day, -0.25), redplot.Pos.cat(r.day, 0.25), redplot.Pos.num(r.open), redplot.Pos.num(r.close)))
         targets.push(redplot.Target.new(at(r, r.close), i))
     }
-    redplot.layer(name, .SharedX, move marks, move targets)
+    redplot.layer(name, .SharedX, move marks, move targets).dash(.Solid)
 }
 
 priv fn at(r: candle.Candle, y: f64) -> redplot.At { redplot.At.new(redplot.Pos.cat(r.day, 0.0), redplot.Pos.num(y)) }

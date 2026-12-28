@@ -1,0 +1,131 @@
+namespace redplot
+
+// How a layer looks, in the chart and in the legend.
+priv struct Look { ink: redplot.Rgba, dash: Vec<f64>, marker: redplot.Marker, over_boxes: bool, boxes: bool, lines: bool, points: bool }
+
+priv const DASHES: [redplot.Dash; 4] = [.Solid, .Dashed, .Dotted, .DashDot]
+priv const MARKERS: [redplot.Marker; 4] = [.Circle, .Frame, .Square, .Ring]
+
+priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
+    let out: Vec<Look> = []
+    let dashes: Vec<redplot.Dash> = []
+    let markers: Vec<redplot.Marker> = []
+    for i in 0..c.layers.len() {
+        let l = c.layers[i]
+        let own = l.color ?? style.palette[i % style.palette.len]
+        // A scatter layer without rows has no marks. It keeps its marker, so that the later ones do not change when its rows arrive.
+        let look = Look {
+            ink: mix(own, opacity(own), style.background), dash: [], marker: l.marker, over_boxes: out.any({ k => k.boxes })
+            boxes: l.marks.any({ m => m is .Box { .. } }), lines: l.marks.any({ m => m is .Path { .. } | .Area { .. } }), points: l.marks.any({ m => m is .Point { .. } }) || (l.marks.len() == 0 && l.pick == .Nearest)
+        }
+        if look.lines {
+            let dash = if l.dash == .Auto { unused(DASHES, dashes) } else { l.dash }
+            dashes.push(dash)
+            look.dash = pattern(style, dash)
+        }
+        if look.points {
+            if l.marker == .Auto { look.marker = unused(MARKERS, markers) }
+            markers.push(look.marker)
+        }
+        out.push(move look)
+    }
+    move out
+}
+
+// The nth layer takes the nth look, or the next one that no earlier layer has.
+priv fn unused<T: Copy + Eq>(all: [T; 4], used: [T]) -> T {
+    for i in 0u64..4 {
+        let next = all[(used.len + i) % 4]
+        if !used.any({ u => u == next }) { return next }
+    }
+    all[used.len % 4]
+}
+
+// Draws the names below `head`, the height of the title, and returns the height they take. It ends above `end`.
+priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, looks: [Look], w: f64, h: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
+    let named = [i for i in 0..c.layers.len() if c.layers[i].name != ""]
+    if named.len() == 0 || !(c.legend ?? (named.len() > 1)) { return 0.0 }
+    let (size, line, left) = (style.label_size, style.legend_line, style.margin)
+    let gap = if head > 0.0 { style.legend_top } else { 0.0 }
+    let start = style.margin + head + gap
+    let most = std.f64.floor(std.f64.min(h * style.legend_share, end - start) / line)
+    let right = w - style.margin
+    // The place and name of each entry, and where it ends.
+    let entries: Vec<(f64, f64, str, f64)> = []
+    let (row, x) = (0.0f64, left)
+    for i in named {
+        let key = key_width(looks[i], style) + style.legend_pad
+        let .Some((name, width)) = fitted(c.layers[i].name, right - left - key, size, measure) else { break }
+        if x > left && x + key + width > right {
+            row += 1.0
+            x = left
+        }
+        if !(row < most) { break }
+        entries.push((x, row, move name, x + key + width))
+        x += key + width + style.legend_gap
+    }
+    let more: str = ""
+    while entries.len() > 0 && entries.len() < named.len() {
+        more = "+${named.len() - entries.len()} more"
+        let last = entries[entries.len() - 1]
+        x = last.3 + style.legend_gap
+        row = last.1
+        let width = measure(more, size, false)
+        if x + width <= right { break }
+        if row + 1.0 < most && left + width <= right {
+            x = left
+            row += 1.0
+            break
+        }
+        entries.truncate(entries.len() - 1)
+    }
+    if entries.len() == 0 {
+        warnings.push("legend: left out, because there is no room for it")
+        return 0.0
+    }
+    for i in 0..entries.len() {
+        let e = entries[i]
+        let y = start + (e.1 + 0.5) * line
+        let look = looks[named[i]]
+        add_key(mut out, e.0, y, look, style)
+        out.push(Shape.text(e.0 + key_width(look, style) + style.legend_pad, y, e.2, size, style.muted))
+    }
+    if more != "" { out.push(Shape.text(x, start + (row + 0.5) * line, more, size, style.muted)) }
+    gap + (row + 1.0) * line
+}
+
+priv fn key_width(look: Look, style: redplot.Style) -> f64 { if look.lines && !look.boxes { style.legend_key } else { style.legend_swatch } }
+
+priv fn add_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, look: Look, style: redplot.Style) {
+    let width = key_width(look, style)
+    if look.boxes || !(look.lines || look.points) {
+        out.push(Shape.rect(x, y - width / 2.0, width, width, look.ink))
+        return
+    }
+    if look.lines { out.push(.Path { pts: [Pt { x, y }, Pt { x: x + width, y }], ink: look.ink, width: style.line_width, dash: look.dash.clone() }) }
+    if look.points { out.push(marker(Pt { x: x + width / 2.0, y }, look, style)) }
+}
+
+// The text and its width, cut to end in "…" if it is wider than `room`; none when not even that fits.
+priv fn fitted(text: str, room: f64, size: f64, measure: (str, f64, bool) -> f64) -> Option<(str, f64)> {
+    let width = measure(text, size, false)
+    if width <= room { return .Some((text.clone(), width)) }
+    let chars: Vec<u32> = []
+    for ch: u32 in text.chars() { chars.push(ch) }
+    let best: Option<(str, f64)> = .None
+    let (lo, hi) = (0u64, chars.len())
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        let cut: str = ""
+        for ch in chars[0..mid] { cut.push_scalar(ch) }
+        cut.push("…")
+        let cut_width = measure(cut, size, false)
+        if cut_width <= room {
+            best = .Some((move cut, cut_width))
+            lo = mid + 1
+        } else {
+            hi = mid
+        }
+    }
+    move best
+}

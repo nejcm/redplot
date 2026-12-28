@@ -7,7 +7,7 @@ namespace redplot
 @derive(Eq, Show)
 pub enum Shape {
     Rect { x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, radius: f64, border: f64, border_ink: redplot.Rgba }
-    Path { pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64 }
+    Path { pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64, dash: Vec<f64> }
     Area { upper: Vec<redplot.Pt>, lower: Vec<redplot.Pt>, fill: redplot.Rgba }
     Text { x: f64, y: f64, text: str, size: f64, bold: bool, ink: redplot.Rgba, align: redplot.Align }
 }
@@ -17,7 +17,8 @@ pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot
     .Rect { x, y, w, h, fill, radius: o.radius, border: o.border, border_ink: o.border_ink ?? fill }
 }
 
-pub fn Shape.path(move pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64) -> redplot.Shape { .Path { pts: move pts, ink, width } }
+/// A solid line. The `dash` of a `Path` holds the lengths to draw and to leave out in turn.
+pub fn Shape.path(move pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64) -> redplot.Shape { .Path { pts: move pts, ink, width, dash: [] } }
 
 /// The band between two edges with the same number of points. The nth points of both must share their x, or their y in a horizontal chart, and run one way.
 pub fn Shape.area(move upper: Vec<redplot.Pt>, move lower: Vec<redplot.Pt>, fill: redplot.Rgba) -> redplot.Shape { .Area { upper: move upper, lower: move lower, fill } }
@@ -78,6 +79,9 @@ priv fn Plot.rect(p: Plot, x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, r
     let (at, size) = (turn(p, x, y), turn(p, w, h))
     Shape.rect(at.x, at.y, size.x, size.y, fill, radius: radius)
 }
+
+// A computed zero on the x axis is smaller than this. The second part is the limit that `bar_label` has.
+priv fn x_noise(p: Plot) -> f64 { std.f64.max(largest(p.x) * VALUE_NOISE, p.bar_room * SLACK) }
 
 priv fn stripe(p: Plot, x: f64, w: f64, fill: redplot.Rgba, radius: f64) -> redplot.Shape {
     let corner = turn(p, p.left, p.top)
@@ -420,8 +424,7 @@ priv struct Frame { w: f64, h: f64, head: f64, above: str, below: str, margins: 
 priv fn lay_out(mut p: Plot, mut side: Ticks, mut below: Ticks, f: Frame, style: redplot.Style, measure: (str, f64, bool) -> f64) {
     let (w, size) = (f.w, style.label_size)
     p.top = f.margins.top ?? style.margin + f.head
-    let title_room = if f.below == "" { 0.0 } else { style.label_gap + size }
-    p.h = std.f64.max(f.h - p.top - (f.margins.bottom ?? style.label_gap + size + title_room + style.margin), 1.0)
+    p.h = std.f64.max(f.h - p.top - under_room(f.below, f.margins.bottom, style), 1.0)
     thin(mut side, p.h, [style.label_line for _l in side.labels], 0.0)
     let side_width: f64 = 0.0
     for i in side.shown { side_width = std.f64.max(side_width, measure(side.labels[i], size, false)) }
@@ -445,6 +448,11 @@ priv fn lay_out(mut p: Plot, mut side: Ticks, mut below: Ticks, f: Frame, style:
     }
     p.w = std.f64.max(w - p.left - right, 1.0)
     thin(mut below, p.w, widths, style.label_gap)
+}
+
+priv fn under_room(title: str, fixed: Option<f64>, style: redplot.Style) -> f64 {
+    let label = style.label_gap + style.label_size
+    fixed ?? label + (if title == "" { 0.0 } else { label }) + style.margin
 }
 
 priv fn label_widths(t: Ticks, size: f64, measure: (str, f64, bool) -> f64) -> Vec<f64> {
@@ -491,7 +499,7 @@ priv fn label(p: Plot, at: f64, text: str, side: bool, style: redplot.Style) -> 
     Shape.text(at, p.top + p.h + style.label_gap + style.label_size / 2.0, text, style.label_size, style.muted, align: .Center)
 }
 
-priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     match m {
         .Box { x0, x1, y0, y1 } => {
             let .Some(a) = p.point(x0, y0) else { return }
@@ -506,7 +514,7 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: red
                 start -= width / 2.0
             }
             let inset = std.f64.min(style.bar_inset, width / 4.0)
-            out.push(p.rect(start + inset, std.f64.min(from.y, to.y), width - 2.0 * inset, std.f64.abs(to.y - from.y), ink, style.bar_radius))
+            out.push(p.rect(start + inset, std.f64.min(from.y, to.y), width - 2.0 * inset, std.f64.abs(to.y - from.y), look.ink, style.bar_radius))
         }
         .Path { pts } => {
             let run: Vec<redplot.Pt> = []
@@ -514,11 +522,11 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: red
                 if p.point(at.x, at.y) is .Some(px) {
                     run.push(px)
                 } else {
-                    add_run(mut out, move run, ink, style, mut dots)
+                    add_run(mut out, move run, look, style, mut dots)
                     run = []
                 }
             }
-            add_run(mut out, move run, ink, style, mut dots)
+            add_run(mut out, move run, look, style, mut dots)
         }
         .Area { upper, lower } => {
             let (top, bottom): (Vec<redplot.Pt>, Vec<redplot.Pt>) = ([], [])
@@ -529,31 +537,49 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: red
                         bottom.push(b)
                     }
                     _ => {
-                        add_band(mut out, p, move top, move bottom, ink, style, mut dots)
+                        add_band(mut out, p, move top, move bottom, look, style, mut dots)
                         top = []
                         bottom = []
                     }
                 }
             }
-            add_band(mut out, p, move top, move bottom, ink, style, mut dots)
+            add_band(mut out, p, move top, move bottom, look, style, mut dots)
         }
-        .Point { at } => { if p.point(at.x, at.y) is .Some(px) { add_dot(mut out, px, ink, style, mut dots) } }
+        .Point { at } => { if p.point(at.x, at.y) is .Some(px) { add_dot(mut out, px, look, style, mut dots) } }
     }
 }
 
-priv fn add_run(mut out: Vec<redplot.Shape>, move run: Vec<redplot.Pt>, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+priv fn add_run(mut out: Vec<redplot.Shape>, move run: Vec<redplot.Pt>, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     if run.len() == 0 { return }
-    if run.len() == 1 { add_dot(mut out, run[0], ink, style, mut dots) } else { out.push(Shape.path(move run, ink, style.line_width)) }
+    if run.len() == 1 {
+        add_dot(mut out, run[0], look, style, mut dots)
+        return
+    }
+    if look.over_boxes { out.push(Shape.path(run.clone(), style.background, style.line_width + 2.0 * style.halo)) }
+    out.push(.Path { pts: move run, ink: look.ink, width: style.line_width, dash: look.dash.clone() })
 }
 
-priv fn add_dot(mut out: Vec<redplot.Shape>, at: redplot.Pt, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
-    let r = style.dot_radius
-    out.push(Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, ink, radius: r))
+priv fn add_dot(mut out: Vec<redplot.Shape>, at: redplot.Pt, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+    let hollow = look.marker is .Ring | .Frame
+    if look.over_boxes {
+        let r = style.dot_radius + style.halo
+        let radius = if look.marker is .Square | .Frame { 0.0 } else { r }
+        out.push(Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, if hollow { style.background } else { look.ink }, radius: radius, border: style.halo, border_ink: .Some(style.background)))
+    }
+    // The border of a hollow marker is taken, so only a filled one can carry its own outline.
+    if hollow || !look.over_boxes { out.push(marker(at, look, style)) }
     let _ = dots.insert((at.x, at.y))
 }
 
-priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, ink: redplot.Rgba, style: redplot.Style, mut dots: Set<(f64, f64)>) {
-    let fill = Rgba { a: style.area_opacity, ..ink }
+priv fn marker(at: redplot.Pt, look: Look, style: redplot.Style) -> redplot.Shape {
+    let r = style.dot_radius
+    let radius = if look.marker is .Square | .Frame { 0.0 } else { r }
+    if look.marker is .Ring | .Frame { return Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, style.background, radius: radius, border: style.marker_border, border_ink: .Some(look.ink)) }
+    Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, look.ink, radius: radius)
+}
+
+priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+    let fill = Rgba { a: style.area_opacity, ..look.ink }
     let start: u64 = 0
     let way: f64 = 0.0
     for i in 1..top.len() {
@@ -566,7 +592,7 @@ priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>
         if step != 0.0 { way = step }
     }
     if top.len() > 1 { out.push(Shape.area(top[start..].to_vec(), bottom[start..].to_vec(), fill)) }
-    add_run(mut out, move top, ink, style, mut dots)
+    add_run(mut out, move top, look, style, mut dots)
 }
 
 priv fn series_of(l: redplot.Layer, p: Plot, ink: redplot.Rgba, dots: Set<(f64, f64)>) -> Series {
@@ -586,12 +612,12 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     let shapes: Vec<redplot.Shape> = []
     let head: f64 = 0.0
     if c.title != "" {
-        head = style.title_size + style.title_gap
+        head = style.title_size
         shapes.push(Shape.text(style.margin, style.margin + style.title_size / 2.0, c.title, style.title_size, style.text, bold: style.title_bold))
     }
     let title = if c.title == "" { heading(c) } else { c.title.clone() }
     if e.y.lo > e.y.hi {
-        shapes.push(Shape.text(w / 2.0, (h + head) / 2.0, "No data", style.label_size, style.muted, align: .Center))
+        shapes.push(Shape.text(w / 2.0, (h + (if head > 0.0 { head + style.title_gap } else { 0.0 })) / 2.0, "No data", style.label_size, style.muted, align: .Center))
         return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, "No data"), series: [], plot: Plot {}, style: style.clone() }
     }
     let x_ends = limits(c.x_axis, e.x, e.kind, if e.dates { e.shift } else { 0 }, "x_axis", mut warnings)
@@ -601,9 +627,15 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     let seen = e.x
     let flip = flipped(c)
     let (above, below) = if flip { (c.x_axis.title.clone(), c.y_axis.title.clone()) } else { (c.y_axis.title.clone(), c.x_axis.title.clone()) }
-    if above != "" { head += style.label_size + style.axis_title_gap }
     let (left, right) = fixed(c.margins.left, c.margins.right, w, ["left", "right"], mut warnings)
     let (top, bottom) = fixed(c.margins.top, c.margins.bottom, h, ["top", "bottom"], mut warnings)
+    let looks = looks_of(c, style)
+    let above_room = if above == "" { 0.0 } else { style.label_size + style.axis_title_gap }
+    // The plot's topmost label reaches half a line above it.
+    let legend_end = if top is .Some(v) { v - above_room - style.label_line / 2.0 } else { h - under_room(below, bottom, style) - style.legend_plot - above_room - style.title_gap }
+    head += add_legend(mut shapes, c, looks, w, h, head, legend_end, style, measure, mut warnings)
+    if head > 0.0 { head += style.title_gap }
+    head += above_room
     let frame = Frame { w, h, head, above: move above, below: move below, margins: Margins { top, right, bottom, left } }
     let (plot, x, y, times) = choose_axes(mut e, c, y_ends, style)
     while true {
@@ -616,17 +648,15 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     add_grid(mut shapes, plot, y, style)
     let series: Vec<Series> = []
     for i in 0..c.layers.len() {
-        let own = c.layers[i].color ?? style.palette[i % style.palette.len]
-        let ink = mix(own, opacity(own), style.background)
         let dots: Set<(f64, f64)> = Set.new()
-        for m in c.layers[i].marks { add_mark(mut shapes, plot, m, ink, style, mut dots) }
-        series.push(series_of(c.layers[i], plot, ink, dots))
+        for m in c.layers[i].marks { add_mark(mut shapes, plot, m, looks[i], style, mut dots) }
+        series.push(series_of(c.layers[i], plot, looks[i].ink, dots))
     }
     add_x_labels(mut shapes, plot, x, style)
     add_axis_titles(mut shapes, plot, frame, style, measure)
     let across = match plot.kind {
         .Category => span(x.labels[0], x.labels[x.labels.len() - 1])
-        .Number => span(number(seen.lo + 0.0), number(seen.hi + 0.0))
+        .Number => span(brief(seen.lo, x_noise(plot)), brief(seen.hi, x_noise(plot)))
         .Time => span(time_name(micros(seen.lo) + plot.shift, plot.detail), time_name(micros(seen.hi) + plot.shift, plot.detail))
     }
     let up = span(y.labels[0], y.labels[y.labels.len() - 1])

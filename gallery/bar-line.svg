@@ -3,27 +3,32 @@
 <desc>Bar and line chart. Series: Revenue (8 rows), Goal (8 rows). x axis: Jan to Aug, y axis: 0 to 1000.</desc>
 <rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
 <text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Revenue against goal</text>
+<rect x="12" y="36" width="8" height="8" fill="#2563eb"/>
+<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Revenue</text>
+<path d="M84.35 40L108.35 40" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2"/>
+<text x="114.35" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Goal</text>
 <rect x="44.2" y="289" width="583.8" height="1" fill="#e2e3e5"/>
 <text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">0</text>
-<rect x="44.2" y="239" width="583.8" height="1" fill="#e2e3e5"/>
-<text x="36.2" y="243.45" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">200</text>
-<rect x="44.2" y="190" width="583.8" height="1" fill="#e2e3e5"/>
-<text x="36.2" y="194.05" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">400</text>
-<rect x="44.2" y="140" width="583.8" height="1" fill="#e2e3e5"/>
-<text x="36.2" y="144.65" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">600</text>
-<rect x="44.2" y="91" width="583.8" height="1" fill="#e2e3e5"/>
-<text x="36.2" y="95.25" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">800</text>
-<rect x="44.2" y="42" width="583.8" height="1" fill="#e2e3e5"/>
-<text x="36.2" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">1000</text>
-<rect x="48.85" y="185.26" width="63.68" height="103.74" fill="#2563eb"/>
-<rect x="121.82" y="161.8" width="63.68" height="127.2" fill="#2563eb"/>
-<rect x="194.8" y="170.44" width="63.68" height="118.56" fill="#2563eb"/>
-<rect x="267.77" y="138.33" width="63.68" height="150.67" fill="#2563eb"/>
-<rect x="340.75" y="107.46" width="63.68" height="181.55" fill="#2563eb"/>
-<rect x="413.72" y="118.57" width="63.68" height="170.43" fill="#2563eb"/>
-<rect x="486.7" y="86.46" width="63.68" height="202.54" fill="#2563eb"/>
-<rect x="559.67" y="65.46" width="63.68" height="223.54" fill="#2563eb"/>
-<path d="M80.69 177.85L153.66 171.68L226.64 165.5L299.61 140.8L372.59 116.1L445.56 106.22L518.54 96.34L591.51 86.46" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2"/>
+<rect x="44.2" y="244" width="583.8" height="1" fill="#e2e3e5"/>
+<text x="36.2" y="247.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">200</text>
+<rect x="44.2" y="199" width="583.8" height="1" fill="#e2e3e5"/>
+<text x="36.2" y="202.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">400</text>
+<rect x="44.2" y="154" width="583.8" height="1" fill="#e2e3e5"/>
+<text x="36.2" y="157.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">600</text>
+<rect x="44.2" y="109" width="583.8" height="1" fill="#e2e3e5"/>
+<text x="36.2" y="112.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">800</text>
+<rect x="44.2" y="64" width="583.8" height="1" fill="#e2e3e5"/>
+<text x="36.2" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">1000</text>
+<rect x="48.85" y="194.5" width="63.68" height="94.5" fill="#2563eb"/>
+<rect x="121.82" y="173.13" width="63.68" height="115.88" fill="#2563eb"/>
+<rect x="194.8" y="181" width="63.68" height="108" fill="#2563eb"/>
+<rect x="267.77" y="151.75" width="63.68" height="137.25" fill="#2563eb"/>
+<rect x="340.75" y="123.63" width="63.68" height="165.38" fill="#2563eb"/>
+<rect x="413.72" y="133.75" width="63.68" height="155.25" fill="#2563eb"/>
+<rect x="486.7" y="104.5" width="63.68" height="184.5" fill="#2563eb"/>
+<rect x="559.67" y="85.38" width="63.68" height="203.63" fill="#2563eb"/>
+<path d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#ffffff" stroke-width="5"/>
+<path d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2"/>
 <text x="80.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jan</text>
 <text x="153.66" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Feb</text>
 <text x="226.64" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mar</text>

@@ -12,7 +12,8 @@ pub fn prepare(move scene: redplot.Scene) -> redplot.ui.Live {
     let tris: Vec<ui.engine.TriInst> = []
     for s in scene.shapes {
         match s {
-            .Path { pts, ink, width } => { add_path(mut tris, pts, color(ink), width) }
+            // shortcut: a dashed path is drawn solid until the dashes become triangles of their own.
+            .Path { pts, ink, width, .. } => { add_path(mut tris, pts, color(ink), width) }
             .Area { upper, lower, fill } => { add_area(mut tris, upper, lower, color(fill)) }
             _ => {}
         }
