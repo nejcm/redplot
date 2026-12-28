@@ -86,7 +86,7 @@ priv fn add_path(mut out: Vec<ui.engine.TriInst>, pts: [redplot.Pt], ink: ui.Col
         lo = std.f64.min(lo, p.x)
         hi = std.f64.max(hi, p.x)
     }
-    // shortcut: dense paths skip the soft edge to stay inside the frame budget, replace with per-pixel min/max reduction when downsampling lands
+    // Dense paths skip the soft edge to stay inside the frame budget.
     // Up to 200 points are cheap at any density, so a short vertical path stays soft.
     let dense = pts.len.to_f64() > 2.0 * std.f64.max(hi - lo, 100.0)
     for i in 1..pts.len {

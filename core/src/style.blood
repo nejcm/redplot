@@ -37,6 +37,7 @@ pub struct Style {
     priv dashed: [f64; 2]
     priv dotted: [f64; 2]
     priv dash_dot: [f64; 4]
+    priv dash_most: f64
     priv dot_radius: f64
     priv marker_border: f64
     priv legend_top: f64
@@ -152,6 +153,8 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         dashed: [6.0, 4.0]
         dotted: [2.0, 3.0]
         dash_dot: [8.0, 3.0, 2.0, 3.0]
+        // The most dashes a series may have. Beyond that they are too close to tell apart, and live charts pay for each.
+        dash_most: 1500.0
         dot_radius: 2.5
         marker_border: 1.5
         // Between the title and the legend.

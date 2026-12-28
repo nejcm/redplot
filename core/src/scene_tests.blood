@@ -6,6 +6,7 @@ struct Dot { x: f64, y: f64 }
 struct Visit { day: str, week: i64, count: u64, score: Option<f64> }
 
 const BLUE: redplot.Rgba = Rgba { r: 37, g: 99, b: 235, a: 1.0 }
+const LONG: str = "A name that is far wider than the 452 pixels of a prepared chart, whatever its font"
 
 fn sales() -> Vec<Sale> {
     [
@@ -454,6 +455,65 @@ fn drawn(s: redplot.Scene, ink: redplot.Rgba) -> (Vec<Vec<redplot.Pt>>, Vec<redp
     (move lines, move dots)
 }
 
+test "a crowded line keeps the ends, peak and dip of every pixel column, in order" {
+    // A NaN is a gap.
+    let rows = [(0.0f64, 100.0f64), (0.1, 150.0), (0.2, 20.0), (0.3, 200.0), (0.4, 90.0), (0.5, 110.0), (1.0, 100.0), (1.2, 0.0), (1.5, 130.0), (1.9, 120.0), (2.0, 125.0)]
+    let few = rows[0..8].to_vec()
+    let gap = rows.to_vec()
+    gap[3] = (0.3, std.f64.NAN)
+    let back = [rows[rows.len - 1 - i] for i in 0..rows.len]
+    let mixed = [(0.0f64, 100.0f64), (1.5, 50.0), (0.1, 150.0), (0.2, 20.0), (0.3, 200.0), (0.4, 90.0), (0.5, 110.0), (1.0, 0.0), (2.0, 125.0)]
+    let same = [(0.0f64, 100.0f64), (0.0, 150.0), (0.0, 20.0), (0.0, 200.0), (0.0, 90.0), (0.0, 110.0), (2.0, 0.0), (2.0, 5.0), (2.0, 125.0)]
+    let cases: Vec<(Vec<(f64, f64)>, Vec<Vec<f64>>)> = [
+        (rows.to_vec(), [[100.0, 20.0, 200.0, 110.0, 100.0, 0.0, 130.0, 125.0]]),
+        // Four points per pixel are not too many.
+        (move few, [[100.0, 150.0, 20.0, 200.0, 90.0, 110.0, 100.0, 0.0]]),
+        (move gap, [[100.0, 150.0, 20.0], [90.0, 110.0, 100.0, 0.0, 130.0, 125.0]]),
+        (move back, [[125.0, 130.0, 0.0, 100.0, 110.0, 200.0, 20.0, 100.0]]),
+        (mixed.to_vec(), [[100.0, 50.0, 150.0, 20.0, 200.0, 110.0, 0.0, 125.0]]),
+        (same.to_vec(), [[100.0, 20.0, 200.0, 110.0, 0.0, 125.0]]),
+    ]
+    for (at, want) in cases {
+        for flat in [false, true] {
+            let line = redplot.new().line(at, { r => r.0 }, { r => r.1 }, horizontal: flat)
+            let area = redplot.new().area(at, { r => r.0 }, { r => r.1 }, horizontal: flat)
+            let time = redplot.new().line(at, { r => Clock { secs: r.0 } }, { r => r.1 }, horizontal: flat)
+            for c in [move line, move area, move time] {
+                // The x axis is 2 px long and the y axis 200 px.
+                let c = c.clone().x_axis(max: .Some(2.0)).y_axis(max: .Some(200.0))
+                let s = prepared(if flat { c.margins(left: .Some(40.0), right: .Some(212.0), top: .Some(12.0), bottom: .Some(229.0)) } else { c.margins(left: .Some(40.0), right: .Some(410.0)) })
+                let found = [[std.f64.round(if flat { p.x - 40.0 } else { 212.0 - p.y }) for p in line] for line in drawn(s, BLUE).0]
+                assert found == want
+            }
+        }
+    }
+}
+
+test "a line of 100,000 points keeps a single spike and dip, and still picks the caller's rows" {
+    let rows: Vec<Dot> = [Dot { x: i.to_f64(), y: if i == 50000 { 100.0 } else if i == 70000 { 0.0 } else { 40.0 + (i % 2).to_f64() * 20.0 } } for i in 0u64..100000]
+    let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }))
+    let line = drawn(s, BLUE).0[0].clone()
+    assert line.len() > 400 && line.len() <= 1600
+    // The plot is 400 px wide at 40.
+    assert [std.f64.floor(p.x) for p in line if p.y == 12.0] == [240.0]
+    assert [std.f64.floor(p.x) for p in line if p.y == 212.0] == [320.0]
+    assert s.rows(picked(s, 40.0 + 400.0 * 50000.0 / 99999.0, 12.0)) == [50000]
+    assert s.rows(picked(s, 40.0 + 400.0 * 12345.0 / 99999.0, 100.0)) == [12345]
+}
+
+test "a crowded band keeps the peaks and dips of both edges, in pairs" {
+    let rows: Vec<(f64, f64, f64)> = [(0.0, 150.0, 50.0), (0.1, 160.0, 60.0), (0.2, 155.0, 0.0), (0.3, 200.0, 40.0), (0.4, 150.0, 70.0), (0.5, 140.0, 50.0), (0.6, 150.0, 50.0), (0.7, 150.0, 50.0), (2.0, 160.0, 60.0)]
+    let upper = [At.new(Pos.num(r.0), Pos.num(r.1)) for r in rows]
+    let lower = [At.new(Pos.num(r.0), Pos.num(r.2)) for r in rows]
+    let s = prepared(redplot.new().add(redplot.layer("", .SharedX, [Mark.area(move upper, move lower)], [])).margins(left: .Some(40.0), right: .Some(410.0)))
+    let (top, bottom) = bands(s)[0].clone()
+    assert [212.0 - p.y for p in top] == [150.0, 155.0, 200.0, 150.0, 140.0, 150.0, 160.0]
+    assert [212.0 - p.y for p in bottom] == [50.0, 0.0, 40.0, 70.0, 50.0, 50.0, 60.0]
+    assert [p.x for p in top] == [p.x for p in bottom]
+    // The line on top only follows the upper edge.
+    assert [212.0 - p.y for p in drawn(s, BLUE).0[0]] == [150.0, 200.0, 140.0, 150.0, 160.0]
+}
+
 test "whole numbers work on both axes, and a layer can bring its own colour" {
     let red = Rgba { r: 200, g: 0, b: 0, a: 1.0 }
     let s = prepared(redplot.new().line(visits(), { r => r.week }, { r => r.count }, color: .Some(red)))
@@ -640,6 +700,15 @@ test "the tooltip stays inside the chart" {
     for shape in apr.over { if shape is .Rect { x, w, radius, .. } && radius == 10.0 { boxes.push((x, w)) } }
     assert boxes.len() == 1
     assert boxes[0].0 + boxes[0].1 == 378.0
+
+    let rows: Vec<Goal> = [Goal { label: LONG, value: 40.0 }]
+    let s = prepared(redplot.new().line(rows, { r => r.label.clone() }, { r => r.value }, name: LONG).line(rows, { r => r.label.clone() }, { r => r.value }, name: "Goal"))
+    let .Some(tip) = s.hover(Selection { layer: 0, target: 0 }) else { return assert false }
+    for shape in tip.over { if shape is .Rect { x, w, radius, .. } && radius == 10.0 { assert x >= 0.0 && x + w <= 452.0 } }
+    let names = texts(tip.over, .Left)
+    assert names[0].ends_with("…") && names[1].ends_with("…") && names[2] == "Goal"
+    assert texts(tip.over, .Right) == ["40", "40"]
+    assert tip.text == "$LONG: $LONG 40, Goal 40"
 }
 
 test "a selection that no longer exists shows nothing" {

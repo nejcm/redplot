@@ -6,12 +6,17 @@ fn report(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.I
     let start = std.perf.now_ns()
     let s = c.scene(1000.0, 300.0, redplot.light(), redplot.estimate)
     let ms = (std.perf.now_ns() - start).to_f64() / 1e6
-    std.sys.Stdio.write_out("$name: prepare ${std.text.fmt_f64_fixed(ms, 1)} ms, ${s.shapes.len()} shapes, ${s.warnings.len()} warnings\n")?
+    let points: u64 = 0
+    for shape in s.shapes { if shape is .Path { pts, .. } { points += pts.len() } }
+    std.sys.Stdio.write_out("$name: prepare ${std.text.fmt_f64_fixed(ms, 1)} ms, ${s.shapes.len()} shapes, $points path points, ${s.warnings.len()} warnings\n")?
 }
 
+fn rows(count: u64) -> Vec<Row> { [Row { x: i.to_f64(), y: (i * 7919 % 1000).to_f64() } for i in 0..count] }
+
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let rows = [Row { x: i.to_f64(), y: (i * 7919 % 1000).to_f64() } for i in 0u64..10000]
-    report("line, 10,000 points", redplot.new().line(rows, { r => r.x }, { r => r.y }))?
-    report("scatter, 10,000 points", redplot.new().scatter(rows, { r => r.x }, { r => r.y }))?
-    report("bar, 10,000 categories", redplot.new().bar(rows, { r => "c${r.x}" }, { r => r.y }))?
+    let some = rows(10000)
+    report("line, 10,000 points", redplot.new().line(some, { r => r.x }, { r => r.y }))?
+    report("line, 100,000 points from 0 to 999", redplot.new().line(rows(100000), { r => r.x }, { r => r.y }))?
+    report("scatter, 10,000 points", redplot.new().scatter(some, { r => r.x }, { r => r.y }))?
+    report("bar, 10,000 categories", redplot.new().bar(some, { r => "c${r.x}" }, { r => r.y }))?
 }

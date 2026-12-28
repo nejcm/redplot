@@ -1,7 +1,7 @@
 namespace redplot
 
-// How a layer looks, in the chart and in the legend.
-priv struct Look { ink: redplot.Rgba, dash: Vec<f64>, marker: redplot.Marker, over_boxes: bool, boxes: bool, lines: bool, points: bool }
+// How a layer looks, in the chart and in the legend. `key` is the place among the scene's shapes of the first one of its legend entry.
+priv struct Look { ink: redplot.Rgba, dash: Vec<f64>, marker: redplot.Marker, over_boxes: bool, boxes: bool, lines: bool, points: bool, key: Option<u64> = .None }
 
 priv const DASHES: [redplot.Dash; 4] = [.Solid, .Dashed, .Dotted, .DashDot]
 priv const MARKERS: [redplot.Marker; 4] = [.Circle, .Frame, .Square, .Ring]
@@ -42,7 +42,7 @@ priv fn unused<T: Copy + Eq>(all: [T; 4], used: [T]) -> T {
 }
 
 // Draws the names below `head`, the height of the title, and returns the height they take. It ends above `end`.
-priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, looks: [Look], w: f64, h: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
+priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, mut looks: Vec<Look>, w: f64, h: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
     let named = [i for i in 0..c.layers.len() if c.layers[i].name != ""]
     if named.len() == 0 || !(c.legend ?? (named.len() > 1)) { return 0.0 }
     let (size, line, left) = (style.label_size, style.legend_line, style.margin)
@@ -55,7 +55,7 @@ priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, looks: [Look],
     let (row, x) = (0.0f64, left)
     for i in named {
         let key = key_width(looks[i], style) + style.legend_pad
-        let .Some((name, width)) = fitted(c.layers[i].name, right - left - key, size, measure) else { break }
+        let .Some((name, width)) = fitted(c.layers[i].name, right - left - key, size, false, measure) else { break }
         if x > left && x + key + width > right {
             row += 1.0
             x = left
@@ -86,6 +86,7 @@ priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, looks: [Look],
     for i in 0..entries.len() {
         let e = entries[i]
         let y = start + (e.1 + 0.5) * line
+        looks[named[i]].key = .Some(out.len())
         let look = looks[named[i]]
         add_key(mut out, e.0, y, look, style)
         out.push(Shape.text(e.0 + key_width(look, style) + style.legend_pad, y, e.2, size, style.muted))
@@ -107,8 +108,8 @@ priv fn add_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, look: Look, style: 
 }
 
 // The text and its width, cut to end in "…" if it is wider than `room`; none when not even that fits.
-priv fn fitted(text: str, room: f64, size: f64, measure: (str, f64, bool) -> f64) -> Option<(str, f64)> {
-    let width = measure(text, size, false)
+priv fn fitted(text: str, room: f64, size: f64, bold: bool, measure: (str, f64, bool) -> f64) -> Option<(str, f64)> {
+    let width = measure(text, size, bold)
     if width <= room { return .Some((text.clone(), width)) }
     let chars: Vec<u32> = []
     for ch: u32 in text.chars() { chars.push(ch) }
@@ -119,7 +120,7 @@ priv fn fitted(text: str, room: f64, size: f64, measure: (str, f64, bool) -> f64
         let cut: str = ""
         for ch in chars[0..mid] { cut.push_scalar(ch) }
         cut.push("…")
-        let cut_width = measure(cut, size, false)
+        let cut_width = measure(cut, size, bold)
         if cut_width <= room {
             best = .Some((move cut, cut_width))
             lo = mid + 1

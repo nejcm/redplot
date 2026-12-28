@@ -92,10 +92,14 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     }
 
     // shortcut: estimated widths, a long name in a wide font can touch the edge; measure once hover can reach a font.
-    let inner = redplot.estimate(title, st.tip_size, st.tip_title_bold)
+    let room = s.w - 2.0 * st.tip_pad_x
+    let (caption, inner) = fitted(title, room, st.tip_size, st.tip_title_bold, redplot.estimate) ?? ("", 0.0)
+    let names: Vec<str> = []
     for row in rows {
-        let names = redplot.estimate(s.series[row.0].name, st.tip_size, false)
-        inner = std.f64.max(inner, st.tip_swatch + names + redplot.estimate(row.1, st.tip_size, false) + 3.0 * st.tip_gap)
+        let rest = st.tip_swatch + redplot.estimate(row.1, st.tip_size, false) + 3.0 * st.tip_gap
+        let (name, width) = fitted(s.series[row.0].name, room - rest, st.tip_size, false, redplot.estimate) ?? ("", 0.0)
+        names.push(move name)
+        inner = std.f64.max(inner, width + rest)
     }
     let w = inner + 2.0 * st.tip_pad_x
     let h = (rows.len() + 1).to_f64() * st.tip_line + 2.0 * st.tip_pad_y
@@ -106,12 +110,13 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
 
     let left = x + st.tip_pad_x
     let line = y + st.tip_pad_y + st.tip_line / 2.0
-    over.push(Shape.text(left, line, title, st.tip_size, st.text, bold: st.tip_title_bold))
-    for row in rows {
+    over.push(Shape.text(left, line, caption, st.tip_size, st.text, bold: st.tip_title_bold))
+    for i in 0..rows.len() {
+        let row = rows[i]
         line += st.tip_line
         let half = st.tip_swatch / 2.0
         over.push(Shape.rect(left, line - half, st.tip_swatch, st.tip_swatch, s.series[row.0].ink))
-        over.push(Shape.text(left + st.tip_swatch + st.tip_gap, line, s.series[row.0].name, st.tip_size, st.muted))
+        over.push(Shape.text(left + st.tip_swatch + st.tip_gap, line, names[i], st.tip_size, st.muted))
         over.push(Shape.text(x + w - st.tip_pad_x, line, row.1, st.tip_size, st.text, align: .Right))
     }
     .Some(Hover { under: [move under], over: move over, text: move text })

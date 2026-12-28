@@ -38,6 +38,21 @@ test "each line gets a dash of its own unless the caller chooses it, and an area
     assert two.svg(400.0, 200.0, redplot.light()).contains("stroke=\"#f97316\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/>")
 }
 
+test "a series too long for dashes is drawn solid with a warning, also in the legend, and the others keep theirs" {
+    // About 19,800 px or 1980 dashes of 10 px, and half of that. A shorter series that looks the same keeps its dashes.
+    for (count, solid) in [(100u64, true), (50u64, false)] {
+        let waves: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 2).to_f64() } for i in 0u64..count]
+        let two = redplot.new().line(waves, { r => r.x }, { r => r.y }, name: "Waves", dash: .Dashed).line(waves[0..50], { r => r.x }, { r => r.y }, name: "Short", dash: .Dashed, color: .Some(BLUE))
+        let s = prepared(rising(two, "Goal", dash: .Dotted).legend(true).margins(top: .Some(43.0)))
+        let dashes: Vec<Vec<f64>> = []
+        for shape in s.shapes { if shape is .Path { dash, .. } { dashes.push(dash.clone()) } }
+        let own: Vec<f64> = if solid { [] } else { [6.0, 4.0] }
+        assert dashes == [own.clone(), [6.0, 4.0], [2.0, 3.0], own.clone(), [6.0, 4.0], [2.0, 3.0]]
+        let expected: Vec<str> = if solid { ["Waves: drawn solid, because it is too long for dashes"] } else { [] }
+        assert s.warnings == expected
+    }
+}
+
 test "each scatter layer gets a marker of its own, with or without rows, unless the caller chooses it" {
     let c = dots(dots(dots(dots(redplot.new(), "A", .Auto), "B", .Auto), "C", .Auto), "D", .Auto)
     let page = light().background()

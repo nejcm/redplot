@@ -517,19 +517,21 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
             out.push(p.rect(start + inset, std.f64.min(from.y, to.y), width - 2.0 * inset, std.f64.abs(to.y - from.y), look.ink, style.bar_radius))
         }
         .Path { pts } => {
+            let thinned = crowded(p, pts.len())
             let run: Vec<redplot.Pt> = []
             for at in pts {
                 if p.point(at.x, at.y) is .Some(px) {
                     run.push(px)
                 } else {
-                    add_run(mut out, move run, look, style, mut dots)
+                    add_run(mut out, p, move run, thinned, look, style, mut dots)
                     run = []
                 }
             }
-            add_run(mut out, move run, look, style, mut dots)
+            add_run(mut out, p, move run, thinned, look, style, mut dots)
         }
         .Area { upper, lower } => {
             let (top, bottom): (Vec<redplot.Pt>, Vec<redplot.Pt>) = ([], [])
+            let thinned = crowded(p, std.num.min(upper.len(), lower.len()))
             for i in 0..std.num.min(upper.len(), lower.len()) {
                 match (p.point(upper[i].x, upper[i].y), p.point(lower[i].x, lower[i].y)) {
                     (.Some(a), .Some(b)) if upper[i].x == lower[i].x => {
@@ -537,20 +539,57 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
                         bottom.push(b)
                     }
                     _ => {
-                        add_band(mut out, p, move top, move bottom, look, style, mut dots)
+                        add_band(mut out, p, move top, move bottom, thinned, look, style, mut dots)
                         top = []
                         bottom = []
                     }
                 }
             }
-            add_band(mut out, p, move top, move bottom, look, style, mut dots)
+            add_band(mut out, p, move top, move bottom, thinned, look, style, mut dots)
         }
         .Point { at } => { if p.point(at.x, at.y) is .Some(px) { add_dot(mut out, px, look, style, mut dots) } }
     }
 }
 
-priv fn add_run(mut out: Vec<redplot.Shape>, move run: Vec<redplot.Pt>, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+priv fn crowded(p: Plot, count: u64) -> bool { count.to_f64() > 4.0 * p.x_axis().1 }
+
+// The end of the axis belongs to the last column.
+priv fn column(p: Plot, at: redplot.Pt) -> f64 {
+    let (start, length) = p.x_axis()
+    std.f64.min(std.f64.floor(turn(p, at.x, at.y).x - start), std.f64.ceil(length) - 1.0)
+}
+
+// Which points of a crowded run to draw: of each stretch within one pixel column the first, the last, and the lowest and highest of both edges.
+priv fn outline(p: Plot, upper: [redplot.Pt], lower: [redplot.Pt]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let i: u64 = 0
+    while i < upper.len {
+        let here = column(p, upper[i])
+        let (up, low) = (height(p, upper[i]), height(p, lower[i]))
+        let ends = [up, up, low, low]
+        let keep = [i, i, i, i, i, i]
+        i += 1
+        while i < upper.len && column(p, upper[i]) == here {
+            up = height(p, upper[i])
+            low = height(p, lower[i])
+            if up < ends[0] { ends[0] = up; keep[0] = i }
+            if up > ends[1] { ends[1] = up; keep[1] = i }
+            if low < ends[2] { ends[2] = low; keep[2] = i }
+            if low > ends[3] { ends[3] = low; keep[3] = i }
+            i += 1
+        }
+        keep[5] = i - 1
+        keep.sort()
+        for k in keep { if out.len() == 0 || out[out.len() - 1] != k { out.push(k) } }
+    }
+    move out
+}
+
+priv fn height(p: Plot, at: redplot.Pt) -> f64 { turn(p, at.x, at.y).y }
+
+priv fn add_run(mut out: Vec<redplot.Shape>, p: Plot, move run: Vec<redplot.Pt>, thinned: bool, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     if run.len() == 0 { return }
+    if thinned { run = [run[i] for i in outline(p, run, run)] }
     if run.len() == 1 {
         add_dot(mut out, run[0], look, style, mut dots)
         return
@@ -578,8 +617,13 @@ priv fn marker(at: redplot.Pt, look: Look, style: redplot.Style) -> redplot.Shap
     Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, look.ink, radius: radius)
 }
 
-priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, thinned: bool, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     let fill = Rgba { a: style.area_opacity, ..look.ink }
+    if thinned {
+        let kept = outline(p, top, bottom)
+        top = [top[i] for i in kept]
+        bottom = [bottom[i] for i in kept]
+    }
     let start: u64 = 0
     let way: f64 = 0.0
     for i in 1..top.len() {
@@ -592,7 +636,28 @@ priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>
         if step != 0.0 { way = step }
     }
     if top.len() > 1 { out.push(Shape.area(top[start..].to_vec(), bottom[start..].to_vec(), fill)) }
-    add_run(mut out, move top, look, style, mut dots)
+    add_run(mut out, p, move top, thinned, look, style, mut dots)
+}
+
+// Makes a layer's lines, which start at `from`, and its key in the legend solid if they need more than `most` dashes.
+priv fn limit_dashes(mut shapes: Vec<redplot.Shape>, from: u64, key: Option<u64>, most: f64) -> bool {
+    if dash_count(shapes.view_of()[from..]) <= most { return false }
+    for i in 0..shapes.len() {
+        if (i >= from || key == .Some(i)) && shapes[i] is .Path { pts, ink, width, .. } { shapes[i] = Shape.path(pts.clone(), ink, width) }
+    }
+    true
+}
+
+priv fn dash_count(shapes: [redplot.Shape]) -> f64 {
+    let count: f64 = 0.0
+    for s in shapes {
+        if s is .Path { pts, dash, .. } && dash.len() > 0 {
+            let length: f64 = 0.0
+            for i in 1..pts.len() { length += std.f64.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) }
+            count += length / dash.fold(0.0f64, { sum, d => sum + d }) * dash.len().to_f64() / 2.0
+        }
+    }
+    count
 }
 
 priv fn series_of(l: redplot.Layer, p: Plot, ink: redplot.Rgba, dots: Set<(f64, f64)>) -> Series {
@@ -633,7 +698,7 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     let above_room = if above == "" { 0.0 } else { style.label_size + style.axis_title_gap }
     // The plot's topmost label reaches half a line above it.
     let legend_end = if top is .Some(v) { v - above_room - style.label_line / 2.0 } else { h - under_room(below, bottom, style) - style.legend_plot - above_room - style.title_gap }
-    head += add_legend(mut shapes, c, looks, w, h, head, legend_end, style, measure, mut warnings)
+    head += add_legend(mut shapes, c, mut looks, w, h, head, legend_end, style, measure, mut warnings)
     if head > 0.0 { head += style.title_gap }
     head += above_room
     let frame = Frame { w, h, head, above: move above, below: move below, margins: Margins { top, right, bottom, left } }
@@ -649,7 +714,9 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     let series: Vec<Series> = []
     for i in 0..c.layers.len() {
         let dots: Set<(f64, f64)> = Set.new()
+        let from = shapes.len()
         for m in c.layers[i].marks { add_mark(mut shapes, plot, m, looks[i], style, mut dots) }
+        if limit_dashes(mut shapes, from, looks[i].key, style.dash_most) { warnings.push("${layer_name(c, i)}: drawn solid, because it is too long for dashes") }
         series.push(series_of(c.layers[i], plot, looks[i].ink, dots))
     }
     add_x_labels(mut shapes, plot, x, style)
