@@ -1,0 +1,33 @@
+# Themes
+
+A style holds the colours of a chart. You pick one when you make the SVG or the live chart, so one chart can have several looks.
+
+## Light and dark
+
+`redplot.light()` and `redplot.dark()` are ready to use. The pictures on this site show both: switch the site's theme to compare them.
+
+<Chart name="scatter" alt="Dots of trip time by distance, for bus and bicycle" />
+
+## Your own colours
+
+Give `redplot.themed` the colours of your page and your text. It mixes the grid, labels and tooltip from them, and picks the lighter series colours when the text is brighter than the page:
+
+<<< ../../demo/src/docs.blood#themed
+
+The colour of one layer is its `color` option. Other parts of the look, such as line widths and fonts, cannot be changed yet.
+
+## Follow the theme of a Blood UI app
+
+`redplot.ui.style` makes a style from a `ui.Theme`. Blood UI does not announce a change of theme, so call `restyle` where your app changes it:
+
+<<< ../../demo/src/docs.blood#restyle
+
+## Paint the page
+
+An SVG has its own background. A live chart does not: paint the page in the style's background colour, or the grid and the labels look too faint or too strong.
+
+<<< ../../demo/src/docs.blood#page
+
+## Differences between series
+
+Colour is not the only difference between series. Lines also get their own dash, and scatter layers their own marker. The exception is bars on top of each other.

@@ -1,0 +1,25 @@
+# Keyboard
+
+Live charts work without a pointer, and you do not have to add anything: handle `.Hover` and `.Click` [as usual](./tooltips-and-clicks).
+
+A chart gets the keys when it is clicked or reached with Tab.
+
+| Key | What it does |
+|---|---|
+| Left, Right | Selects the previous or next value of the same layer |
+| Up, Down | Selects the nearest higher or lower value at the same x, in any layer. A layer without a value there offers its closest one |
+| Enter, Space | Sends `.Click` for the selected value |
+| Escape | Clears the selection |
+
+- In a horizontal chart the arrows swap: Up and Down go from bar to bar.
+- Without a selection, an arrow starts at an end of the first layer that has values.
+- Keys pressed together with Command, Control, Alt or Shift go to your app.
+- A click does not move the keyboard's place. The next arrow continues from the last value that was hovered.
+
+## Screen readers
+
+Every chart has a description in words, which is generated from its type, series and axes. In an SVG it is the `<desc>` element. In a live chart, screen readers get it together with the selected value. Replace it when you can say it better:
+
+<<< ../../demo/src/docs.blood#describe
+
+Blood UI does not support screen readers on Linux yet.

@@ -1,0 +1,26 @@
+# Scatter
+
+`.scatter` draws a dot for each row.
+
+<Chart name="scatter" alt="Dots of trip time by distance, for bus and bicycle" />
+
+<<< ../../demo/src/gallery.blood#scatter
+
+## Options
+
+| Option | Meaning | Without it |
+|---|---|---|
+| `name` | The name in the legend, the tooltip and the description | no name |
+| `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
+| `marker` | `.Circle`, `.Square`, `.Ring` (hollow circle) or `.Frame` (hollow square) | `.Auto`: a shape no earlier scatter layer has, the first one circles |
+| `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
+
+Dots have no lines, so `dash` is ignored with a [warning](../guides/missing-data#warnings).
+
+<<< ../../demo/src/docs.blood#scatter-marker
+
+## Good to know
+
+- The pointer selects the nearest dot in both directions, and the tooltip shows only that one.
+- Neither axis has to include zero.
+- All dots have the same size.

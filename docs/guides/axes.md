@@ -1,0 +1,61 @@
+# Axes and dates
+
+## The type of x decides the axis
+
+You do not choose the kind of an axis. The type that your x function returns does:
+
+| x is | Axis |
+|---|---|
+| `f64`, `i64`, `u64`, `i32`, `u32` | numbers |
+| `str` | categories, in the order they first occur |
+| `std.time.Timestamp` | time |
+| `std.time.Date` | time, by calendar day |
+
+To get another kind, return another type. Here the same `u64` years are numbers in the first chart and categories in the second:
+
+<<< ../../demo/src/docs.blood#axis-kind
+
+The y axis always has numbers.
+
+::: tip
+A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not `{ r => 4.0 }`.
+:::
+
+## Titles, ends and ticks
+
+`x_axis` and `y_axis` take the same options, and `margins` sets the space around the plot:
+
+<<< ../../demo/src/docs.blood#axis-settings
+
+| Option | Meaning | Without it |
+|---|---|---|
+| `title` | A text beside the axis | no title |
+| `min`, `max` | Where the axis starts and ends. They cannot cut off values | chosen from the values |
+| `ticks` | About how many labels to draw, up to 50 | chosen by the chart |
+| `utc_offset` | The time zone of a time axis, in seconds east of UTC | UTC |
+
+- A second call to `x_axis` or `y_axis` replaces everything the first one set.
+- `x_axis` belongs to your x values, also in a horizontal chart, where it is on the left.
+- A setting that cannot be used is ignored with a [warning](./missing-data#warnings), such as `min` on a category axis.
+- Margins you leave out fit the labels.
+
+## Dates and times
+
+Return a `Date` for calendar days and a `Timestamp` for moments:
+
+<Chart name="time" alt="A line of weekly orders from October to March" />
+
+<<< ../../demo/src/gallery.blood#time
+
+Labels sit on round times: full hours, days, Mondays, months or years. A few bars, or a single point, are labelled with their own times.
+
+### Time zones
+
+Times are shown in UTC unless you give an offset. This chart shows them two hours ahead:
+
+<<< ../../demo/src/docs.blood#time-zone
+
+- The offset is fixed. It does not follow daylight saving.
+- It moves a `Timestamp`, but never a `Date`: 5 March stays 5 March.
+- `min` and `max` on a time axis are seconds since 1970-01-01 UTC. If every x is a `Date`, use the midnight of a day as if it were UTC.
+- If your times are plain numbers of seconds, `redplot.Pos.time(seconds)` makes a position that only [custom layers](./custom-layers) can use. For the built-in charts, return `std.time.Timestamp { ns: seconds * 1000000000 }`, with whole seconds as an `i64`.

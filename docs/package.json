@@ -1,0 +1,14 @@
+{
+  "name": "redplot-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "check": "node check-api.js",
+    "build": "node check-api.js && vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

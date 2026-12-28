@@ -1,13 +1,7 @@
 namespace demo.gallery
 
+// #region bar
 struct Sale { month: str, revenue: f64 }
-struct Goal { month: str, amount: f64 }
-struct Visit { day: u64, visitors: u64, members: u64 }
-struct Trip { km: f64, minutes: f64 }
-struct Topic { name: str, tickets: u64 }
-struct Signup { week: u64, count: u64 }
-struct Week { monday: std.time.Date, orders: u64 }
-struct Reading { day: str, celsius: Option<f64> }
 
 fn sales() -> Vec<Sale> {
     [
@@ -22,6 +16,10 @@ fn bar() -> redplot.Chart {
         .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
         .title("Monthly revenue")
 }
+// #endregion bar
+
+// #region bar-horizontal
+struct Topic { name: str, tickets: u64 }
 
 fn bar_horizontal() -> redplot.Chart {
     let topics: Vec<Topic> = [
@@ -32,6 +30,10 @@ fn bar_horizontal() -> redplot.Chart {
         .bar(topics, { r => r.name.clone() }, { r => r.tickets }, name: "Tickets", horizontal: true)
         .title("Support tickets by topic")
 }
+// #endregion bar-horizontal
+
+// #region area
+struct Signup { week: u64, count: u64 }
 
 fn area() -> redplot.Chart {
     let counts: Vec<u64> = [34, 41, 38, 52, 60, 57, 71, 88, 83, 97, 104, 99]
@@ -40,6 +42,10 @@ fn area() -> redplot.Chart {
         .area(signups, { r => r.week }, { r => r.count }, name: "Signups")
         .title("Signups per week")
 }
+// #endregion area
+
+// #region line
+struct Visit { day: u64, visitors: u64, members: u64 }
 
 fn line() -> redplot.Chart {
     let counts: Vec<u64> = [120, 132, 128, 151, 149, 98, 91, 138, 160, 171, 166, 182, 117, 104, 175]
@@ -50,6 +56,10 @@ fn line() -> redplot.Chart {
         .line(visits, { r => r.day }, { r => r.members }, name: "Members")
         .title("Visitors per day")
 }
+// #endregion line
+
+// #region bar-line
+struct Goal { month: str, amount: f64 }
 
 fn bar_line() -> redplot.Chart {
     let goals: Vec<Goal> = [
@@ -62,6 +72,10 @@ fn bar_line() -> redplot.Chart {
         .line(goals, { r => r.month.clone() }, { r => r.amount }, name: "Goal")
         .title("Revenue against goal")
 }
+// #endregion bar-line
+
+// #region scatter
+struct Trip { km: f64, minutes: f64 }
 
 fn scatter() -> redplot.Chart {
     let trips: Vec<Trip> = [
@@ -80,6 +94,10 @@ fn scatter() -> redplot.Chart {
         .scatter(rides, { r => r.km }, { r => r.minutes }, name: "Bicycle")
         .title("Trip time by distance")
 }
+// #endregion scatter
+
+// #region gaps
+struct Reading { day: str, celsius: Option<f64> }
 
 fn gaps() -> redplot.Chart {
     let readings: Vec<Reading> = [
@@ -91,6 +109,10 @@ fn gaps() -> redplot.Chart {
         .line(readings, { r => r.day.clone() }, { r => r.celsius }, name: "Temperature")
         .title("Temperature, two days missing")
 }
+// #endregion gaps
+
+// #region time
+struct Week { monday: std.time.Date, orders: u64 }
 
 fn time() -> redplot.Chart {
     let counts: Vec<u64> = [212, 205, 231, 240, 228, 251, 262, 294, 337, 352, 361, 318, 164, 178, 209, 221, 236, 229, 248, 255, 243, 267, 281, 274, 290, 302]
@@ -101,6 +123,7 @@ fn time() -> redplot.Chart {
         .title("Orders over the winter")
         .y_axis(title: "Orders per week", min: .Some(0.0))
 }
+// #endregion time
 
 fn empty() -> redplot.Chart {
     let none: Vec<Sale> = []

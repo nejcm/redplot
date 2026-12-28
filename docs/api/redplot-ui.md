@@ -1,0 +1,122 @@
+# API: redplot.ui
+
+Draws a `redplot.Chart` live in a [Blood UI](https://github.com/anomalyco/blood/blob/v0.0.25/pkg/ui/README.md) window. `ui.` in the signatures is Blood's own package. For the chart itself, see [redplot](./redplot).
+
+## Preparing
+
+### Live
+
+```blood
+pub struct Live { priv ... }
+```
+
+A chart laid out and ready to draw. Keep it in your app's state.
+
+### prepare
+
+```blood
+pub fn prepare(move c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> redplot.ui.Live
+```
+
+Lays a chart out for a size in pixels. It needs no window, so you can call it in `on` too.
+
+### Live.update
+
+```blood
+pub fn Live.update(mut l: redplot.ui.Live, move c: redplot.Chart)
+```
+
+Shows another chart, for example after the data changed.
+
+### Live.resize
+
+```blood
+pub fn Live.resize(mut l: redplot.ui.Live, w: f64, h: f64)
+```
+
+Lays the chart out for another size. Call it for `Event.Resized`.
+
+### Live.restyle
+
+```blood
+pub fn Live.restyle(mut l: redplot.ui.Live, style: redplot.Style)
+```
+
+Changes the look, for example when the app's theme changes.
+
+### Live.scene
+
+```blood
+pub fn Live.scene(l: redplot.ui.Live) -> view redplot.Scene from { l }
+```
+
+Gives the scene being drawn, to read `rows` of a selection or the `warnings`.
+
+## Drawing
+
+### show
+
+```blood
+pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>,
+                 on: |redplot.ui.Event| -> Msg from { on }, o: redplot.ui.Show = .{})
+```
+
+Draws the chart, with the highlight and tooltip for `hover`. `key` names the chart among its neighbours, and `on` turns an event into your app's message.
+
+### Show
+
+```blood
+pub struct Show { w: f64 = 0.0, h: f64 = 0.0 }
+```
+
+The options of `show`: the size to draw at, where 0 means the prepared size.
+
+### Event
+
+```blood
+pub enum Event {
+    Hover(Option<redplot.Selection>)
+    Click(redplot.Selection)
+    Resized { w: f64, h: f64 }
+}
+```
+
+What happened on a chart. End every `match` on it with `_ =>`, because later versions may add events.
+
+- `Hover`: the pointer or an arrow key selected something else, or nothing. Store it and pass it to `show`.
+- `Click`: the left button was pressed on a value, or Enter or Space while one was selected.
+- `Resized`: the chart is drawn at another size than the prepared one. It arrives with the next pointer or key input on the chart that sends no other event. Answer with `Live.resize`.
+
+## Fonts and themes
+
+### Fonts
+
+```blood
+pub struct Fonts { priv ... }
+```
+
+The widths of a window's characters, which decide how much room labels get.
+
+### fonts
+
+```blood
+pub fn fonts(sh: ui.Window) -> redplot.ui.Fonts needs { ui.WindowHost }
+```
+
+Measures the fonts of an open window. Call it once, because it takes tens of milliseconds.
+
+### estimated
+
+```blood
+pub fn estimated() -> redplot.ui.Fonts
+```
+
+Gives estimated widths where there is no window, as in tests and with `ui.run`.
+
+### style
+
+```blood
+pub fn style(t: ui.Theme) -> redplot.Style
+```
+
+Makes the chart style that fits a Blood UI theme.

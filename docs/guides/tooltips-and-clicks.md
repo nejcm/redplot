@@ -1,0 +1,39 @@
+# Tooltips and clicks
+
+A live chart does not change itself. It sends events, your `on` function changes the state, and the next `draw` shows it.
+
+`Sale` is the record from the [bar chart](../charts/bar).
+
+<<< ../../demo/src/docs.blood#on
+
+## Tooltips
+
+Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a tooltip needs.
+
+- Bars, lines and areas: the tooltip lists all of their values at the same x.
+- Scatter: it shows the dot nearest to the pointer.
+- Numbers have at most six significant digits, but whole parts are never shortened.
+
+## Clicks
+
+`.Click` arrives when the left button is pressed on a value, or when Enter or Space is pressed. It carries a `Selection`, not your record. `rows` turns that into row numbers in the records you gave to the layer, and `sel.layer` says which layer it was, counted from 0.
+
+::: tip
+For something outside the chart, such as a "Details" button, keep the selection from `.Click`. The one from `.Hover` is cleared when the pointer or the keyboard leaves the chart.
+:::
+
+## Other data
+
+Build a new chart and give it to `update`, as `.Loaded` does above. A selection that no longer exists is ignored.
+
+If you change a chart outside `on`, also call `invalidate()` on the `ui.Scene`. Otherwise the window keeps the old picture.
+
+## Size
+
+`redplot.ui.show` draws at the size you pass as `w` and `h`, or at the prepared size without them. When they differ, the next pointer or key input on the chart sends `.Resized`, unless it already sends a hover change or a click. Answer with `resize`. Until then the chart works, but is laid out again in every frame.
+
+`v.width()` is the width of the window. If the chart shares the window with something else, pass the size of its own place.
+
+## Several charts
+
+Give each chart its own key, its own `Live` and `hover` in the state, and its own message, or one message with a number that says which chart it was.

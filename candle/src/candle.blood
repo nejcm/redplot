@@ -1,5 +1,6 @@
 namespace candle
 
+// #region candle
 pub struct Candle { day: str, open: f64, high: f64, low: f64, close: f64 }
 
 /// A candlestick layer for `Chart.add`: a wick from low to high and a body from open to close. Hovering shows the close.
@@ -19,3 +20,4 @@ pub fn layer(rows: [candle.Candle], name: str) -> redplot.Layer {
 }
 
 priv fn at(r: candle.Candle, y: f64) -> redplot.At { redplot.At.new(redplot.Pos.cat(r.day, 0.0), redplot.Pos.num(y)) }
+// #endregion candle

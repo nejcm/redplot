@@ -1,0 +1,57 @@
+# Missing data and warnings
+
+Bad data never crashes a chart. It leaves a gap, and usually a warning.
+
+## Gaps
+
+Return an `Option<f64>` as y. `.None` leaves a gap in a line or an area, and no bar or dot:
+
+<Chart name="gaps" alt="A line of temperatures with gaps on Wednesday and Friday" />
+
+<<< ../../demo/src/gallery.blood#gaps
+
+| y is | What happens |
+|---|---|
+| `.None` | A gap. The row keeps its place on the x axis |
+| NaN or infinite | A gap, and a warning |
+| `0.0` | An ordinary value. A missing value is never drawn as zero |
+
+A value with a gap on both sides is drawn as a dot, like Thursday above.
+
+## No rows
+
+A chart without anything to draw shows "No data". You need no special case for it.
+
+<Chart name="empty" alt="An empty chart with the words No data" />
+
+## Warnings
+
+The scene, which is the chart laid out in pixels, lists everything that redplot skipped or ignored. The chart itself does not show it, so print the list while you develop:
+
+<<< ../../demo/src/docs.blood#warnings
+
+For a live chart, the same list is in `live.scene().warnings`.
+
+Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
+
+| Warning | What to do |
+|---|---|
+| `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing |
+| `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x |
+| `skipped 1 without a partner at the same x on the other edge` | In a custom area, give both edges the same x values |
+| `drawn vertically, like the first layer` | Put `horizontal: true` on the first layer |
+| `dash ignored, because the layer has no lines` | Leave `dash` out |
+| `marker ignored, because the layer has no dots` | Leave `marker` out |
+| `drawn solid, because it is too long for dashes` | Nothing, or set `dash: .Solid` |
+| `min ignored, because there are values below it` | Filter your rows to show fewer: an axis always has room for every value, and for zero under bars and areas |
+| `max ignored, because there are values above it` | The same |
+| `min ignored, because the axis has categories`, or `max` | Leave it out |
+| `min ignored, because it is NaN, infinite or too large`, or `max` | Give an ordinary number |
+| `ticks ignored, because the axis has categories` | Leave `ticks` out |
+| `utc_offset ignored, because the axis has no times` | Return a `Timestamp` as x |
+| `utc_offset ignored, because it is more than a day` | Give it in seconds |
+| `left ignored, because it is negative, NaN or infinite`, or another side | Give a margin of 0 or more |
+| `left and right ignored, because they leave no room for the plot`, or `top and bottom` | Make the margins smaller or the chart larger |
+| `left out, because there is no room for it` | Make the chart larger, or call `.legend(false)` |
+
+If a warning about a value ends with `; times are in seconds, not milliseconds`, divide by 1000.

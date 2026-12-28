@@ -1,0 +1,177 @@
+// The examples of the documentation site that are not gallery charts. `docs/` includes the regions.
+namespace demo.docs
+
+struct Sale { month: str, revenue: f64 }
+struct Point { x: f64, y: f64 }
+struct Load { at: std.time.Timestamp, percent: f64 }
+struct Year { year: u64, revenue: f64 }
+
+fn sales() -> Vec<Sale> { [Sale { month: "Jan", revenue: 420.0 }, Sale { month: "Feb", revenue: 515.0 }, Sale { month: "Mar", revenue: 480.0 }] }
+fn points() -> Vec<Point> { [Point { x: 1.0, y: 3.0 }, Point { x: 2.0, y: 5.0 }, Point { x: 3.0, y: 4.0 }] }
+
+fn bar_color(sales: [Sale]) -> redplot.Chart {
+    // #region bar-color
+    let green = redplot.Rgba { r: 22, g: 163, b: 74, a: 1.0 }
+    redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue", color: .Some(green))
+    // #endregion bar-color
+}
+
+fn line_dash(plan: [Point], actual: [Point]) -> redplot.Chart {
+    // #region line-dash
+    redplot.new()
+        .line(actual, { r => r.x }, { r => r.y }, name: "Actual", dash: .Solid)
+        .line(plan, { r => r.x }, { r => r.y }, name: "Plan", dash: .Dotted)
+    // #endregion line-dash
+}
+
+fn scatter_marker(points: [Point]) -> redplot.Chart {
+    // #region scatter-marker
+    redplot.new().scatter(points, { r => r.x }, { r => r.y }, name: "Samples", marker: .Ring)
+    // #endregion scatter-marker
+}
+
+fn area_line(used: [Point], limit: [Point]) -> redplot.Chart {
+    // #region area-line
+    redplot.new()
+        .area(used, { r => r.x }, { r => r.y }, name: "Used")
+        .line(limit, { r => r.x }, { r => r.y }, name: "Limit", dash: .Dashed)
+    // #endregion area-line
+}
+
+fn years(rows: [Year]) -> (redplot.Chart, redplot.Chart) {
+    // #region axis-kind
+    let numbers = redplot.new().bar(rows, { r => r.year }, { r => r.revenue })
+    let categories = redplot.new().bar(rows, { r => "${r.year}" }, { r => r.revenue })
+    // #endregion axis-kind
+    (move numbers, move categories)
+}
+
+fn axis_settings(points: [Point]) -> redplot.Chart {
+    // #region axis-settings
+    redplot.new()
+        .line(points, { r => r.x }, { r => r.y })
+        .x_axis(title: "Distance (km)")
+        .y_axis(title: "Height (m)", min: .Some(0.0), max: .Some(10.0), ticks: 10)
+        .margins(left: .Some(48.0))
+    // #endregion axis-settings
+}
+
+fn clock() -> redplot.Chart fails { std.Malformed } {
+    // #region time-zone
+    let rows: Vec<Load> = [
+        Load { at: std.time.parse_rfc3339("2026-03-05T06:00:00Z")?, percent: 12.0 },
+        Load { at: std.time.parse_rfc3339("2026-03-05T12:00:00Z")?, percent: 48.0 },
+        Load { at: std.time.parse_rfc3339("2026-03-05T18:00:00Z")?, percent: 31.0 },
+    ]
+    redplot.new()
+        .line(rows, { r => r.at }, { r => r.percent }, name: "Load")
+        .x_axis(utc_offset: 2 * 3600)
+    // #endregion time-zone
+}
+
+fn warned(points: [Point]) needs { std.sys.Stdio } {
+    // #region warnings
+    let chart = redplot.new().line(points, { r => r.x }, { r => r.y }, name: "Height")
+    let scene = chart.scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    for w in scene.warnings { std.sys.Stdio.eprintln(w) }
+    let svg = scene.svg()
+    // #endregion warnings
+    std.sys.Stdio.eprintln(svg)
+}
+
+fn described(move chart: redplot.Chart) -> redplot.Chart {
+    // #region describe
+    chart.describe("Revenue rose from January to February, then fell a little.")
+    // #endregion describe
+}
+
+fn own_theme(chart: redplot.Chart) -> str {
+    // #region themed
+    let paper = redplot.Rgba { r: 250, g: 245, b: 235, a: 1.0 }
+    let ink = redplot.Rgba { r: 60, g: 40, b: 30, a: 1.0 }
+    let svg = chart.svg(640.0, 320.0, redplot.themed(paper, ink))
+    // #endregion themed
+    svg
+}
+
+// #region on
+struct State {
+    live: redplot.ui.Live
+    hover: Option<redplot.Selection> = .None
+    sales: Vec<Sale>
+    picked: Option<u64> = .None
+    dark: bool = false
+}
+enum Msg { Chart(redplot.ui.Event), Theme, Loaded(Vec<Sale>) }
+
+fn chart_of(sales: [Sale]) -> redplot.Chart {
+    redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Chart(e) => match e {
+            .Hover(sel) => { s.hover = sel }
+            .Click(sel) => { for row in s.live.scene().rows(sel) { s.picked = .Some(row) } }
+            .Resized { w, h } => { s.live.resize(w, h) }
+            _ => {}
+        }
+        .Theme => {
+            s.dark = !s.dark
+            // #region restyle
+            s.live.restyle(redplot.ui.style(if s.dark { ui.Theme.dark() } else { ui.Theme.light() }))
+            // #endregion restyle
+        }
+        .Loaded(sales) => {
+            s.live.update(chart_of(sales))
+            s.sales = move sales
+        }
+    }
+    move cmds
+}
+// #endregion on
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    // #region page
+    let style = redplot.ui.style(if s.dark { ui.Theme.dark() } else { ui.Theme.light() })
+    let back = style.background()
+    let page = v.style(ui.Style { bg: .Some(ui.Color.srgb(back.r, back.g, back.b, back.a)) })
+    v.col("page", ui.Box { h: .Fill, style: page }) { mut v =>
+        redplot.ui.show(s.live, mut v, "chart", s.hover, { e => Msg.Chart(e) })
+    }
+    // #endregion page
+}
+
+fn prices() -> redplot.Chart {
+    // #region candle-use
+    let days: Vec<candle.Candle> = [
+        candle.Candle { day: "Mon", open: 40.0, high: 52.0, low: 38.0, close: 50.0 },
+        candle.Candle { day: "Tue", open: 50.0, high: 55.0, low: 44.0, close: 46.0 },
+    ]
+    redplot.new().add(candle.layer(days, "Price")).title("Share price")
+    // #endregion candle-use
+}
+
+test "the examples draw without a warning" {
+    let (numbers, categories) = years([Year { year: 2024, revenue: 3.0 }, Year { year: 2025, revenue: 4.0 }])
+    let charts: Vec<redplot.Chart> = [
+        bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), move numbers, move categories,
+        described(axis_settings(points())), clock()?, prices(),
+    ]
+    for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }
+}
+
+test "a click finds the row, and new data and a new theme reach the chart" {
+    let live = redplot.ui.prepare(chart_of(sales()), 400.0, 200.0, redplot.light(), redplot.ui.estimated())
+    let app = State { live: move live, sales: sales() }
+    let scene = ui.Scene.open<Msg>(64, 400.0, 200.0)
+    scene.prefer(.Instant)
+    let window = ui.Window.headless(.Light)
+    let _ = scene.step_with(app, mut window, ui.OutlineText {}, draw)
+    scene.input_with(mut app, .Down { x: 370.0, y: 100.0 }, draw, on)
+    assert app.picked == .Some(2)
+    let _ = on(mut app, .Loaded([Sale { month: "Dec", revenue: 1.0 }]), ui.Cmds.new())
+    assert app.live.scene().description().contains("1 row")
+    let _ = on(mut app, .Theme, ui.Cmds.new())
+    assert app.dark
+}

@@ -16,6 +16,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 
 redplot 0.1 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
 
+<!-- #region package -->
 <!-- install-check: package.blood -->
 ```blood
 Package {
@@ -30,6 +31,7 @@ Package {
     ]
 }
 ```
+<!-- #endregion package -->
 
 Then run `blood pkg lock`. In an app that has a `workspace.blood`, `toolchain` goes there instead.
 
@@ -37,6 +39,7 @@ Then run `blood pkg lock`. In an app that has a `workspace.blood`, `toolchain` g
 
 Replace `main.blood` with:
 
+<!-- #region svg -->
 <!-- install-check: main.blood -->
 ```blood
 namespace charts
@@ -63,6 +66,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
 blood build charts.main -o chart
 ./chart > chart.svg
 ```
+<!-- #endregion svg -->
 
 Each layer takes its own records, a function for x and a function for y. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option<f64>`, where `.None` leaves a gap.
 
@@ -70,6 +74,7 @@ Each layer takes its own records, a function for x and a function for y. Text ne
 
 Add `live.blood` beside it:
 
+<!-- #region live -->
 <!-- install-check: live.blood -->
 ```blood
 namespace charts.live
@@ -110,6 +115,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } {
 blood build charts.live.main -o live
 ./live
 ```
+<!-- #endregion live -->
 
 - `warnings` names the values and settings redplot could not use, such as a NaN. The chart itself never shows them. In a program without a live chart, read `chart().scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings`.
 - When your data changes, call `s.chart.update(new_chart)`. When your theme changes, call `s.chart.restyle(redplot.ui.style(theme))` with your `ui.Theme`.

@@ -1,0 +1,22 @@
+# Horizontal bar
+
+Add `horizontal: true` to a bar layer. The x values then run down the left side, the first one at the top.
+
+<Chart name="bar-horizontal" alt="Horizontal bars of support tickets by topic" />
+
+<<< ../../demo/src/gallery.blood#bar-horizontal
+
+## Options
+
+| Option | Meaning | Without it |
+|---|---|---|
+| `name` | The name in the legend, the tooltip and the description | no name |
+| `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
+| `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
+
+## Good to know
+
+- x and y keep their meaning: x is still the topic and y the number of tickets. So `x_axis` sets the axis on the left, and `y_axis` the one at the bottom.
+- The first layer decides the direction, and later layers follow it. A horizontal layer added to a vertical chart is drawn vertically, with a [warning](../guides/missing-data#warnings).
+- Lines, areas and dots take `horizontal: true` as well.
+- Names on the left take at most half of the chart's width. The start of a longer one is cut off.
