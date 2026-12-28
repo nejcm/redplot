@@ -6,6 +6,7 @@ struct Visit { day: u64, visitors: u64 }
 struct Trip { km: f64, minutes: f64 }
 struct Topic { name: str, tickets: u64 }
 struct Signup { week: u64, count: u64 }
+struct Week { monday: std.time.Date, orders: u64 }
 struct Reading { day: str, celsius: Option<f64> }
 
 fn sales() -> Vec<Sale> {
@@ -83,6 +84,16 @@ fn gaps() -> redplot.Chart {
         .title("Temperature, two days missing")
 }
 
+fn time() -> redplot.Chart {
+    let counts: Vec<u64> = [212, 205, 231, 240, 228, 251, 262, 294, 337, 352, 361, 318, 164, 178, 209, 221, 236, 229, 248, 255, 243, 267, 281, 274, 290, 302]
+    let first = std.time.days_from_civil(std.time.Date { year: 2025, month: std.time.Month(10u8), day: std.time.Day(6u8) })
+    let weeks = [Week { monday: std.time.civil_from_days(first + 7 * i.to_i64()), orders: counts[i] } for i in 0..counts.len()]
+    redplot.new()
+        .line(weeks, { r => r.monday }, { r => r.orders }, name: "Orders")
+        .title("Orders over the winter")
+        .y_axis(title: "Orders per week", min: .Some(0.0))
+}
+
 fn empty() -> redplot.Chart {
     let none: Vec<Sale> = []
     redplot.new()
@@ -104,5 +115,6 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     show("bar-line", bar_line())?
     show("scatter", scatter())?
     show("gaps", gaps())?
+    show("time", time())?
     show("empty", empty())?
 }

@@ -47,3 +47,5 @@ priv fn kind_name(l: redplot.Layer) -> Option<str> {
 }
 
 priv fn span(from: str, to: str) -> str { if from == to { from.clone() } else { "$from to $to" } }
+
+priv fn axis_name(letter: str, title: str) -> str { if title == "" { "$letter axis" } else { "$letter axis ($title)" } }

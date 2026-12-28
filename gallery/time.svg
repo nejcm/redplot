@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Orders over the winter</title>
+<desc>Line chart. Series: Orders (26 rows). x axis: Oct 6, 2025 to Mar 30, 2026, y axis (Orders per week): 0 to 400.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Orders over the winter</text>
+<rect x="38.15" y="289" width="589.85" height="1" fill="#e2e3e5"/>
+<text x="30.15" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">0</text>
+<rect x="38.15" y="233" width="589.85" height="1" fill="#e2e3e5"/>
+<text x="30.15" y="236.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">100</text>
+<rect x="38.15" y="177" width="589.85" height="1" fill="#e2e3e5"/>
+<text x="30.15" y="180.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">200</text>
+<rect x="38.15" y="121" width="589.85" height="1" fill="#e2e3e5"/>
+<text x="30.15" y="124.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">300</text>
+<rect x="38.15" y="65" width="589.85" height="1" fill="#e2e3e5"/>
+<text x="30.15" y="68.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">400</text>
+<path d="M38.15 170.28L61.74 174.2L85.34 159.64L108.93 154.6L132.53 161.32L156.12 148.44L179.71 142.28L203.31 124.36L226.9 100.28L250.5 91.88L274.09 86.84L297.68 110.92L321.28 197.16L344.87 189.32L368.47 171.96L392.06 165.24L415.65 156.84L439.25 160.76L462.84 150.12L486.44 146.2L510.03 152.92L533.62 139.48L557.22 131.64L580.81 135.56L604.41 126.6L628 119.88" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2"/>
+<text x="125.78" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Nov 2025</text>
+<text x="226.9" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Dec</text>
+<text x="331.39" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jan 2026</text>
+<text x="435.88" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Feb</text>
+<text x="530.25" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mar</text>
+<text x="12" y="51.35" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Orders per week</text>
+</svg>

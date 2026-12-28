@@ -55,7 +55,12 @@ priv struct Plot {
     h: f64 = 0.0
     x: Range = Range {}
     y: Range = Range {}
-    cats: bool = false
+    kind: Kind = .Number
+    // On a time axis: the offset from UTC in microseconds, and how fine a time in words has to be, in seconds.
+    shift: i64 = 0
+    detail: f64 = 0.0
+    // Whether every time is a midnight.
+    days: bool = false
     flip: bool = false
     names: Map<str, u64> = Map.new()
     band_padding: f64 = 0.0
@@ -87,46 +92,61 @@ priv fn slot_center(p: Plot, x: f64) -> f64 {
     p.x_axis().0 + (std.f64.max(std.f64.min(i, last), 0.0) + 0.5) * slot_of(p)
 }
 
-priv fn Plot.px(p: Plot, x: redplot.Pos) -> Option<f64> {
-    let (start, length) = p.x_axis()
+// A day starts at midnight on the axis's own clock, which is `shift` before midnight UTC.
+priv fn place(x: redplot.Pos, shift: i64) -> Option<f64> {
     match x {
-        .Num(n) => .Some(start + part(p.x, n) * length)
-        .Cat { name, shift } => {
-            let .Some(i) = p.names.index_of_str_opt(name) else { return .None }
-            .Some(start + (i.to_f64() + 0.5 + shift * (1.0 - p.band_padding)) * slot_of(p))
-        }
-        .Missing => .None
+        .Num(n) | .Time(n) => .Some(n)
+        .Day(t) => .Some(t - shift.to_f64() / 1e6)
+        .Cat { .. } | .Missing => .None
     }
 }
 
+priv fn Plot.px(p: Plot, x: redplot.Pos) -> Option<f64> {
+    let (start, length) = p.x_axis()
+    if x is .Cat { name, shift } {
+        let .Some(i) = p.names.index_of_str_opt(name) else { return .None }
+        return .Some(start + (i.to_f64() + 0.5 + shift * (1.0 - p.band_padding)) * slot_of(p))
+    }
+    let .Some(n) = place(x, p.shift) else { return .None }
+    .Some(start + part(p.x, n) * length)
+}
+
 priv fn Plot.point(p: Plot, x: redplot.Pos, y: redplot.Pos) -> Option<redplot.Pt> {
-    if fault(x, y, p.cats) != .Fine { return .None }
+    if fault(x, y, p.kind) != .Fine { return .None }
     let .Some(px) = p.px(x) else { return .None }
     let .Num(n) = y else { return .None }
     .Some(turn(p, px, p.level(part(p.y, n))))
 }
 
+@derive(Copy, Eq) priv enum Kind { Number, Time, Category }
+
 // Worst last: a mark is counted once, for the worst fault of all its positions.
 @derive(Copy, Eq, Ord) priv enum Fault { Fine, Missing, Kind, Value }
 
-priv fn x_fault(x: redplot.Pos, cats: bool) -> Fault {
+priv fn x_fault(x: redplot.Pos, kind: Kind) -> Fault {
     match x {
-        .Num(n) => if !usable(n) { .Value } else if cats { .Kind } else { .Fine }
-        .Cat { shift, .. } => if !(std.f64.abs(shift) <= 0.5) { .Value } else if cats { .Fine } else { .Kind }
+        .Num(n) => if !usable(n) { .Value } else if kind == .Number { .Fine } else { .Kind }
+        .Time(t) | .Day(t) => if !(std.f64.abs(t) <= TIME_LIMIT) { .Value } else if kind == .Time { .Fine } else { .Kind }
+        .Cat { shift, .. } => if !(std.f64.abs(shift) <= 0.5) { .Value } else if kind == .Category { .Fine } else { .Kind }
         .Missing => .Kind
     }
 }
 
-priv fn fault(x: redplot.Pos, y: redplot.Pos, cats: bool) -> Fault {
-    std.num.max(x_fault(x, cats), if y is .Missing { .Missing } else { x_fault(y, false) })
+priv fn fault(x: redplot.Pos, y: redplot.Pos, kind: Kind) -> Fault {
+    std.num.max(x_fault(x, kind), if y is .Missing { .Missing } else { x_fault(y, .Number) })
 }
 
-priv fn x_fits(x0: redplot.Pos, x1: redplot.Pos, cats: bool) -> bool {
-    x_fault(x0, cats) == .Fine && x_fault(x1, cats) == .Fine
+priv fn x_fits(x0: redplot.Pos, x1: redplot.Pos, kind: Kind) -> bool {
+    x_fault(x0, kind) == .Fine && x_fault(x1, kind) == .Fine
 }
 
 priv struct Extent {
-    cats: bool
+    kind: Kind
+    shift: i64
+    // Whether every time so far is a midnight, and whether every one is a calendar day.
+    days: bool = true
+    dates: bool = true
+    milliseconds: bool = false
     x: Range = Range {}
     y: Range = Range {}
     names: Map<str, u64> = Map.new()
@@ -138,60 +158,72 @@ priv struct Extent {
 }
 
 priv fn Extent.see_x(mut e: Extent, x: redplot.Pos) {
+    if place(x, e.shift) is .Some(n) { e.x = grow(e.x, n) }
     match x {
-        .Num(n) => { e.x = grow(e.x, n) }
+        .Time(t) => {
+            e.dates = false
+            e.days = e.days && on_step(micros(t) + e.shift, DAY)
+        }
         .Cat { name, .. } => {
             let next = e.names.len()
             let _ = e.names.ensure_str(name, next)
         }
-        .Missing => {}
+        .Num(_) | .Day(_) | .Missing => {}
     }
 }
 
 priv fn Extent.see_y(mut e: Extent, y: redplot.Pos) { if y is .Num(n) { e.y = grow(e.y, n) } }
 
 priv fn Extent.see(mut e: Extent, x0: redplot.Pos, y0: redplot.Pos, x1: redplot.Pos, y1: redplot.Pos) {
-    if x_fits(x0, x1, e.cats) {
+    if x_fits(x0, x1, e.kind) {
         e.see_x(x0)
         e.see_x(x1)
     }
-    match std.num.max(fault(x0, y0, e.cats), fault(x1, y1, e.cats)) {
+    match std.num.max(fault(x0, y0, e.kind), fault(x1, y1, e.kind)) {
         .Fine => {
             e.see_y(y0)
             e.see_y(y1)
         }
         .Missing => {}
         .Kind => { e.other_kind += 1 }
-        .Value => { e.bad_value += 1 }
+        .Value => {
+            e.bad_value += 1
+            e.milliseconds = e.milliseconds || too_late(x0) || too_late(x1)
+        }
     }
 }
 
-priv fn starts_with_category(c: redplot.Chart) -> bool {
+priv const HINT: str = "; times are in seconds, not milliseconds"
+
+priv fn too_late(x: redplot.Pos) -> bool { x is .Time(t) && std.f64.is_finite(t) && std.f64.abs(t) > TIME_LIMIT }
+
+priv fn first_kind(c: redplot.Chart) -> Kind {
     for l in c.layers {
         for m in l.marks {
             match m {
-                .Box { x0, x1, .. } => { if kind_of(x0, x1) is .Some(cats) { return cats } }
-                .Point { at } => { if kind_of(at.x, at.x) is .Some(cats) { return cats } }
-                .Path { pts } => { for at in pts { if kind_of(at.x, at.x) is .Some(cats) { return cats } } }
+                .Box { x0, x1, .. } => { if kind_of(x0, x1) is .Some(kind) { return kind } }
+                .Point { at } => { if kind_of(at.x, at.x) is .Some(kind) { return kind } }
+                .Path { pts } => { for at in pts { if kind_of(at.x, at.x) is .Some(kind) { return kind } } }
                 .Area { upper, lower } => {
                     for i in 0..std.num.min(upper.len(), lower.len()) {
-                        if upper[i].x == lower[i].x && kind_of(upper[i].x, lower[i].x) is .Some(cats) { return cats }
+                        if upper[i].x == lower[i].x && kind_of(upper[i].x, lower[i].x) is .Some(kind) { return kind }
                     }
                 }
             }
         }
     }
-    false
+    .Number
 }
 
-priv fn kind_of(x0: redplot.Pos, x1: redplot.Pos) -> Option<bool> {
-    if x_fits(x0, x1, false) { .Some(false) } else if x_fits(x0, x1, true) { .Some(true) } else { .None }
+priv fn kind_of(x0: redplot.Pos, x1: redplot.Pos) -> Option<Kind> {
+    for kind in [Kind.Number, .Time, .Category] { if x_fits(x0, x1, kind) { return .Some(kind) } }
+    .None
 }
 
 priv fn flipped(c: redplot.Chart) -> bool { c.layers.len() > 0 && c.layers[0].horizontal }
 
 // The smallest gap between bars. Closer ones than a chart can show, such as 0.3 and 0.1 + 0.2, count as one bar.
-priv fn bar_slot(mut at: Vec<f64>, seen: Range) -> f64 {
+priv fn bar_slot(mut at: Vec<f64>, seen: Range, lone: f64) -> f64 {
     at.sort()
     let size = largest(seen)
     let span = seen.hi - seen.lo
@@ -202,7 +234,7 @@ priv fn bar_slot(mut at: Vec<f64>, seen: Range) -> f64 {
         if gap > least { slot = std.f64.min(slot, gap) }
     }
     if std.f64.is_finite(slot) { return slot }
-    let unit = std.f64.max(size * SLACK, 1.0)
+    let unit = std.f64.max(size * SLACK, lone)
     if span > least { std.f64.min(unit, span / 2.0) } else { unit }
 }
 
@@ -211,22 +243,24 @@ priv fn layer_name(c: redplot.Chart, i: u64) -> str {
 }
 
 priv fn collect(c: redplot.Chart) -> Extent {
-    let e = Extent { cats: starts_with_category(c) }
+    let kind = first_kind(c)
+    let e = Extent { kind, shift: if kind == .Time && offset_fits(c.x_axis) { c.x_axis.utc_offset * 1000000 } else { 0 } }
     for i in 0..c.layers.len() {
         e.other_kind = 0
         e.bad_value = 0
+        e.milliseconds = false
         e.unpaired = 0
         for m in c.layers[i].marks {
             match m {
                 .Box { x0, x1, y0, y1 } => {
                     e.see(x0, y0, x1, y1)
-                    if x0 is .Num(n) && x0 == x1 && x_fits(x0, x1, e.cats) { e.bars.push(n) }
+                    if x0 == x1 && x_fits(x0, x1, kind) && place(x0, e.shift) is .Some(n) { e.bars.push(n) }
                 }
                 .Path { pts } => { for at in pts { e.see(at.x, at.y, at.x, at.y) } }
                 .Area { upper, lower } => {
                     let paired = std.num.min(upper.len(), lower.len())
                     for j in 0..paired {
-                        if upper[j].x != lower[j].x && x_fits(upper[j].x, lower[j].x, e.cats) {
+                        if upper[j].x != lower[j].x && x_fits(upper[j].x, lower[j].x, kind) {
                             e.unpaired += 1
                         } else {
                             e.see(upper[j].x, upper[j].y, lower[j].x, lower[j].y)
@@ -238,17 +272,63 @@ priv fn collect(c: redplot.Chart) -> Extent {
             }
         }
         let name = layer_name(c, i)
-        let axis = if e.cats { "category" } else { "number" }
+        let axis = match kind { .Number => "number", .Time => "time", .Category => "category" }
         if e.other_kind > 0 { e.warnings.push("$name: skipped ${e.other_kind} that do not fit the $axis axis") }
-        if e.bad_value > 0 { e.warnings.push("$name: skipped ${e.bad_value} with a NaN, infinite or too large value") }
+        if e.bad_value > 0 { e.warnings.push("$name: skipped ${e.bad_value} with a NaN, infinite or too large value${if e.milliseconds { HINT } else { "" }}") }
         if e.unpaired > 0 { e.warnings.push("$name: skipped ${e.unpaired} without a partner at the same x on the other edge") }
         if c.layers[i].horizontal && !flipped(c) { e.warnings.push("$name: drawn vertically, like the first layer") }
     }
     move e
 }
 
-// `at` holds shares of the axis, and `shown` the labels that have room.
-priv struct Ticks { at: Vec<f64>, labels: Vec<str>, shown: Vec<u64> = [] }
+// Offsets of real time zones stay well within a day.
+priv fn offset_fits(o: redplot.Axis) -> bool { o.utc_offset >= -86400 && o.utc_offset <= 86400 }
+
+// The `min` and `max` that can be used. Every setting that cannot be used gives a warning.
+priv fn limits(o: redplot.Axis, seen: Range, kind: Kind, shift: i64, name: str, mut warnings: Vec<str>) -> (Option<f64>, Option<f64>) {
+    let ends: [Option<f64>; 2] = [o.min, o.max]
+    for i in 0u64..2 {
+        let .Some(set) = ends[i] else { continue }
+        let v = set - shift.to_f64() / 1e6
+        ends[i] = .Some(v)
+        let why = if kind == .Category {
+            "the axis has categories"
+        } else if x_fault(if kind == .Time { Pos.time(set) } else { Pos.num(set) }, kind) != .Fine {
+            "it is NaN, infinite or too large${if kind == .Time && too_late(Pos.time(set)) { HINT } else { "" }}"
+        } else if i == 0 && v > seen.lo {
+            "there are values below it"
+        } else if i == 1 && v < seen.hi {
+            "there are values above it"
+        } else {
+            continue
+        }
+        warnings.push("$name: ${if i == 0 { "min" } else { "max" }} ignored, because $why")
+        ends[i] = .None
+    }
+    if o.ticks > 0 && kind == .Category { warnings.push("$name: ticks ignored, because the axis has categories") }
+    if o.utc_offset != 0 && kind != .Time { warnings.push("$name: utc_offset ignored, because the axis has no times") }
+    if kind == .Time && !offset_fits(o) { warnings.push("$name: utc_offset ignored, because it is more than a day") }
+    (ends[0], ends[1])
+}
+
+// The fixed margins on two opposite sides, unless they cannot be used.
+priv fn fixed(from: Option<f64>, to: Option<f64>, size: f64, names: [str; 2], mut warnings: Vec<str>) -> (Option<f64>, Option<f64>) {
+    let sides: [Option<f64>; 2] = [from, to]
+    for i in 0u64..2 {
+        if sides[i] is .Some(v) && !(v >= 0.0 && v <= LIMIT) {
+            warnings.push("margins: ${names[i]} ignored, because it is negative, NaN or infinite")
+            sides[i] = .None
+        }
+    }
+    if (sides[0] is .Some(_) || sides[1] is .Some(_)) && !((sides[0] ?? 0.0) + (sides[1] ?? 0.0) < size) {
+        warnings.push("margins: ${names[0]} and ${names[1]} ignored, because they leave no room for the plot")
+        return (.None, .None)
+    }
+    (sides[0], sides[1])
+}
+
+// `at` holds shares of the axis, and `shown` the labels that have room. With `mixed`, each label only needs the room of its own width.
+priv struct Ticks { at: Vec<f64>, labels: Vec<str>, shown: Vec<u64> = [], mixed: bool = false }
 
 priv fn ticks_of(r: Range, step: f64) -> Ticks {
     let at = ticks(r, step)
@@ -264,8 +344,7 @@ priv fn bar_ticks(r: Range, bars: [f64], slot: f64, count: f64) -> Ticks {
         for _i in 0u64..3 {
             let round = ticks(Range { lo: first - near, hi: last + near }, step)
             if round.len() > 2 && round.all({ t => at.any({ n => std.f64.abs(n - t) <= near }) }) { return Ticks { labels: tick_labels(round, step), at: [part(r, v) for v in round] } }
-            // The next coarser step: 1, 2, 5, 10.
-            step = tick_step(Range { lo: 0.0, hi: 2.0 * step }, 1.0)
+            step = next_step(step)
         }
         at = apart(at, (std.f64.floor((last - first) / slot / count) - 0.5) * slot)
     }
@@ -278,64 +357,104 @@ priv fn apart(sorted: [f64], room: f64) -> Vec<f64> {
     out
 }
 
-priv fn choose_axes(move e: Extent, flip: bool, style: redplot.Style) -> (Plot, Ticks, Ticks) {
-    let bar_room = if e.bars.len() > 0 { bar_slot(mut e.bars, e.x) } else { 0.0 }
+// More ticks than this would be a smear of grid lines, and an absurd number would fill the memory.
+priv const MOST_TICKS: u64 = 50
+
+priv fn tick_count(o: redplot.Axis, usual: f64) -> f64 { if o.ticks == 0 { usual } else { std.num.min(o.ticks, MOST_TICKS).to_f64() } }
+
+priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Option<f64>), style: redplot.Style) -> (Plot, Ticks, Ticks, Times) {
+    let timed = e.kind == .Time
+    let bar_room = if e.bars.len() > 0 { bar_slot(mut e.bars, e.x, if timed { DAY } else { 1.0 }) } else { 0.0 }
+    let seen = e.x
     for n in e.bars { e.x = grow(grow(e.x, n - bar_room / 2.0), n + bar_room / 2.0) }
 
     let y_range = open(e.y, VALUE_NOISE)
-    let y_step = tick_step(y_range, style.y_ticks)
+    let y_step = axis_step(y_range, tick_count(c.y_axis, style.y_ticks))
     let y = nice(y_range, y_step)
+    // An end set by the caller is not rounded outwards.
+    let set = Range { lo: y_ends.0 ?? y.lo, hi: y_ends.1 ?? y.hi }
+    if wide(set, VALUE_NOISE) { y = set }
+
     let count = e.bars.len()
     // Another layer's values beyond the bars would have no labels if only the bars had ticks.
     let covered = count > 0 && e.x.lo >= e.bars[0] - bar_room / 2.0 && e.x.hi <= e.bars[count - 1] + bar_room / 2.0
-    let x = if e.cats { Range {} } else { open(e.x, PLACE_NOISE) }
-    let x_ticks = if e.cats {
-        let slots = e.names.len().to_f64()
-        Ticks { labels: [n.clone() for n in e.names.keys_view()], at: [(i.to_f64() + 0.5) / slots for i in 0..e.names.len()] }
-    } else if covered {
-        bar_ticks(x, e.bars, bar_room, style.x_ticks)
-    } else {
-        ticks_of(x, tick_step(x, style.x_ticks))
+    let x_count = tick_count(c.x_axis, style.x_ticks)
+    let plot = Plot { y, kind: e.kind, shift: e.shift, days: e.days, flip: flipped(c), band_padding: style.band_padding, bar_room }
+    let times = marked_times([])
+    let x_ticks = match e.kind {
+        .Category => {
+            let slots = e.names.len().to_f64()
+            Ticks { labels: [n.clone() for n in e.names.keys_view()], at: [(i.to_f64() + 0.5) / slots for i in 0..e.names.len()] }
+        }
+        .Number => {
+            plot.x = open(e.x, PLACE_NOISE)
+            if covered { bar_ticks(plot.x, e.bars, bar_room, x_count) } else { ticks_of(plot.x, axis_step(plot.x, x_count)) }
+        }
+        .Time => {
+            plot.x = if long_enough(e.x) { e.x } else { Range { lo: e.x.lo - DAY / 2.0, hi: e.x.hi + DAY / 2.0 } }
+            let bars: Vec<f64> = if !long_enough(seen) { [seen.lo] } else if covered { apart(e.bars, bar_room / 2.0) } else { [] }
+            times = choose_times(plot.x, [micros(b) + e.shift for b in bars], e.shift, x_count, e.days)
+            plot.detail = if e.days { DAY } else if bars.len() == 1 { times.unit } else { time_step((plot.x.hi - plot.x.lo) / style.x_ticks) }
+            time_labels(times, plot.x, e.shift)
+        }
     }
-    let plot = Plot { x, y, cats: e.cats, flip, names: move e.names, band_padding: style.band_padding, bar_room }
-    (move plot, move x_ticks, ticks_of(y, y_step))
+    plot.names = std.mem.take(mut e.names)
+    (move plot, move x_ticks, ticks_of(y, y_step), move times)
 }
 
-priv fn thin(mut t: Ticks, length: f64, room: f64) {
-    let last = std.f64.NEG_INFINITY
+// Labels never touch, and each is shown unless it would touch the last one shown.
+priv fn thin(mut t: Ticks, length: f64, widths: [f64], gap: f64) {
+    t.shown = []
     for i in 0..t.at.len() {
-        let at = t.at[i] * length
-        if at - last < room - SLACK { continue }
+        if t.shown.len() > 0 {
+            let last = t.shown[t.shown.len() - 1]
+            if t.at[i] * length - t.at[last] * length < (widths[i] + widths[last]) / 2.0 + gap - SLACK { continue }
+        }
         t.shown.push(i)
-        last = at
     }
 }
 
-priv fn lay_out(mut p: Plot, mut side: Ticks, mut below: Ticks, w: f64, h: f64, head: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) {
-    p.top = style.margin + head
-    p.h = std.f64.max(h - p.top - style.label_gap - style.label_size - style.margin, 1.0)
-    thin(mut side, p.h, style.label_line)
+// What surrounds the plot: `head` is the height of the titles above it.
+priv struct Frame { w: f64, h: f64, head: f64, above: str, below: str, margins: redplot.Margins }
+
+priv fn lay_out(mut p: Plot, mut side: Ticks, mut below: Ticks, f: Frame, style: redplot.Style, measure: (str, f64, bool) -> f64) {
+    let (w, size) = (f.w, style.label_size)
+    p.top = f.margins.top ?? style.margin + f.head
+    let title_room = if f.below == "" { 0.0 } else { style.label_gap + size }
+    p.h = std.f64.max(f.h - p.top - (f.margins.bottom ?? style.label_gap + size + title_room + style.margin), 1.0)
+    thin(mut side, p.h, [style.label_line for _l in side.labels], 0.0)
     let side_width: f64 = 0.0
-    for i in side.shown { side_width = std.f64.max(side_width, measure(side.labels[i], style.label_size, false)) }
+    for i in side.shown { side_width = std.f64.max(side_width, measure(side.labels[i], size, false)) }
     // A long category name may not push the plot out of the chart.
-    p.left = style.margin + std.f64.min(side_width, w * style.side_share) + style.label_gap
-    let longest: u64 = 0
-    for i in 0..below.labels.len() { if below.labels[i].len() > below.labels[longest].len() { longest = i } }
-    let width = if below.labels.len() > 0 { measure(below.labels[longest], style.label_size, false) } else { 0.0 }
-    let right = style.margin
+    p.left = f.margins.left ?? style.margin + std.f64.min(side_width, w * style.side_share) + style.label_gap
+    let right = f.margins.right ?? style.margin
+    let widths = label_widths(below, size, measure)
     if below.at.len() > 0 {
         let last = below.at.len() - 1
-        for i in [0u64, last] { width = std.f64.max(width, measure(below.labels[i], style.label_size, false)) }
-        let half = width / 2.0 + style.label_edge
+        let (half, last_half) = (widths[0] / 2.0 + style.label_edge, widths[last] / 2.0 + style.label_edge)
         let cap = w * style.edge_share
         let (before, after) = (below.at[0], 1.0 - below.at[last])
-        p.left = std.f64.max(p.left, std.f64.min(margin_for(half, before, w - right), cap))
-        // This is the larger one only when both outer labels touch the chart's edges, where each margin depends on the other.
-        if last > 0 { p.left = std.f64.max(p.left, std.f64.min(half - before * (w - 2.0 * half) / (1.0 - before - after), cap)) }
-        right = std.f64.max(right, std.f64.min(margin_for(half, after, w - p.left), cap))
+        if f.margins.left is .None {
+            p.left = std.f64.max(p.left, std.f64.min(margin_for(half, before, w - right), cap))
+            // This is the larger one only when both outer labels touch the chart's edges, where each margin depends on the other.
+            if last > 0 && f.margins.right is .None {
+                p.left = std.f64.max(p.left, std.f64.min(half - before * (w - (half + last_half)) / (1.0 - before - after), cap))
+            }
+        }
+        if f.margins.right is .None { right = std.f64.max(right, std.f64.min(margin_for(last_half, after, w - p.left), cap)) }
     }
     p.w = std.f64.max(w - p.left - right, 1.0)
-    thin(mut below, p.w, width + style.label_gap)
+    thin(mut below, p.w, widths, style.label_gap)
+}
+
+priv fn label_widths(t: Ticks, size: f64, measure: (str, f64, bool) -> f64) -> Vec<f64> {
+    if t.mixed { return [measure(l, size, false) for l in t.labels] }
+    if t.labels.len() == 0 { return [] }
+    let longest: u64 = 0
+    for i in 0..t.labels.len() { if t.labels[i].len() > t.labels[longest].len() { longest = i } }
+    let width = measure(t.labels[longest], size, false)
+    for i in [0u64, t.labels.len() - 1] { width = std.f64.max(width, measure(t.labels[i], size, false)) }
+    [width for _l in t.labels]
 }
 
 // The margin that keeps `half` a label inside the chart when its tick is a `share` of the plot away from it. `room` is the width without the other margin.
@@ -356,6 +475,17 @@ priv fn add_x_labels(mut out: Vec<redplot.Shape>, p: Plot, x: Ticks, style: redp
     for i in x.shown { out.push(label(p, start + x.at[i] * length, x.labels[i], p.flip, style)) }
 }
 
+priv fn add_axis_titles(mut out: Vec<redplot.Shape>, p: Plot, f: Frame, style: redplot.Style, measure: (str, f64, bool) -> f64) {
+    let size = style.label_size
+    if f.above != "" { out.push(Shape.text(style.margin, p.top - style.axis_title_gap - size / 2.0, f.above, size, style.muted)) }
+    if f.below == "" { return }
+    let y = p.top + p.h + 2.0 * style.label_gap + 1.5 * size
+    let half = measure(f.below, size, false) / 2.0
+    if f.w < 2.0 * (half + style.margin) { out.push(Shape.text(style.margin, y, f.below, size, style.muted)); return }
+    let x = std.f64.max(std.f64.min(p.left + p.w / 2.0, f.w - style.margin - half), style.margin + half)
+    out.push(Shape.text(x, y, f.below, size, style.muted, align: .Center))
+}
+
 priv fn label(p: Plot, at: f64, text: str, side: bool, style: redplot.Style) -> redplot.Shape {
     if side { return Shape.text(p.left - style.label_gap, at, text, style.label_size, style.muted, align: .Right) }
     Shape.text(at, p.top + p.h + style.label_gap + style.label_size / 2.0, text, style.label_size, style.muted, align: .Center)
@@ -369,7 +499,7 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, ink: red
             let (from, to) = (turn(p, a.x, a.y), turn(p, b.x, b.y))
             let start = std.f64.min(from.x, to.x)
             let width = std.f64.abs(to.x - from.x)
-            if !p.cats && x0 == x1 {
+            if p.kind != .Category && x0 == x1 {
                 let room = p.bar_room / (p.x.hi - p.x.lo) * p.x_axis().1 * (1.0 - style.band_padding)
                 // Twice, because the inset below takes half of a narrow bar.
                 width = std.f64.max(room, 2.0 * style.bar_min)
@@ -464,9 +594,25 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         shapes.push(Shape.text(w / 2.0, (h + head) / 2.0, "No data", style.label_size, style.muted, align: .Center))
         return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, "No data"), series: [], plot: Plot {}, style: style.clone() }
     }
+    let x_ends = limits(c.x_axis, e.x, e.kind, if e.dates { e.shift } else { 0 }, "x_axis", mut warnings)
+    let y_ends = limits(c.y_axis, e.y, .Number, 0, "y_axis", mut warnings)
+    for v in [x_ends.0, x_ends.1] { if v is .Some(end) { e.x = grow(e.x, end) } }
+    for v in [y_ends.0, y_ends.1] { if v is .Some(end) { e.y = grow(e.y, end) } }
     let seen = e.x
-    let (plot, x, y) = choose_axes(move e, flipped(c), style)
-    if plot.flip { lay_out(mut plot, mut x, mut y, w, h, head, style, measure) } else { lay_out(mut plot, mut y, mut x, w, h, head, style, measure) }
+    let flip = flipped(c)
+    let (above, below) = if flip { (c.x_axis.title.clone(), c.y_axis.title.clone()) } else { (c.y_axis.title.clone(), c.x_axis.title.clone()) }
+    if above != "" { head += style.label_size + style.axis_title_gap }
+    let (left, right) = fixed(c.margins.left, c.margins.right, w, ["left", "right"], mut warnings)
+    let (top, bottom) = fixed(c.margins.top, c.margins.bottom, h, ["top", "bottom"], mut warnings)
+    let frame = Frame { w, h, head, above: move above, below: move below, margins: Margins { top, right, bottom, left } }
+    let (plot, x, y, times) = choose_axes(mut e, c, y_ends, style)
+    while true {
+        if flip { lay_out(mut plot, mut x, mut y, frame, style, measure) } else { lay_out(mut plot, mut y, mut x, frame, style, measure) }
+        // A coarser step reads better than a label left out here and there.
+        if plot.kind != .Time || x.shown.len() == x.at.len() { break }
+        thin_times(mut times)
+        x = time_labels(times, plot.x, plot.shift)
+    }
     add_grid(mut shapes, plot, y, style)
     let series: Vec<Series> = []
     for i in 0..c.layers.len() {
@@ -477,10 +623,15 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         series.push(series_of(c.layers[i], plot, ink, dots))
     }
     add_x_labels(mut shapes, plot, x, style)
-    let across = if plot.cats { span(x.labels[0], x.labels[x.labels.len() - 1]) } else { span(number(seen.lo + 0.0), number(seen.hi + 0.0)) }
+    add_axis_titles(mut shapes, plot, frame, style, measure)
+    let across = match plot.kind {
+        .Category => span(x.labels[0], x.labels[x.labels.len() - 1])
+        .Number => span(number(seen.lo + 0.0), number(seen.hi + 0.0))
+        .Time => span(time_name(micros(seen.lo) + plot.shift, plot.detail), time_name(micros(seen.hi) + plot.shift, plot.detail))
+    }
     let up = span(y.labels[0], y.labels[y.labels.len() - 1])
     // Named as they are seen, because the reader does not know which one the caller calls x.
-    let description = description(c, if plot.flip { "x axis: $up, y axis: $across" } else { "x axis: $across, y axis: $up" })
+    let description = description(c, "${axis_name("x", frame.below)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above)}: ${if flip { across } else { up }}")
     Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
 }
 

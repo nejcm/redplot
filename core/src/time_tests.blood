@@ -1,0 +1,140 @@
+namespace redplot
+
+const HOUR: f64 = 3600.0
+
+fn date(year: i32, month: u8, day: u8) -> std.time.Date { std.time.Date { year, month: std.time.Month(month), day: std.time.Day(day) } }
+
+fn at(year: i32, month: u8, day: u8) -> f64 { std.time.days_from_civil(date(year, month, day)).to_f64() * DAY }
+
+// Any package can bring its own type for a time.
+struct Clock { secs: f64 }
+impl AxisValue for redplot.Clock { fn axis_pos(v: redplot.Clock) -> redplot.Pos { Pos.time(v.secs) } }
+
+fn times(secs: [f64]) -> redplot.Chart { redplot.new().line(secs, { s => Clock { secs: s } }, { _s => 1.0f64 }) }
+
+fn time_bars(secs: [f64]) -> redplot.Chart { redplot.new().bar(secs, { s => Clock { secs: s } }, { _s => 1.0f64 }) }
+
+fn labels(c: redplot.Chart) -> Vec<str> { texts(c.scene(640.0, 320.0, redplot.light(), redplot.estimate).shapes, .Center) }
+
+test "ticks sit on calendar boundaries, and the larger unit is written first and where it changes" {
+    let cases: Vec<(f64, f64, Vec<str>)> = [
+        (at(2026, 3, 5) + 0.02, at(2026, 3, 5) + 0.05, ["Mar 5, 00:00:00.02", "00:00:00.03", "00:00:00.04", "00:00:00.05"]),
+        (at(2026, 3, 5) - 21.0, at(2026, 3, 5) + 21.0, ["Mar 4, 23:59:40", "23:59:50", "Mar 5", "00:00:10", "00:00:20"]),
+        (at(2026, 3, 5) + 6.2 * HOUR, at(2026, 3, 5) + 12.2 * HOUR, ["Mar 5, 07:00", "08:00", "09:00", "10:00", "11:00", "12:00"]),
+        (at(2026, 12, 31) + 10.0 * HOUR, at(2027, 1, 1) + 10.0 * HOUR, ["Dec 31, 12:00", "15:00", "18:00", "21:00", "Jan 1, 2027", "03:00", "06:00", "09:00"]),
+        (at(2024, 2, 27), at(2024, 3, 3), ["Feb 27, 2024", "Feb 28", "Feb 29", "Mar 1", "Mar 2", "Mar 3"]),
+        (at(2026, 12, 29), at(2027, 1, 3), ["Dec 29, 2026", "Dec 30", "Dec 31", "Jan 1, 2027", "Jan 2", "Jan 3"]),
+        (at(1969, 12, 10), at(1970, 2, 1), ["Dec 15, 1969", "Dec 22", "Dec 29", "Jan 5, 1970", "Jan 12", "Jan 19", "Jan 26"]),
+        (at(2025, 10, 6), at(2026, 3, 30), ["Nov 2025", "Dec", "Jan 2026", "Feb", "Mar"]),
+        (at(2021, 1, 1), at(2025, 12, 1), ["Jan 2021", "Jul", "Jan 2022", "Jul", "Jan 2023", "Jul", "Jan 2024", "Jul", "Jan 2025", "Jul"]),
+        (at(1930, 1, 1), at(2030, 1, 1), ["1930", "1940", "1950", "1960", "1970", "1980", "1990", "2000", "2010", "2020", "2030"]),
+        (-2.5e11, 2.5e11, ["-4000", "-2000", "0", "2000", "4000", "6000", "8000"]),
+    ]
+    for (from, to, want) in cases { assert labels(times([from, to])) == want }
+}
+
+test "an offset moves the ticks to the local clock" {
+    let day = times([at(2026, 3, 5), at(2026, 3, 6)])
+    assert labels(day.x_axis(utc_offset: 7200)) == ["Mar 5, 03:00", "06:00", "09:00", "12:00", "15:00", "18:00", "21:00", "Mar 6"]
+    let half = prepared(times([at(2026, 3, 5), at(2026, 3, 5) + 8.0 * HOUR]).x_axis(utc_offset: -12600))
+    // Midnight is at 03:30 UTC, 7/16 of the way.
+    let midnight: Vec<f64> = []
+    for s in half.shapes { if s is .Text { text, x, .. } && text == "Mar 5" { midnight.push(std.f64.round(x)) } }
+    assert midnight == [215.0]
+}
+
+test "an offset beyond a day is ignored with a warning" {
+    let day = [at(2026, 3, 5), at(2026, 3, 6)]
+    let usual = prepared(times(day))
+    for offset in [86401i64, -86401] {
+        let s = prepared(times(day).x_axis(utc_offset: offset))
+        assert s.warnings == ["x_axis: utc_offset ignored, because it is more than a day"]
+        assert s.shapes == usual.shapes
+    }
+    assert prepared(times(day).x_axis(utc_offset: 86400)).warnings.len() == 0
+}
+
+test "min and max widen a time axis" {
+    let day = times([at(2026, 3, 5), at(2026, 3, 6)])
+    assert labels(day.x_axis(min: .Some(at(2026, 3, 3)), max: .Some(at(2026, 3, 8)))) == ["Mar 3, 2026", "Mar 4", "Mar 5", "Mar 6", "Mar 7", "Mar 8"]
+}
+
+fn daily(offset: i64) -> redplot.Chart {
+    redplot.new().bar([date(2026, 3, 1), date(2026, 3, 2), date(2026, 3, 3)], { d => d }, { _d => 1.0f64 }).x_axis(utc_offset: offset)
+}
+
+test "no offset moves a calendar day, nor a min at its midnight" {
+    let usual = prepared(daily(0))
+    for offset in [-18000i64, 19800] {
+        let s = prepared(daily(offset))
+        assert texts(s.shapes, .Center) == ["Mar 1, 2026", "Mar 2", "Mar 3"]
+        assert s.hover(picked(s, 100.0, 100.0)) is .Some(tip) && tip.text == "Mar 1, 2026: 1"
+        assert s.svg().contains("x axis: Mar 1, 2026 to Mar 3, 2026")
+        let wide = prepared(daily(offset).x_axis(utc_offset: offset, min: .Some(at(2026, 3, 1)), max: .Some(at(2026, 3, 3))))
+        assert wide.warnings.len() == 0
+        assert bars(wide) == bars(usual)
+    }
+}
+
+test "a time lands on its own day's bar at local midnight, and only the time's tooltip has a time of day" {
+    let noted = [at(2026, 3, 1) + 5.0 * HOUR, at(2026, 3, 3) + 11.0 * HOUR]
+    let s = prepared(daily(-18000).line(noted, { t => Clock { secs: t } }, { _t => 0.5f64 }, color: .Some(redplot.Rgba { r: 1, g: 2, b: 3, a: 1.0 })))
+    assert texts(s.shapes, .Center) == ["Mar 1, 2026", "Mar 2", "Mar 3"]
+    let first = bars(s)[0]
+    let line = drawn(s, redplot.Rgba { r: 1, g: 2, b: 3, a: 1.0 }).0[0]
+    assert std.f64.round(line[0].x) == std.f64.round(first.0 + first.1 / 2.0)
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(tip) && tip.text.starts_with("Mar 1, 2026: ")
+    assert s.hover(Selection { layer: 1, target: 1 }) is .Some(tip) && tip.text.starts_with("Mar 3, 2026, 06:00: ")
+}
+
+test "ticks that do not fit give way to a coarser step, and the year stays where it changes" {
+    let days = times([at(2026, 11, 20), at(2027, 2, 20)])
+    let narrow = days.scene(300.0, 243.0, redplot.light(), redplot.estimate)
+    assert texts(narrow.shapes, .Center) == ["Dec 2026", "Jan 2027", "Feb"]
+    let months = time_bars([at(2026, 12, 1), at(2027, 1, 1), at(2027, 2, 1), at(2027, 3, 1)])
+    assert texts(months.scene(200.0, 243.0, redplot.light(), redplot.estimate).shapes, .Center) == ["Dec 2026", "Feb 2027"]
+    let evening = times([at(2026, 3, 5) + 16.0 * HOUR, at(2026, 3, 6) + 16.0 * HOUR]).scene(250.0, 243.0, redplot.light(), redplot.estimate)
+    assert texts(evening.shapes, .Center) == ["Mar 6", "12:00"]
+}
+
+test "up to ten time bars are named one by one, and more of them get calendar ticks" {
+    let weeks: Vec<f64> = [at(2026, 3, 1) + i.to_f64() * WEEK for i in 0u64..12]
+    let cases: Vec<(redplot.Chart, Vec<str>)> = [
+        (time_bars([at(2026, 1, 1), at(2026, 2, 1), at(2026, 3, 1), at(2026, 4, 1)]), ["Jan 2026", "Feb", "Mar", "Apr"]),
+        (time_bars([at(2024, 1, 1), at(2025, 1, 1)]), ["2024", "2025"]),
+        (time_bars([at(2026, 3, 5) + 9.5 * HOUR, at(2026, 3, 5) + 10.5 * HOUR]), ["Mar 5, 09:30", "10:30"]),
+        (time_bars(weeks), ["Mar 1, 2026", "Mar 15", "Mar 29", "Apr 12", "Apr 26", "May 10"]),
+        (time_bars([at(2026, 3, 5) + i.to_f64() * DAY for i in 0u64..11]), ["Mar 6, 2026", "Mar 8", "Mar 10", "Mar 12", "Mar 14"]),
+        (time_bars([at(2026, 1, 1)]), ["Jan 1, 2026"]),
+        (time_bars([at(2026, 3, 5), at(2026, 3, 6)]).line([at(2026, 3, 1), at(2026, 3, 20)], { s => Clock { secs: s } }, { _s => 1.0f64 }), ["Mar 2, 2026", "Mar 4", "Mar 6", "Mar 8", "Mar 10", "Mar 12", "Mar 14", "Mar 16", "Mar 18", "Mar 20"]),
+    ]
+    for (c, want) in cases { assert labels(c) == want }
+}
+
+test "monthly bars are equally wide and do not touch" {
+    let s = prepared(time_bars([at(2026, 1, 1), at(2026, 2, 1), at(2026, 3, 1), at(2026, 4, 1)]))
+    assert bars(s) == [(46.0, 83.0), (151.0, 83.0), (246.0, 83.0), (351.0, 83.0)]
+}
+
+test "tooltips and descriptions show dates, with the time of day when some time is not a midnight on the axis's clock" {
+    let hours = prepared(times([at(2026, 3, 5) + 9.0 * HOUR, at(2026, 3, 5) + 9.5 * HOUR, at(2026, 3, 5) + 15.0 * HOUR]).x_axis(utc_offset: 7200))
+    assert hours.hover(picked(hours, 70.0, 100.0)) is .Some(tip) && tip.text == "Mar 5, 2026, 11:30: 1"
+    assert hours.svg().contains("x axis: Mar 5, 2026, 11:00 to Mar 5, 2026, 17:00")
+    let days = prepared(times([at(2026, 3, 5), at(2026, 3, 6)]))
+    assert days.hover(picked(days, 40.0, 100.0)) is .Some(tip) && tip.text == "Mar 5, 2026: 1"
+    let local = prepared(times([at(2026, 3, 5) + 5.0 * HOUR, at(2026, 3, 6) + 5.0 * HOUR]).x_axis(utc_offset: -18000))
+    assert local.hover(picked(local, 40.0, 100.0)) is .Some(tip) && tip.text == "Mar 5, 2026: 1"
+    let month = prepared(times([at(2026, 3, 1) + 9.0 * HOUR, at(2026, 3, 30)]))
+    assert month.hover(picked(month, 40.0, 100.0)) is .Some(tip) && tip.text == "Mar 1, 2026, 09:00: 1"
+}
+
+test "dates and timestamps give a time axis, and other kinds or times in milliseconds are skipped" {
+    let c = redplot.new()
+        .line([date(2026, 3, 5), date(2026, 3, 6)], { d => d }, { _d => 1.0f64 })
+        .line([std.time.Timestamp { ns: 1772755200000000000 }], { t => t }, { _t => 1.0f64 })
+        .line([1.0f64], { n => n }, { _n => 1.0f64 }, name: "Numbers")
+        .line([300000000000.0f64], { ms => Clock { secs: ms } }, { _ms => 1.0f64 }, name: "Milliseconds")
+    let s = prepared(c)
+    assert texts(s.shapes, .Center) == ["Mar 5, 2026", "Mar 6"]
+    assert s.warnings == ["Numbers: skipped 1 that do not fit the time axis", "Milliseconds: skipped 1 with a NaN, infinite or too large value; times are in seconds, not milliseconds"]
+}

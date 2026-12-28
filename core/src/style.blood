@@ -19,6 +19,7 @@ pub struct Style {
     priv label_gap: f64
     priv label_line: f64
     priv label_edge: f64
+    priv axis_title_gap: f64
     priv side_share: f64
     priv edge_share: f64
     priv x_ticks: f64
@@ -107,6 +108,8 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         label_gap: 8.0
         label_line: 14.0
         label_edge: 4.0
+        // Between the left axis's title and the plot, where the top label takes half a line.
+        axis_title_gap: 12.0
         // The most of the chart's width that labels on the left, and an outer label below, may take from the plot.
         side_share: 0.5
         edge_share: 0.25

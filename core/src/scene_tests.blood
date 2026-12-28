@@ -699,3 +699,60 @@ test "extreme but finite values still lay out" {
         assert texts(s.shapes, .Right).len() < 15
     }
 }
+
+// Two points from (2, 10) to (8, 40).
+fn slope() -> redplot.Chart {
+    let rows: Vec<Dot> = [Dot { x: 2.0, y: 10.0 }, Dot { x: 8.0, y: 40.0 }]
+    redplot.new().line(rows, { r => r.x }, { r => r.y })
+}
+
+test "min, max and ticks set an axis, and an end the caller sets is not rounded" {
+    let zero = prepared(slope().y_axis(min: .Some(0.0)))
+    assert texts(zero.shapes, .Right) == ["0", "10", "20", "30", "40"]
+    let few = prepared(slope().x_axis(min: .Some(0.0), max: .Some(12.0), ticks: 3).y_axis(max: .Some(55.0), ticks: 3))
+    assert texts(few.shapes, .Center) == ["0", "5", "10"]
+    assert texts(few.shapes, .Right) == ["0", "20", "40"]
+    // x 8 of 12, and 15 of 55 below the top.
+    let end = drawn(few, BLUE).0[0][1]
+    assert (std.f64.round(end.x), std.f64.round(end.y)) == (307.0, 67.0)
+    // A grid line per tick, so the labels alone would not show an absurd count.
+    assert prepared(slope().y_axis(ticks: 100000)).shapes.len() < 100
+}
+
+test "an axis setting that cannot be used is ignored with a warning" {
+    let nan = std.f64.NAN
+    let usual = prepared(slope())
+    let cases: Vec<(redplot.Chart, Vec<str>)> = [
+        (slope().x_axis(min: .Some(3.0)).y_axis(max: .Some(30.0)), ["x_axis: min ignored, because there are values below it", "y_axis: max ignored, because there are values above it"]),
+        (slope().x_axis(min: .Some(nan), max: .Some(std.f64.INFINITY)), ["x_axis: min ignored, because it is NaN, infinite or too large", "x_axis: max ignored, because it is NaN, infinite or too large"]),
+        (slope().x_axis(utc_offset: 3600), ["x_axis: utc_offset ignored, because the axis has no times"]),
+        (slope().margins(top: .Some(-1.0), left: .Some(nan)), ["margins: left ignored, because it is negative, NaN or infinite", "margins: top ignored, because it is negative, NaN or infinite"]),
+        (slope().margins(left: .Some(300.0), right: .Some(200.0)), ["margins: left and right ignored, because they leave no room for the plot"]),
+    ]
+    for (c, want) in cases {
+        let s = prepared(c)
+        assert s.warnings == want
+        assert s.shapes == usual.shapes
+    }
+    let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
+    assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
+}
+
+test "fixed margins are kept, and the other sides still fit their labels" {
+    let s = prepared(slope().margins(left: .Some(100.0), bottom: .Some(43.0)))
+    // The last label is 20 px wide and keeps 4 px to the edge, so the plot ends at 438.
+    assert drawn(s, BLUE).0[0] == [Pt { x: 100.0, y: 200.0 }, Pt { x: 438.0, y: 12.0 }]
+}
+
+test "axis titles sit above the left axis and under the bottom one, and follow a horizontal chart" {
+    let up = prepared(slope().x_axis(title: "Week").y_axis(title: "Visits"))
+    let flat = prepared(redplot.new().line([Dot { x: 2.0, y: 10.0 }], { r => r.x }, { r => r.y }, horizontal: true).x_axis(title: "Week").y_axis(title: "Visits"))
+    assert texts(up.shapes, .Left) == ["Visits"]
+    // Without titles the plot runs from 12 to 212.
+    assert (drawn(up, BLUE).0[0][1].y, drawn(up, BLUE).0[0][0].y) == (35.0, 193.0)
+    // The labels' middle is at 193 + 8 + 5.5, and the title's one 11 px line and an 8 px gap further down.
+    let week: Vec<f64> = []
+    for s in up.shapes { if s is .Text { text, y, .. } && text == "Week" { week.push(y) } }
+    assert week == [225.5]
+    assert texts(flat.shapes, .Left) == ["Week"]
+}

@@ -14,7 +14,7 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
     if !(x >= p.left - r && x <= p.left + p.w + r && y >= p.top - r && y <= p.top + p.h + r) { return .None }
     let inside = x >= p.left && x <= p.left + p.w && y >= p.top && y <= p.top + p.h
     let to = turn(p, x, y)
-    let (band, reach) = if p.cats { (slot_center(p, to.x), slot_of(p) / 2.0) } else { (to.x, std.f64.INFINITY) }
+    let (band, reach) = if p.kind == .Category { (slot_center(p, to.x), slot_of(p) / 2.0) } else { (to.x, std.f64.INFINITY) }
     let best: Option<redplot.Selection> = .None
     let on_dot = false
     let near = std.f64.INFINITY
@@ -59,7 +59,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let at = picked.px
     let along = turn(s.plot, at.x, at.y).x
     let st = s.style
-    let under = if s.plot.cats {
+    let under = if s.plot.kind == .Category {
         let slot = slot_of(s.plot)
         let inset = std.f64.min(st.band_inset, slot / 4.0)
         stripe(s.plot, slot_center(s.plot, along) - slot / 2.0 + inset, slot - 2.0 * inset, st.band, st.band_radius)
@@ -80,7 +80,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
             for t in s.series[i].spots { if turn(s.plot, t.px.x, t.px.y).x == along { rows.push((i, number(t.value))) } }
         }
     }
-    let title = match picked.x { .Cat { name, .. } => name.clone(), .Num(n) => number(n), .Missing => "" }
+    let title = match picked.x { .Cat { name, .. } => name.clone(), .Num(n) => number(n), .Time(t) => time_name(micros(t) + s.plot.shift, if s.plot.days { DAY } else { std.f64.min(s.plot.detail, DAY / 2.0) }), .Day(t) => time_name(micros(t), DAY), .Missing => "" }
 
     let text = "$title: "
     for i in 0..rows.len() {

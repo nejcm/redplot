@@ -21,10 +21,11 @@ priv fn part(r: Range, v: f64) -> f64 { (v - r.lo) / (r.hi - r.lo) }
 
 priv fn largest(r: Range) -> f64 { std.f64.max(std.f64.abs(r.lo), std.f64.abs(r.hi)) }
 
+priv fn wide(r: Range, noise: f64) -> bool { r.hi - r.lo > std.f64.max(largest(r) * noise, TINY) }
+
 priv fn open(r: Range, noise: f64) -> Range {
     let size = largest(r)
-    let span = r.hi - r.lo
-    if span > TINY && span > size * noise { return r }
+    if wide(r, noise) { return r }
     if size <= TINY { return Range { lo: r.lo, hi: r.lo + 1.0 } }
     Range { lo: r.lo - size * 0.1, hi: r.hi + size * 0.1 }
 }
@@ -38,6 +39,20 @@ priv fn tick_step(r: Range, count: f64) -> f64 {
     let power = std.f64.pow(10.0, std.f64.floor(std.f64.log10(raw)))
     let ratio = raw / power
     power * (if ratio >= 7.07 { 10.0 } else if ratio >= 3.16 { 5.0 } else if ratio >= 1.41 { 2.0 } else { 1.0 })
+}
+
+// The next coarser step: 1, 2, 5, 10.
+priv fn next_step(step: f64) -> f64 { tick_step(Range { lo: 0.0, hi: 2.0 * step }, 1.0) }
+
+// Few ticks can mean a step so long that no two of them lie on the axis.
+priv fn axis_step(r: Range, count: f64) -> f64 {
+    let step = tick_step(r, count)
+    let more = count
+    while more < 5.0 && ticks(r, step).len() < 2 {
+        more += 1.0
+        step = tick_step(r, more)
+    }
+    step
 }
 
 priv fn ticks(r: Range, step: f64) -> Vec<f64> {
