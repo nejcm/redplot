@@ -472,7 +472,8 @@ priv fn label_widths(t: Ticks, size: f64, measure: (str, f64, bool) -> f64) -> V
 }
 
 // The margin that keeps `half` a label inside the chart when its tick is a `share` of the plot away from it. `room` is the width without the other margin.
-priv fn margin_for(half: f64, share: f64, room: f64) -> f64 { (half - share * room) / (1.0 - share) }
+// A tick at the plot's far edge does not move with this margin, so none helps it.
+priv fn margin_for(half: f64, share: f64, room: f64) -> f64 { if share < 1.0 { (half - share * room) / (1.0 - share) } else { 0.0 } }
 
 priv fn add_grid(mut out: Vec<redplot.Shape>, p: Plot, y: Ticks, style: redplot.Style) {
     let (start, length) = p.x_axis()
@@ -480,8 +481,9 @@ priv fn add_grid(mut out: Vec<redplot.Shape>, p: Plot, y: Ticks, style: redplot.
         let at = p.level(y.at[i])
         // Rounding can leave a tick just short of a whole pixel, which must not move its line a pixel back.
         out.push(p.rect(start, std.f64.round(at - style.grid_width / 2.0 + SLACK), length, style.grid_width, style.grid, 0.0))
-        if y.shown.contains(i) { out.push(label(p, at, y.labels[i], !p.flip, style)) }
     }
+    // After all lines: a box after a text costs a live chart one of its few paint groups.
+    for i in y.shown { out.push(label(p, p.level(y.at[i]), y.labels[i], !p.flip, style)) }
 }
 
 priv fn add_x_labels(mut out: Vec<redplot.Shape>, p: Plot, x: Ticks, style: redplot.Style) {

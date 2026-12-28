@@ -683,7 +683,7 @@ test "hovering a scatter point shows that point's value" {
     assert s.hover(picked(s, 430.0, 20.0)) is .Some(tip) && texts(tip.over, .Left) == ["10", "Trips"] && texts(tip.over, .Right) == ["7"]
 }
 
-test "hover puts the highlight under the chart, a tooltip with every series at that x over it, and the values in its text" {
+test "hover puts the highlight under the chart, a tooltip with every series but scatter at that x over it, and the values in its text" {
     let s = prepared(sales_and_goals())
     let .Some(tip) = s.hover(picked(s, 200.0, 20.0)) else { return assert false }
     assert tip.under.len() == 1
@@ -691,6 +691,9 @@ test "hover puts the highlight under the chart, a tooltip with every series at t
     assert texts(tip.over, .Left) == ["Feb", "Revenue", "Goal"]
     assert texts(tip.over, .Right) == ["80", "60"]
     assert tip.text == "Feb: Revenue 80, Goal 60"
+
+    let trips = sales_and_goals().scatter([Goal { label: "Feb", value: 30.0 }], { r => r.label.clone() }, { r => r.value }, name: "Trips")
+    assert prepared(trips).hover(Selection { layer: 0, target: 1 }) is .Some(own) && own.text == "Feb: Revenue 80, Goal 60"
 }
 
 test "the tooltip stays inside the chart" {

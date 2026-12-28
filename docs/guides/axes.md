@@ -58,4 +58,4 @@ Times are shown in UTC unless you give an offset. This chart shows them two hour
 - The offset is fixed. It does not follow daylight saving.
 - It moves a `Timestamp`, but never a `Date`: 5 March stays 5 March.
 - `min` and `max` on a time axis are seconds since 1970-01-01 UTC. If every x is a `Date`, use the midnight of a day as if it were UTC.
-- If your times are plain numbers of seconds, `redplot.Pos.time(seconds)` makes a position that only [custom layers](./custom-layers) can use. For the built-in charts, return `std.time.Timestamp { ns: seconds * 1000000000 }`, with whole seconds as an `i64`.
+- If your times are plain numbers of seconds, return `std.time.Timestamp { ns: (seconds * 1000000000.0).to_i64() }`, with the seconds as an `f64`.

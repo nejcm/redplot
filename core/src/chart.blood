@@ -11,6 +11,7 @@ pub fn Pos.cat(name: str, shift: f64) -> redplot.Pos { .Cat { name: name.clone()
 /// The y of a row without a value, in its marks and in its target: the row keeps its place on the x axis, draws nothing, cannot be selected and gives no warning. As an x it has no place, so the mark is skipped with a warning.
 pub fn Pos.missing() -> redplot.Pos { .Missing }
 
+/// A point on the axes. Experimental until 1.0: build it with `At.new`.
 @derive(Eq, Show) pub struct At { x: redplot.Pos, y: redplot.Pos }
 pub fn At.new(move x: redplot.Pos, move y: redplot.Pos) -> redplot.At { At { x: move x, y: move y } }
 
@@ -61,7 +62,7 @@ priv enum Place { Overlaid }
 /// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, or by distance in both directions. Experimental until 1.0.
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
 
-/// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes.
+/// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with `Target.new`.
 pub struct Target { at: redplot.At, row: u64 }
 pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at: move at, row } }
 
@@ -167,7 +168,7 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
     move c
 }
 
-/// `horizontal`, `dash` and `marker` work as they do on `Layer`: bars ignore both with a warning, and scatter layers ignore `dash` with one.
+/// `horizontal`, `dash` and `marker` work as they do on `Layer`: bars ignore `dash` and `marker` with a warning, and scatter layers ignore `dash` with one.
 pub struct Opts { name: str = "", horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
 
 /// Adds a bar from zero to `y` for each row.

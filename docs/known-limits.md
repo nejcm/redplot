@@ -33,7 +33,7 @@
 - Dashes and markers repeat after four layers, and colours after six.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
 - A title wider than the chart is cut off.
-- SVG files use estimated text widths, so space around labels can be a little too large. In live charts, emoji get a little too little space.
+- SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. In live charts, emoji get a little too little space.
 - Translucent areas over other shapes look slightly different in SVG and in live charts.
 - A chart less than about 90 pixels wide can have a tooltip wider than itself.
 
@@ -42,7 +42,7 @@
 - In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
 - A Blood UI node that you put over a chart also covers its tooltip. If you place it with `live.scene()`, it uses the old size until you answer `.Resized`.
 - After the window gets smaller, the next arrow key can start from an end of the chart.
-- With about twelve heavy charts in one window, a tooltip can end up under a line. In one very mixed chart, a box can end up under an earlier line.
+- With about nine heavy charts in one window, a tooltip can end up under a line. In one very mixed chart, a box can end up under an earlier line.
 - A chart changed outside `on` shows only after [`invalidate()`](./guides/tooltips-and-clicks#other-data).
 - Two charts in one app need [their own state and message](./guides/tooltips-and-clicks#several-charts).
 - A `match` on `redplot.ui.Event` must end with `_ =>`, because later versions may add events.

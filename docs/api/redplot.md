@@ -277,10 +277,10 @@ Gives the page colour, for painting the page around a live chart.
 ### Rgba
 
 ```blood
-pub struct Rgba { r: u8, g: u8, b: u8, a: f32 }
+pub struct Rgba { r: u8, g: u8, b: u8, a: f32 = 1.0 }
 ```
 
-A colour as in CSS: red, green and blue from 0 to 255, and opacity from 0 to 1.
+A colour as in CSS: red, green and blue from 0 to 255, and opacity from 0 to 1. Without `a` it is opaque.
 
 ## Scenes and selections
 

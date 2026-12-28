@@ -87,11 +87,13 @@ priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, mut looks: Vec
     }
     for i in 0..entries.len() {
         let e = entries[i]
-        let y = start + (e.1 + 0.5) * line
         looks[named[i]].key = .Some(out.len())
-        let look = looks[named[i]]
-        add_key(mut out, e.0, y, look, style)
-        out.push(Shape.text(e.0 + key_width(look, style) + style.legend_pad, y, e.2, size, style.muted))
+        add_key(mut out, e.0, start + (e.1 + 0.5) * line, looks[named[i]], style)
+    }
+    // After all keys, as in `add_grid`.
+    for i in 0..entries.len() {
+        let e = entries[i]
+        out.push(Shape.text(e.0 + key_width(looks[named[i]], style) + style.legend_pad, start + (e.1 + 0.5) * line, e.2, size, style.muted))
     }
     if more != "" { out.push(Shape.text(x, start + (row + 0.5) * line, more, size, style.muted)) }
     gap + (row + 1.0) * line

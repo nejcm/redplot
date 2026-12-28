@@ -135,7 +135,7 @@ blood build charts.live.main -o live
 - In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
 - Two charts in one app each need their own message and their own state.
 - A node of your own over a chart also covers its tooltip.
-- With about twelve heavy charts in one window, a tooltip can end up under a line.
+- With about nine heavy charts in one window, a tooltip can end up under a line.
 - Data changed outside `on` shows only after `invalidate()` on your `ui.Scene`.
 - A function that returns a constant needs its type: `{ r => 4.0f64 }`.
 - A `match` on `redplot.ui.Event` must end with `_ =>`, because later versions may add events.

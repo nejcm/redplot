@@ -95,6 +95,10 @@ test "ticks that do not fit give way to a coarser step, and the year stays where
     assert texts(months.scene(200.0, 243.0, redplot.light(), redplot.estimate).shapes, .Center) == ["Dec 2026", "Feb 2027"]
     let evening = times([at(2026, 3, 5) + 16.0 * HOUR, at(2026, 3, 6) + 16.0 * HOUR]).scene(250.0, 243.0, redplot.light(), redplot.estimate)
     assert texts(evening.shapes, .Center) == ["Mar 6", "12:00"]
+    // The one tick left is at the plot's left edge, where no right margin makes room for its 240 px.
+    let lone = times([at(2026, 3, 5), at(2026, 3, 6)]).scene(150.0, 243.0, redplot.light()) { (t: str, _size: f64, _bold: bool) -> f64 => if t.starts_with("Mar") { 240.0 } else { 20.0 } }
+    assert texts(lone.shapes, .Center) == ["Mar 5, 2026"]
+    assert (lone.plot.left, lone.plot.w) == (40.0, 98.0)
 }
 
 test "up to ten time bars are named one by one, and more of them get calendar ticks" {

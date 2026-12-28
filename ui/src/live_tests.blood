@@ -361,16 +361,22 @@ test "dashes keep their pattern along the line and around a bend" {
     assert bent == [[start, redplot.Pt { x: 6.0, y: 50.0 }], [redplot.Pt { x: 10.0, y: 50.0 }, corner, redplot.Pt { x: 13.0, y: 53.0 }], [redplot.Pt { x: 13.0, y: 57.0 }, redplot.Pt { x: 13.0, y: 60.0 }]]
 }
 
-test "bars added after a line are painted over it" {
+test "bars added after a line are painted over it, however many ticks there are" {
     let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }]
-    let chart = redplot.new().line(sales, { r => r.month.clone() }, { r => r.revenue }).bar(sales, { r => r.month.clone() }, { r => r.revenue })
-    let d = redplot.ui.prepare(move chart, 400.0, 200.0, redplot.light(), redplot.ui.estimated()).drawing
+    let chart = redplot.new().line(sales, { r => r.month.clone() }, { r => r.revenue }).bar(sales, { r => r.month.clone() }, { r => r.revenue }).y_axis(ticks: 35)
+    let d = redplot.ui.prepare(move chart, 640.0, 800.0, redplot.light(), redplot.ui.estimated()).drawing
     let count = d.scene.shapes.len()
     let lines = [i for i in 0..count if d.scene.shapes[i] is .Path { .. }]
     let rects = [i for i in 0..count if d.scene.shapes[i] is .Rect { .. }]
     let (line, bar) = (lines[lines.len() - 1], rects[rects.len() - 1])
     // A group ends between them.
     assert [true for (end, _) in d.groups if line < end && end <= bar].len() == 1
+}
+
+test "a chart with bars, a line, a legend and ticks takes three paint groups" {
+    let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }]
+    let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue").line(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Goal")
+    assert redplot.ui.prepare(move chart, 640.0, 320.0, redplot.light(), redplot.ui.estimated()).drawing.groups.len() == 3
 }
 
 fn draw_band(flags: u32) -> u32 { (flags & ui.engine.QUAD_DRAW_BAND_MASK) >> ui.engine.QUAD_DRAW_BAND_SHIFT }

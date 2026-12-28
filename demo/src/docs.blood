@@ -11,7 +11,7 @@ fn points() -> Vec<Point> { [Point { x: 1.0, y: 3.0 }, Point { x: 2.0, y: 5.0 },
 
 fn bar_color(sales: [Sale]) -> redplot.Chart {
     // #region bar-color
-    let green = redplot.Rgba { r: 22, g: 163, b: 74, a: 1.0 }
+    let green = redplot.Rgba { r: 22, g: 163, b: 74 }
     redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue", color: .Some(green))
     // #endregion bar-color
 }
@@ -87,8 +87,8 @@ fn described(move chart: redplot.Chart) -> redplot.Chart {
 
 fn own_theme(chart: redplot.Chart) -> str {
     // #region themed
-    let paper = redplot.Rgba { r: 250, g: 245, b: 235, a: 1.0 }
-    let ink = redplot.Rgba { r: 60, g: 40, b: 30, a: 1.0 }
+    let paper = redplot.Rgba { r: 250, g: 245, b: 235 }
+    let ink = redplot.Rgba { r: 60, g: 40, b: 30 }
     let svg = chart.svg(640.0, 320.0, redplot.themed(paper, ink))
     // #endregion themed
     svg
