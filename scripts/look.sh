@@ -144,7 +144,7 @@ echo "</div><h3>5. The top number sits close under the title</h3>"
 echo "<p>There are 11 pixels between the title and the top number of the left axis. Shown at twice the size.</p><div class=row>"
 zoom light bar.svg 2 0 0 "SVG, twice the size"; zoom light bar-light-2.png 2 0 0 "Live, twice the size"
 echo "</div><h3>6. The title and the text</h3>"
-echo "<p>The title is 14 pixels and semibold. All text uses the computer's own font (system-ui), so it looks different on other systems. Live text looks thinner than the SVG's, most of all the grey labels. Real size.</p><div class=row>"
+echo "<p>The title is 14 pixels and semibold. All text uses the computer's own font (system-ui), so it looks different on other systems. Live text looks thinner than the SVG's, most of all the grey labels. The SVG estimates how wide a text is and the live chart measures it, so one can show more axis labels than the other, most of all with long dates. Real size.</p><div class=row>"
 svg_and_live line
 echo "</div><h3>7. The legend and the left edge</h3>"
 echo "<p>The names in the legend stand further apart in the SVG, and the live plot starts up to about three pixels further right. In the horizontal bar chart it starts four further left. Shown at twice the size.</p><div class=row>"

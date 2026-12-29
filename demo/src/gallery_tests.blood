@@ -22,6 +22,7 @@ test "one SVG for light and dark holds both pictures of every gallery chart" {
             for class in tag.before.split(" ") {
                 let parts = class.split("-")
                 assert body.before.contains(".$class{${parts[1]}:#${parts[3]}}")
+                assert shape.contains("${parts[1]}=\"#${parts[2]}\"")
                 shape = shape.replace("${parts[1]}=\"#${parts[2]}\"", "${parts[1]}=\"#${parts[3]}\"")
             }
             night.push("$shape>${end.after}")

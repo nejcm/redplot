@@ -544,10 +544,10 @@ priv const MOST_TICKS: u64 = 50
 
 priv fn tick_count(o: redplot.Axis, usual: f64) -> f64 { if o.ticks == 0 { usual } else { std.num.min(o.ticks, MOST_TICKS).to_f64() } }
 
-// Whole numbers such as years have nothing to show between them.
+// Whole numbers such as years have nothing to show between them, but 0% and 100% do.
 priv fn number_step(r: Range, count: f64, o: redplot.Axis, whole: bool) -> f64 {
     let step = axis_step(r, count)
-    fitting_step(step, if whole && o.decimals is .None { Axis { decimals: .Some(0) } } else { o.clone() }) { _s => r }
+    fitting_step(step, if whole && o.decimals is .None && o.format != .Percent { Axis { decimals: .Some(0) } } else { o.clone() }) { _s => r }
 }
 
 priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Option<f64>), style: redplot.Style, dates: Dates) -> (Plot, Ticks, Ticks, Times) {

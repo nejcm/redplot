@@ -758,7 +758,7 @@ def rounds_of_time(first, last):
 
 def finest_part(pattern):
     units = {"Y": 360 * 86400, "y": 360 * 86400, "m": 30 * 86400, "b": 30 * 86400, "B": 30 * 86400, "H": 3600, "M": 60, "S": 1, "T": 1}
-    return min(units.get(part, 86400) for part in re.findall("%-?([A-Za-z])", pattern))
+    return min(units.get(part, 86400) for part in re.findall("%-?([A-Za-z])", pattern.replace("%%", "")))
 
 
 def check_dates(lines, svg, kind):
@@ -785,7 +785,7 @@ def check_dates(lines, svg, kind):
     counts["described dates"] += 2
     found = re.search(r"x axis: (.*), y axis", svg)
     # Over a few days the time of day follows, where the pattern has none.
-    clock = "" if kind == "days" or last - first > timedelta(days=7) or re.search("%-?[HMST]", pattern) else ", %H:%M"
+    clock = "" if kind == "days" or last - first > timedelta(days=7) or finest_part(pattern) < 86400 else ", %H:%M"
     a, b = first.strftime(pattern + clock), last.strftime(pattern + clock)
     want = a if a == b else f"{a} to {b}"
     expect(found and found[1] == want, f"{pattern} {offset}: the description says {found and found[1]!r}, not {want!r}")
