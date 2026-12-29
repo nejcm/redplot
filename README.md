@@ -149,7 +149,7 @@ blood build charts.live.main -o live
 
 ## More
 
-The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come live charts on the documentation site. [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
+The documentation site has every chart with its code, guides, the API and the full list of limits, and its charts can be tried in the browser. Its source is in [`docs/`](docs/). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
 
 ## Working on redplot
 

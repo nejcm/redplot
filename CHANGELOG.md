@@ -10,6 +10,7 @@
 - Pie and donut charts: `.pie(rows, name, value)` with `hole:` in `PieOpts`.
 - `Chart.z_axis` for the title, scale and number format of values that lie on neither axis.
 - For custom layers: `Mark.band`, `Mark.bubble`, `Mark.cell`, `Mark.slice`, `Target.z` and `Pick.Inside`.
+- Charts on the documentation site answer the pointer, touch, clicks and arrow keys, using hover tables worked out by redplot beforehand.
 
 ### Changed
 

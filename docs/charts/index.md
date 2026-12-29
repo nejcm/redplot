@@ -2,6 +2,8 @@
 
 Every chart starts with `redplot.new()`. Each method below adds one layer, and [layers can share a chart](./combined).
 
+The charts on these pages answer the pointer and, after Tab or a click, the arrow keys. The line below a chart shows what `.Click` would give your app.
+
 ## [Bar](./bar)
 
 Compares amounts between categories, or over a few dates.

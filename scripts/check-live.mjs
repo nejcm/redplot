@@ -21,8 +21,9 @@ for (const line of rows) {
     const json = readFileSync(here(`../gallery/${name}.json`), 'utf8')
     ;[chart, table, current] = [name, JSON.parse(json), -1]
     charts++
-    const { back, shapes } = parts(svg)
-    if (!svg.endsWith(`</desc>\n${back}${shapes}</svg>\n`)) mismatch(`${name}.svg does not split into a background and shapes`)
+    let ok = false
+    try { const { back, shapes } = parts(svg); ok = svg.endsWith(`</desc>\n${back}${shapes}</svg>\n`) } catch {}
+    if (!ok) mismatch(`${name}.svg does not split into a background and shapes`)
     const gzipped = gzipSync(json).length
     if (gzipped > MAX_GZIP_BYTES) mismatch(`${name}.json is ${gzipped} bytes gzipped (limit ${MAX_GZIP_BYTES})`)
   }
@@ -33,6 +34,6 @@ for (const line of rows) {
 }
 
 const tables = readdirSync(here('../gallery')).filter((file) => file.endsWith('.json')).length
-if (charts !== tables) mismatch(`there are answers for ${charts} charts and ${tables} tables`)
+if (!charts || charts !== tables) mismatch(`there are answers for ${charts} charts and ${tables} tables`)
 if (wrong) { console.error(`check-live: ${wrong} of ${count} wrong`); process.exit(1) }
 console.log(`check-live: ${count} answers of ${charts} pictures match the library`)

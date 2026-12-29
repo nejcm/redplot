@@ -24,6 +24,10 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 
 `.Click` arrives when the left button is pressed on a value, or when Enter or Space is pressed. It carries a `Selection`, not your record. `rows` turns that into row numbers in the records you gave to the layer, and `sel.layer` says which layer it was, counted from 0.
 
+<Chart name="bar-stacked" alt="Monthly revenue of four shops on top of each other, with a line for the plan" />
+
+Click a bar or the plan line above to try it: `layer` and `row` in the line below the chart are `sel.layer` and `rows`.
+
 With [`by`](../charts/combined#one-table-many-series), every name is a layer and counts in `sel.layer`. In a [pie or donut](../charts/pie), `sel.layer` counts slices in the same way. The row numbers are still those of your one table.
 
 One part of a [group or stack](../charts/bar#groups-and-stacks) or one slice of a [pie](../charts/pie) can hold several rows. The tooltip then shows their sum, and `rows` gives all of their numbers, so go through the list instead of taking the first. The same goes for a bin of a [histogram](../charts/histogram), whose rows are all those it counts.

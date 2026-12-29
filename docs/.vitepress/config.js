@@ -13,7 +13,7 @@ export default defineConfig({
     ['link', { rel: 'icon', href: '/redplot/redplot-icon.svg' }],
     ['meta', { property: 'og:image', content: 'https://nejcm.github.io/redplot/redplot-social.png' }],
   ],
-  // The pictures are in gallery/. As files, only those of the current theme are loaded.
+  // The pictures and hover tables are in gallery/. As files, only those of the current theme are loaded.
   vite: { publicDir: '../logo', server: { fs: { allow: ['..'] } }, build: { assetsInlineLimit: 0 } },
   // Shiki has no grammar for Blood. Rust's is the closest: it shares nearly all of the keywords.
   markdown: { languageAlias: { blood: 'rust' } },
