@@ -41,7 +41,7 @@ shoot line 1 & jobs="$jobs $!"
 for job in $jobs; do wait "$job" || fail "a live chart could not be drawn"; done
 
 # usage: pic <theme> <file> <caption>
-pic() { echo "<figure class=$1><img src=\"$2\" width=640 height=320 alt=\"\"><figcaption>$3</figcaption></figure>"; }
+pic() { echo "<figure class='$1'><img src=\"$2\" width=640 height=320 alt=\"\"><figcaption>$3</figcaption></figure>"; }
 # usage: zoom <theme> <file> <times> <left> <top> <caption>   shows the part of a picture that starts at left, top
 zoom() {
   echo "<figure class=$1><div class=zoom><img src=\"$2\" width=$((640 * $3)) height=$((320 * $3)) style=\"left:-$(($4 * $3))px;top:-$(($5 * $3))px\" alt=\"\"></div><figcaption>$6</figcaption></figure>"
@@ -84,6 +84,7 @@ figcaption { padding: 0 12px; font-size: 13px }
 .app-dark { background: #111; color: #ccc }
 .zoom { position: relative; width: 640px; height: 240px; overflow: hidden }
 .zoom img { position: absolute; max-width: none }
+.grey img { filter: grayscale(1) }
 .corner img { image-rendering: pixelated }
 .swatches figure { width: 200px }
 .swatches i { display: inline-block; width: 100px; height: 60px; vertical-align: top }
@@ -97,7 +98,7 @@ th:first-child, td:first-child { text-align: left }
 <p>Jump to: <a href="#questions">Worth a closer look</a> · <a href="#charts">Every chart</a> · <a href="#states">Keyboard, ordinary screens and app colours</a> · <a href="#numbers">Colour-blind numbers</a></p>
 <h2 id="questions">Worth a closer look</h2>
 <h3>1. The closest colours with red-green colour blindness</h3>
-<p>In light these are the third and fifth series, in dark the first and sixth. The names under the swatches are the two kinds of red-green colour blindness. Lines and dots also differ by dash or shape; bars do not.</p>
+<p>In light these are the third and fifth series, in dark the first and sixth. The names under the swatches are the two kinds of red-green colour blindness. Lines and dots also differ by dash or shape. Bars in a group or stack have names where they fit, and other bars have neither.</p>
 HTML
 [ -z "$stale" ] || echo "<p class=close>The series colours have changed since these swatches and the numbers below were worked out.</p>"
 echo "<div class='row swatches'>"
@@ -137,6 +138,11 @@ echo "<p>At a sharp bend the line's corner is round in the SVG and square in the
 pic light sharp-bends.svg "SVG, light"; pic light sharp-bends-light-2.png "Live, light"
 echo "</div><div class='row corner' style='margin-top:12px'>"
 zoom light sharp-bends.svg 8 47 58 "SVG, eight times the size"; zoom light sharp-bends-light-2.png 8 47 58 "Live, eight times the size"
+echo "</div><h3>11. Groups and stacks without colour</h3>"
+echo "<p>The live pictures in grey. Names, gaps and the order in the legend have to tell the parts apart.</p><div class=row>"
+for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps; do
+  pic "light grey" "$name-light-2.png" "$name, light"; pic "dark grey" "$name-dark-2.png" "$name, dark"
+done
 echo "</div><h2 id=charts>Every chart</h2>"
 for name in $all; do
   case $name in overlapping-bars | five-lines | see-through | sharp-bends) continue ;; esac

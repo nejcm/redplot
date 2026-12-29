@@ -40,6 +40,8 @@ With `step: true` a value holds until the next x, as in a [stepped line](./line#
 
 <<< ../../demo/src/docs.blood#area-step
 
+Hovering shows the nearest point, so past the middle of a flat part it is the next one.
+
 In a stack, the first area decides for all of them, because they share their edges. A later area that asks for steps by itself gets a [warning](../guides/missing-data#warnings).
 
 ## Good to know

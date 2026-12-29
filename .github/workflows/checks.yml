@@ -25,4 +25,5 @@ jobs:
       - run: scripts/blood check
       - run: scripts/blood test
       - run: scripts/snapshots.sh
+      - run: python3 scripts/check-maths.py
       - run: node docs/check-api.js

@@ -30,6 +30,7 @@ With `step: true` a value holds until the next x, then jumps to the next value. 
 
 - Between categories, the change is halfway from one to the next.
 - A missing value ends the line at the last x that has one.
+- Hovering shows the nearest point. Past the middle of a flat part, that is the next one.
 - To hold the last value longer, add a row where it ends, like the one at 24 here.
 
 ## Good to know

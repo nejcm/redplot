@@ -1,0 +1,73 @@
+namespace demo.maths
+
+struct Row { series: str, x: f64, y: Option<f64> }
+
+// The generator of POSIX's `rand`, so that every run draws the same tables.
+fn next(mut seed: u64, below: u64) -> u64 {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    seed / 65536 % below
+}
+
+// Series Up is never negative, Down never positive, and Both is mixed. The third x has only zeros and the fourth only missing values.
+fn table(mut seed: u64) -> Vec<Row> {
+    let xs: Vec<f64> = [4.0, 0.3, 2.5, 7.0, 1.2, 5.5, 3.1, 6.0, -1.0, 8.4]
+    let names = ["Up", "Both", "Down", "Also up"]
+    let rows: Vec<Row> = []
+    for i in 0..xs.len() {
+        for n in 0..names.len() {
+            if i != 3 && next(mut seed, 8) == 0 { continue }
+            for again in 0..if i == 1 || next(mut seed, 4) == 0 { 2u64 } else { 1u64 } {
+                let size = (next(mut seed, 900) + 1).to_f64() / 10.0
+                let value = if n == 2 || (n == 1 && next(mut seed, 2) == 0) { -size } else { size }
+                let y: Option<f64> = match next(mut seed, 12) { 0 => .None, 1 => .Some(0.0 / 0.0), 2 => .Some(0.0), _ => .Some(value) }
+                if i == 2 { y = .Some(0.0) }
+                if i == 3 { y = .None }
+                rows.push(Row { series: names[n].clone(), x: if i == 1 && again == 1 { 0.1 + 0.2 } else { xs[i] }, y })
+            }
+        }
+    }
+    rows
+}
+
+fn written(y: Option<f64>) -> str { match y { .Some(v) => "$v", .None => "none" } }
+
+fn show(case: str, rows: [Row], move c: redplot.Chart, across: bool, width: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("==> $case\n")?
+    for r in rows { std.sys.Stdio.write_out("row\t${r.series}\t${r.x}\t${written(r.y)}\n")? }
+    let (w, h) = if across { (10000.0f64, width) } else { (width, 10000.0f64) }
+    std.sys.Stdio.write_out(c.legend(true).svg(w, h, redplot.light()))?
+}
+
+fn draw(area: bool, words: bool, rows: [Row], o: redplot.Opts<Row>) -> redplot.Chart {
+    let c = redplot.new()
+    if area && words { return c.area(rows, { r => "x${r.x}" }, { r => r.y }, o) }
+    if area { return c.area(rows, { r => r.x }, { r => r.y }, o) }
+    if words { return c.bar(rows, { r => "x${r.x}" }, { r => r.y }, o) }
+    c.bar(rows, { r => r.x }, { r => r.y }, o)
+}
+
+/// Prints tables and their charts for `scripts/check-maths.py`. Charts are 10,000 pixels long along the values, because an SVG has two decimals.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let seed: u64 = 1
+    for (mark, place) in [("bar", redplot.Place.Grouped), ("bar", redplot.Place.Stacked), ("bar", redplot.Place.Percent), ("area", redplot.Place.Stacked), ("area", redplot.Place.Percent)] {
+        for across in [false, true] {
+            for words in [true, false] {
+                let rows = table(mut seed)
+                let c = draw(mark == "area", words, rows, redplot.Opts { by: { r => r.series.clone() }, place: place, horizontal: across })
+                show("$mark $place ${if across { "horizontal" } else { "upright" }} ${if words { "category" } else { "number" }}", rows, move c, across, 3000.0)?
+            }
+        }
+    }
+    // Tenths fall on the edges of bins 0.1 wide, and whole numbers on those of the automatic ones.
+    for (width, share, most) in [(0.1f64, 10.0f64, 30u64), (2.5, 10.0, 400), (0.0, 10.0, 800), (0.0, 1.0, 90), (0.0, 1.0, 4)] {
+        for across in [false, true] {
+            let rows: Vec<Row> = []
+            for i in 0u64..120 {
+                let value = (next(mut seed, most).to_f64() - (most / 3).to_f64()) / share
+                rows.push(Row { series: "Rows", x: 0.0, y: match i { 7 => .None, 8 => .Some(0.0 / 0.0), _ => .Some(value) } })
+            }
+            let c = redplot.new().histogram(rows, { r => r.y }, name: "Rows", bin_width: width, horizontal: across)
+            show("histogram $width ${if across { "horizontal" } else { "upright" }} number", rows, move c, across, 10000.0)?
+        }
+    }
+}

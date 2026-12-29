@@ -30,4 +30,4 @@ An SVG has its own background. A live chart does not: paint the page in the styl
 
 ## Differences between series
 
-Colour is not the only difference between series. Lines also get their own dash, and scatter layers their own marker. The exception is bars on top of each other.
+Colour is not the only difference between series. Lines also get their own dash, and scatter layers their own marker. Bars in a [group or stack](../charts/bar#groups-and-stacks) have the name of their series written on them where it fits. The exception is bars and histograms that overlap.

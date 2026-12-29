@@ -45,12 +45,54 @@ fn sharp_bends() -> redplot.Chart {
         .title("Level per day")
 }
 
+fn stacked_negative() -> redplot.Chart {
+    redplot.new()
+        .bar(months(), { r => r.name.clone() }, { r => r.income }, name: "Income", place: .Stacked)
+        .bar(months(), { r => r.name.clone() }, { r => -r.costs }, name: "Costs", place: .Stacked)
+        .bar(months(), { r => r.name.clone() }, { r => r.goal - 430.0 }, name: "Investments", place: .Stacked)
+        .title("Money in and out")
+}
+
+fn grouped_horizontal() -> redplot.Chart {
+    let first = months()
+    first.truncate(3)
+    redplot.new()
+        .bar(first, { r => r.name.clone() }, { r => r.income }, name: "Income", place: .Grouped, horizontal: true)
+        .bar(first, { r => r.name.clone() }, { r => r.costs }, name: "Costs", place: .Grouped)
+        .title("Income and costs, side by side")
+}
+
+fn three_areas(place: redplot.Place, step: bool) -> redplot.Chart {
+    let names = ["North", "East", "South"]
+    let c = redplot.new()
+    for i in 0..names.len() {
+        let sold = [Reading { day: d + 1, value: (40 + i * 25 + d * 37 % 20).to_f64() } for d in 0..12]
+        c = c.area(sold, { r => r.day }, { r => r.value }, name: names[i].clone(), place: place, step: step)
+    }
+    move c
+}
+
+fn two_histograms() -> redplot.Chart {
+    let bus = [Reading { day: i, value: (18 + i * 7 % 13 + i * 11 % 17).to_f64() } for i in 0u64..80]
+    let bicycle = [Reading { day: i, value: (8 + i * 7 % 11 + i * 5 % 13).to_f64() } for i in 0u64..60]
+    redplot.new()
+        .histogram(bus, { r => r.value }, name: "Bus", bin_width: 4.0)
+        .histogram(bicycle, { r => r.value }, name: "Bicycle", bin_width: 4.0)
+        .title("Trips by duration")
+        .x_axis(suffix: " min")
+}
+
 fn charts() -> Vec<(str, redplot.Chart)> {
     let all = demo.gallery.charts()
     all.push(("overlapping-bars", overlapping_bars()))
     all.push(("five-lines", five_lines()))
     all.push(("see-through", see_through()))
     all.push(("sharp-bends", sharp_bends()))
+    all.push(("stacked-negative", stacked_negative()))
+    all.push(("grouped-horizontal", grouped_horizontal()))
+    all.push(("area-percent", three_areas(.Percent, false).title("Share of sales by region")))
+    all.push(("area-stacked-steps", three_areas(.Stacked, true).title("Sales of all regions")))
+    all.push(("two-histograms", two_histograms()))
     all
 }
 

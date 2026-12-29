@@ -15,7 +15,7 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 - [Range bars](../charts/range-bar): it shows both ends, as in `10 to 40`.
 - [Histograms](../charts/histogram): it shows the edges of the bin and the number of rows in it.
 - Scatter: it shows the dot nearest to the pointer.
-- Numbers have at most six significant digits, but whole parts are never shortened. They follow the [number format](./axes#numbers) of their axis.
+- Numbers have at most six significant digits, but whole parts are never shortened, and the edges of a bin get as many as they need. They follow the [number format](./axes#numbers) of their axis.
 
 ## Clicks
 

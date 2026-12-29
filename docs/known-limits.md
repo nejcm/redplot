@@ -23,7 +23,7 @@
 - `by` cannot use variables from outside. Every name is a layer of its own, so keep it to a few dozen names.
 - Charts are made for up to about 10,000 points per chart. Larger ones work, but get slower.
 - Whole numbers beyond 2<sup>53</sup> are rounded.
-- Tooltips show six significant digits, so 1000.001 reads 1000. Whole parts are never shortened.
+- Tooltips show six significant digits, so 1000.001 reads 1000. Whole parts are never shortened, and the edges of a bin get as many digits as they need.
 - Times after the year 9999 are skipped, because they are usually milliseconds given as seconds.
 
 ## Look
