@@ -15,6 +15,8 @@
 - `Mark` has a new `Quartiles` variant. Only code that matches `Mark` exhaustively has to change.
 - `Axis` has a new `log: bool = false` field.
 - `Chart.svg` and `Scene.svg` take an optional `SvgOpts` (`resize: false` by default). Existing calls keep the same output.
+- Numbers from five digits on now get commas between thousands (`12,345`), while four-digit numbers stay together so years read `2026`; on an axis where any label has a comma, four-digit labels get one too.
+- Donut charts now show the total of the drawn slices in the hole, with `z_axis`'s title below it when both fit.
 
 ## 0.3.0 (not released yet)
 

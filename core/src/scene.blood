@@ -408,7 +408,8 @@ priv fn log_refused(c: redplot.Chart, ways: [Way], kind: Kind, on_y: bool) -> st
     for i in 0..c.layers.len() {
         if on_y && stacks(ways[i]) { return "stacks start at zero" }
         for m in c.layers[i].marks {
-            if !on_y && m is .Box { .. } | .Quartiles { .. } | .Cell { .. } { return "bars and boxes have a width along it" }
+            if !on_y && m is .Cell { .. } { return "cells have a width along it" }
+            if !on_y && m is .Box { .. } | .Quartiles { .. } { return "bars and boxes have a width along it" }
             if on_y && m is .Box { y0, .. } && y0 == Pos.num(0.0) { return "bars start at zero" }
             if on_y && m is .Area { lower, both, .. } && !both && lower.any({ at => at.y == Pos.num(0.0) }) { return "areas start at zero" }
         }
@@ -483,10 +484,12 @@ priv fn ticks_of(r: Range, step: f64) -> Ticks {
     Ticks { labels: tick_labels(at, step), at: [part(r, v) for v in at] }
 }
 
-priv fn log_labels(r: Range, at: [f64], o: redplot.Axis) -> Ticks { Ticks { labels: [written(number(v), o) for v in at], at: [part(r, v) for v in at] } }
+priv fn log_labels(r: Range, at: [f64], o: redplot.Axis) -> Ticks { formatted(Ticks { labels: [number(v) for v in at], at: [part(r, v) for v in at] }, o) }
 
 priv fn formatted(move t: Ticks, o: redplot.Axis) -> Ticks {
-    t.labels = [written(l, o) for l in t.labels]
+    // One long number gives the thousands of the whole axis a comma.
+    let from: u64 = if t.labels.any({ l => written(l, o) != written(l, o, 99) }) { 4 } else { GROUPED }
+    t.labels = [written(l, o, from) for l in t.labels]
     move t
 }
 
@@ -531,7 +534,7 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
         let (nice_y, marks) = log_ticks(open(e.y, VALUE_NOISE), count, true)
         let set = log_range(y_ends.0 ?? nice_y.lo, y_ends.1 ?? nice_y.hi)
         if wide(set, VALUE_NOISE) {
-            let kept = [v for v in marks if within(v, set)]
+            let kept = [v for v in marks if part(set, v) >= -SLACK && part(set, v) <= 1.0 + SLACK]
             y_marks = if kept.len() < 2 { log_ticks(set, count, false).1 } else { move kept }
             (set, 0.0)
         } else {

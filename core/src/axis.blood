@@ -178,8 +178,8 @@ priv fn number(v: f64) -> str {
     out
 }
 
-// A number that was already turned into text, the way its axis wants it. `Plain` without a prefix or suffix leaves it as it is.
-priv fn written(text: str, o: redplot.Axis) -> str {
+// A number that was already turned into text, the way its axis wants it.
+priv fn written(text: str, o: redplot.Axis, from: u64 = GROUPED) -> str {
     let digits = text.strip_prefix("-") ?? text
     let size = std.num.parse_f64(digits) ?? 0.0
     let (power, unit): (i64, str) = match o.format {
@@ -188,7 +188,23 @@ priv fn written(text: str, o: redplot.Axis) -> str {
         .Compact => if size < 1e3 || size >= 1e15 { (0, "") } else if size < 1e6 { (-3, "k") } else if size < 1e9 { (-6, "M") } else if size < 1e12 { (-9, "B") } else { (-12, "T") }
     }
     let shown = if power == 0 { digits.clone() } else { scaled(digits, power) }
-    "${if digits == text { "" } else { "-" }}${o.prefix}$shown$unit${o.suffix}"
+    "${if digits == text { "" } else { "-" }}${o.prefix}${grouped(shown, from)}$unit${o.suffix}"
+}
+
+// Four digits stay together, because years are often plain numbers.
+priv const GROUPED: u64 = 5
+
+priv fn grouped(digits: str, from: u64) -> str {
+    let whole = if digits.contains("e") { 0 } else { (digits.split_once(".") ?? std.text.Pair { before: digits.clone(), after: "" }).before.len() }
+    if whole < from { return digits.clone() }
+    let out: str = digits[0..whole].clone()
+    let at = whole
+    while at > 3 {
+        at -= 3
+        out = "${out[0..at]},${out[at..out.len()]}"
+    }
+    out.push(digits[whole..digits.len()])
+    out
 }
 
 // Moves the decimal point in the text, because 0.29 * 100 is 28.999999999999996.

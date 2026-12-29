@@ -24,6 +24,8 @@ pub struct Style {
     priv scale_width: f64
     priv scale_step: f64
     priv slice_label: f64
+    priv total_size: f64
+    priv total_line: f64
     priv background: redplot.Rgba
     priv text: redplot.Rgba
     priv muted: redplot.Rgba
@@ -165,6 +167,8 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         scale_width: 120.0
         scale_step: 4.0
         slice_label: 0.62
+        total_size: 20.0
+        total_line: 24.0
         palette: if dark {
             [
                 srgb(0x60a5fa, 1.0), srgb(0xfb923c, 1.0), srgb(0x34d399, 1.0),

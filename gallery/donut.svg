@@ -22,4 +22,5 @@
 <text x="250.99" y="258.86" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#0f172a">Rent</text>
 <text x="228.17" y="156.79" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#0f172a">Tools</text>
 <text x="284.07" y="99.1" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">Travel 12%</text>
+<text x="320" y="193" font-family="system-ui, sans-serif" font-size="20" font-weight="600" text-anchor="middle" fill="#0f172a">$100k</text>
 </svg>

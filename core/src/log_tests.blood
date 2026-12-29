@@ -50,12 +50,12 @@ test "log ticks choose 1-2-5, powers, or round linear steps under one decade" {
         ([1.5, 4.5], 0, ["1.5", "2", "2.5", "3", "3.5", "4", "4.5"]),
         ([52.0, 83.0], 0, ["50", "55", "60", "65", "70", "75", "80", "85"]),
         ([2.01, 9.99], 0, ["2", "4", "6", "8", "10"]),
-        ([3.0, 4e7], 0, ["1", "10", "100", "1000", "10000", "100000", "1000000", "10000000", "100000000"]),
+        ([3.0, 4e7], 0, ["1", "10", "100", "1,000", "10,000", "100,000", "1,000,000", "10,000,000", "100,000,000"]),
         ([101.0, 104.0], 0, ["101", "101.5", "102", "102.5", "103", "103.5", "104"]),
         ([0.11, 0.49], 0, ["0.1", "0.2", "0.3", "0.4", "0.5"]),
         ([2.0, 80.0], 2, ["1", "10", "100"]),
-        ([3.0, 500.0, 40000.0], 1, ["1", "1000", "1000000"]),
-        ([0.003, 4e7], 1, ["0.001", "1000", "1000000000"]),
+        ([3.0, 500.0, 40000.0], 1, ["1", "1,000", "1,000,000"]),
+        ([0.003, 4e7], 1, ["0.001", "1,000", "1,000,000,000"]),
         ([0.11, 0.49], 1, ["0.2", "0.4", "0.6"]),
         ([0.11, 0.49], 2, ["0.2", "0.4", "0.6"]),
         ([1.5, 8.0], 1, ["1", "2", "5", "10"]),
@@ -68,7 +68,7 @@ test "log ticks choose 1-2-5, powers, or round linear steps under one decade" {
     }
 
     let x_few = prepared(redplot.new().line([Dot { x: 3.0, y: 1.0 }, Dot { x: 500.0, y: 2.0 }, Dot { x: 40000.0, y: 3.0 }], { r => r.x }, { r => r.y }).x_axis(log: true, ticks: 1))
-    assert texts(x_few.shapes, .Center) == ["100", "10000"]
+    assert texts(x_few.shapes, .Center) == ["100", "10,000"]
 
     let formatted = prepared(redplot.new().line([Dot { x: 1.0, y: 1.0 }, Dot { x: 2.0, y: 1e4 }], { r => r.x }, { r => r.y }).y_axis(log: true, prefix: "$", format: .Compact))
     assert texts(formatted.shapes, .Right) == ["$1", "$10", "$100", "$1k", "$10k"]
@@ -90,6 +90,16 @@ test "log ticks choose 1-2-5, powers, or round linear steps under one decade" {
         let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(log: true, min: lo, max: hi))
         assert texts(s.shapes, .Right) == labels
     }
+
+    // With both ends set and few ticks, fewer than two first-pass ticks inside the axis triggers a fresh choice.
+    let rechosen = prepared(redplot.new().line([Dot { x: 1.0, y: 3.0 }, Dot { x: 2.0, y: 40.0 }], { r => r.x }, { r => r.y }).y_axis(log: true, min: .Some(3.0), max: .Some(40.0), ticks: 1))
+    assert texts(rechosen.shapes, .Right) == ["5", "10", "20"]
+
+    // A very narrow user-set log y axis never keeps a tick outside the plot.
+    let (lo, hi): (f64, f64) = (13002.763003492, 13002.763302892)
+    let narrow_log = prepared(redplot.new().line([Dot { x: 1.0, y: lo }, Dot { x: 2.0, y: hi }], { r => r.x }, { r => r.y }).y_axis(log: true, min: .Some(lo), max: .Some(hi)))
+    let label_ys = [y for sh in narrow_log.shapes if sh is .Text { y, align, .. } && align == .Right]
+    assert label_ys.len() >= 2 && label_ys.all({ y => y >= 12.0 && y <= 212.0 })
 }
 
 test "zero, negative and NaN on a log axis give two warnings, gaps, and are skipped by arrow keys" {
@@ -136,7 +146,7 @@ test "layers that cannot use a log axis stay linear with a warning, and allowed 
         (redplot.new().line(sales(), { r => r.month.clone() }, { r => r.revenue }).x_axis(log: true), ["x_axis: log ignored, because the axis has categories"], ["20", "30", "40", "50", "60", "70", "80"]),
         (redplot.new().line([day], { t => t }, { _t => 10.0f64 }).x_axis(log: true), ["x_axis: log ignored, because the axis has times"], ["9.0", "9.5", "10.0", "10.5", "11.0"]),
         (redplot.new().legend(false).heatmap(pts, { r => r.x }, { _r => "Row" }, { r => r.y }).y_axis(log: true), ["y_axis: log ignored, because the axis has categories"], ["Row"]),
-        (redplot.new().legend(false).heatmap(pts, { r => r.x }, { _r => "Row" }, { r => r.y }).x_axis(log: true), ["x_axis: log ignored, because bars and boxes have a width along it"], ["Row"]),
+        (redplot.new().legend(false).heatmap(pts, { r => r.x }, { _r => "Row" }, { r => r.y }).x_axis(log: true), ["x_axis: log ignored, because cells have a width along it"], ["Row"]),
         (redplot.new().legend(false).bubble(pts, { r => r.x }, { r => r.y }, { r => r.y }).z_axis(log: true), ["z_axis: log ignored, because colours and sizes have no log scale"], ["0", "20", "40", "60", "80", "100"]),
         (redplot.new().line(pts, { r => r.x }, { r => r.y }).bar(pts, { r => r.x }, { r => r.y }).y_axis(log: true), ["y_axis: log ignored, because bars start at zero"], ["0", "20", "40", "60", "80", "100"]),
     ]
@@ -152,7 +162,7 @@ test "layers that cannot use a log axis stay linear with a warning, and allowed 
     assert stacked.warnings == [] && drawn(stacked, BLUE).0[0].len() == 3
     let close: Vec<Dot> = [Dot { x: 1e9, y: 1.0 }, Dot { x: 1e9 + 0.5, y: 10.0 }, Dot { x: 1e9 + 5.0, y: 100.0 }]
     let narrow = prepared(redplot.new().area(close, { r => r.x }, { r => r.y }, name: "S", place: .Stacked).x_axis(log: true))
-    assert narrow.hover(Selection { layer: 0, target: 0 }) is .Some(first) && first.text == "1000000000: S 1"
+    assert narrow.hover(Selection { layer: 0, target: 0 }) is .Some(first) && first.text == "1,000,000,000: S 1"
     let huge: Vec<Dot> = [Dot { x: 1e200, y: 1.0 }, Dot { x: 1.00000000000003e200, y: 2.0 }]
     let flat_x = prepared(redplot.new().scatter(huge, { r => r.x }, { r => r.y }).x_axis(log: true))
     for sh in flat_x.shapes { assert !"$sh".contains("NaN") && !"$sh".contains("inf") }

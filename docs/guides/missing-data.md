@@ -64,7 +64,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `min ignored, because the axis has categories`, or `max` | Leave it out |
 | `min ignored, because it is NaN, infinite or too large`, or `max` | Give an ordinary number |
 | `min ignored, because a log axis only shows values above zero`, or `max` | Give a value above zero |
-| `log ignored, because bars start at zero`, `areas start at zero`, `stacks start at zero`, `bars and boxes have a width along it`, `the axis has categories`, `the axis has times`, or `colours and sizes have no log scale` | Leave `log: true` out on that axis, or use a layer that supports a [logarithmic scale](./axes#logarithmic-scale) |
+| `log ignored, because bars start at zero`, `areas start at zero`, `stacks start at zero`, `bars and boxes have a width along it`, `cells have a width along it`, `the axis has categories`, `the axis has times`, or `colours and sizes have no log scale` | Leave `log: true` out on that axis, or use a layer that supports a [logarithmic scale](./axes#logarithmic-scale) |
 | `ticks ignored, because the axis has categories` | Leave `ticks` out |
 | `ignored, because the chart has no colours or sizes` | Leave `z_axis` out when no layer uses colours or sizes |
 | `ticks ignored, because colours and sizes have no ticks` | Leave `ticks` out of `z_axis` |

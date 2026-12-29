@@ -184,3 +184,27 @@ test "huge value ratios stay selectable, rounding noise becomes zero, and an ove
     let equal_big = prepared(pie_of(parts([("A", 1e300), ("B", 1e300)])))
     assert equal_big.warnings.len() == 0 && equal_big.description() == "Pie chart. A 1e300 (50%), B 1e300 (50%)."
 }
+
+test "a donut shows the total of drawn slices in its hole, with z_axis title when both fit, or nothing without room" {
+    let base = pie_of(parts([("A", 52.0), ("B", 21.0), ("C", 15.0), ("D", 12.0), ("Zero", 0.0)]), .{ hole: 0.6 })
+    let alone = base.clone().z_axis(prefix: "$", suffix: "k").scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    let hole_alone = [((text.clone(), size, bold), (std.f64.round(y * 2.0) / 2.0, ink)) for sh in alone.shapes if sh is .Text { text, size, bold, y, ink, .. } && text == "$100k"]
+    assert hole_alone == [(("$100k", 20.0, true), (121.5, light().text))]
+
+    let titled = base.clone().z_axis(title: "Costs", prefix: "$", suffix: "k").scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    let hole_titled = [((text.clone(), size, bold), (std.f64.round(y * 2.0) / 2.0, ink)) for sh in titled.shapes if sh is .Text { text, size, bold, y, ink, .. } && (text == "$100k" || text == "Costs")]
+    assert hole_titled == [(("$100k", 20.0, true), (114.5, light().text)), (("Costs", 11.0, false), (133.5, light().muted))]
+
+    let wide_title = base.clone().z_axis(title: "Everything we spent this month", prefix: "$", suffix: "k").scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert wide_title.shapes.any({ sh => sh is .Text { text, y, .. } && text == "$100k" && y == 121.5 })
+    assert !wide_title.shapes.any({ sh => sh is .Text { text, .. } && text == "Everything we spent this month" })
+
+    let too_long = base.clone().z_axis(title: "Costs", prefix: "about ", suffix: " thousand dollars").scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert !too_long.shapes.any({ sh => sh is .Text { size, .. } && size == 20.0 })
+    assert !too_long.shapes.any({ sh => sh is .Text { text, .. } && text == "Costs" })
+
+    let full = pie_of(parts([("A", 52.0), ("B", 48.0)])).z_axis(title: "Costs").scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert !full.shapes.any({ sh => sh is .Text { size, .. } && size == 20.0 })
+    let mixed_hole = pie_of(parts([("A", 50.0)]), .{ hole: 0.6 }).pie(parts([("B", 50.0)]), { r => r.name.clone() }, { r => r.size }).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert !mixed_hole.shapes.any({ sh => sh is .Text { size, .. } && size == 20.0 })
+}

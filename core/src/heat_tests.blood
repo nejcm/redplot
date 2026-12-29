@@ -114,10 +114,10 @@ test "values on both sides of zero get two colours that meet at zero, and roundi
     assert texts(tiny_span.shapes, .Center) == ["0", "1e-32", "1e-30", "Mon", "Tue", "Wed"]
     // Three digits of a narrow range at large values still tell cells, tooltips and descriptions apart.
     let narrow_span = prepared(grid_of([slot("Mon", "9", 100000.12), slot("Tue", "9", 100000.34)]))
-    assert texts(narrow_span.shapes, .Center) == ["100000.12", "100000.34", "Mon", "Tue"]
-    assert (narrow_span.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "Mon: 9 100000.12"
-    assert (narrow_span.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "Tue: 9 100000.34"
-    assert narrow_span.description().ends_with("values: 100000.12 to 100000.34.")
+    assert texts(narrow_span.shapes, .Center) == ["100,000.12", "100,000.34", "Mon", "Tue"]
+    assert (narrow_span.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "Mon: 9 100,000.12"
+    assert (narrow_span.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "Tue: 9 100,000.34"
+    assert narrow_span.description().ends_with("values: 100,000.12 to 100,000.34.")
 }
 
 test "where two heatmap layers share a cell, the later one is on top and is picked" {

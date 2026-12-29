@@ -10,7 +10,7 @@ Each slice's angle is its share of the total. Rows with the same name are added 
 
 ## Donut
 
-Pass `hole` between 0 and 1 as a share of the radius to leave the middle empty. Use [`z_axis`](../guides/axes#values-off-the-axes) for a prefix, suffix, format or tooltip title:
+Pass `hole` between 0 and 1 as a share of the radius to leave a hole in the middle. The total of the drawn slices stands in the hole, formatted with [`z_axis`](../guides/axes#values-off-the-axes). Set `z_axis(title: ...)` to name it below the number; if only the total fits, the title is left out, and if neither fits, nothing is drawn:
 
 <Chart name="donut" alt="A donut chart of monthly costs in thousands of dollars: Salaries 52%, Rent 21%, Tools 15%, Travel 12%" />
 

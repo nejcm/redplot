@@ -107,6 +107,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
     let positive: u64 = 0
     for i in 0..c.layers.len() { for t in e.lanes[i].parts { if t.value > 0.0 { positive += 1 } } }
     let single = positive == 1
+    let (total, empty): (f64, f64) = (0.0, std.f64.INFINITY)
     for i in 0..c.layers.len() {
         let (spots, placed): (Vec<Spot>, Vec<Placed>) = ([], [])
         let name = layer_name(c, i, orig)
@@ -116,6 +117,8 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             words.push("$name ${written(brief(t.value, 0.0), c.z_axis)} (${share_text(t.share ?? 0.0)})")
             if !(t.value > 0.0) { continue }
             let inner = hole * r.radius
+            total += t.value
+            empty = std.f64.min(empty, inner)
             if t.to > t.from {
                 let (upper, lower) = ring(r, t.from, t.to, inner)
                 if !single { edges.push(Shape.path(outline_of(upper, lower), style.background, style.halo)) }
@@ -139,7 +142,18 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
     }
     out.append_move(move edges)
     out.append_move(move names)
+    if positive > 0 && empty > 0.0 && std.f64.is_finite(total) { add_total(mut out, written(brief(total, 0.0), c.z_axis), c.z_axis.title, r.at, empty, style, measure) }
     (move series, move words)
+}
+
+priv fn add_total(mut out: Vec<redplot.Shape>, total: str, title: str, at: redplot.Pt, radius: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) {
+    let half = measure(total, style.total_size, true) / 2.0
+    let below = std.f64.max(half, measure(title, style.label_size, false) / 2.0)
+    let both = title != "" && std.f64.hypot(below, (style.total_line + style.label_line) / 2.0) <= radius
+    if !both && std.f64.hypot(half, style.total_line / 2.0) > radius { return }
+    let up = if both { style.label_line / 2.0 } else { 0.0 }
+    out.push(Shape.text(at.x, at.y - up, total, style.total_size, style.text, align: .Center, bold: true))
+    if both { out.push(Shape.text(at.x, at.y + style.total_line / 2.0, title, style.label_size, style.muted, align: .Center)) }
 }
 
 priv fn outline_of(upper: [redplot.Pt], lower: [redplot.Pt]) -> Vec<redplot.Pt> {
