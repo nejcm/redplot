@@ -36,6 +36,7 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
                 .Path { .. } => { lines = true }
                 .Area { both, .. } => { lines = true; band = band || both }
                 .Point { .. } | .Bubble { .. } => { points = true }
+                .Cell { .. } => {}
             }
         }
         kind.push((boxes, lines, points, band))

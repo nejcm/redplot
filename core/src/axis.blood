@@ -88,6 +88,29 @@ priv fn brief(v: f64, noise: f64, gap: f64 = std.f64.INFINITY) -> str {
     number(rounded(v, std.f64.min(digits, 17.0)) + 0.0)
 }
 
+priv fn z_zero(v: f64, noise: f64) -> bool { std.f64.abs(v) < noise }
+
+priv fn clean_range(r: Range) -> Range {
+    let noise = largest(r) * VALUE_NOISE
+    Range { lo: if z_zero(r.lo, noise) { 0.0 } else { r.lo }, hi: if z_zero(r.hi, noise) { 0.0 } else { r.hi } }
+}
+
+// For a number with little room: three digits of `r`'s span, never cutting the whole part, and "0" below half a unit of the last kept digit.
+priv fn short(v: f64, r: Range) -> str {
+    let noise = largest(r) * VALUE_NOISE
+    if z_zero(v, noise) { return "0" }
+    if !wide(r, VALUE_NOISE) { return brief(v, noise) }
+    let dec = std.f64.max(2.0 - magnitude(r.hi - r.lo), 0.0)
+    let digits = magnitude(v) + dec
+    if digits < 0.0 {
+        let unit = std.num.parse_f64("1e${(-dec).to_i64()}") ?? 1.0
+        return number(std.f64.round(v / unit) * unit + 0.0)
+    }
+    number(rounded(v, std.f64.min(digits, 17.0)) + 0.0)
+}
+
+priv fn z_gap(r: Range) -> f64 { if wide(r, VALUE_NOISE) { r.hi - r.lo } else { std.f64.INFINITY } }
+
 priv fn magnitude(v: f64) -> f64 { std.f64.floor(std.f64.log10(std.f64.abs(v))) }
 
 // Through text, because scaling by a power of ten and back adds an error of its own.

@@ -32,7 +32,7 @@ priv fn heading(c: redplot.Chart, ways: [Way]) -> str {
         if i > 0 { out.push(if i == last { " and " } else { ", " }) }
         out.push(kinds[i])
     }
-    if kinds[last] != "histogram" { out.push(" chart") }
+    if kinds[last] != "histogram" && kinds[last] != "heatmap" { out.push(" chart") }
     "${out[0..1].upper()}${out[1..out.len]}"
 }
 
@@ -41,7 +41,7 @@ priv fn kind_name(l: redplot.Layer) -> Option<str> {
     for m in l.marks {
         if m is .Path { pts } && pts.len() == 0 { continue }
         if m is .Area { upper, lower } && std.num.min(upper.len(), lower.len()) == 0 { continue }
-        let own: str = match m { .Box { x0, x1, y0, .. } => if bins(x0, x1, y0) { "histogram" } else { "bar" }, .Path { .. } => "line", .Area { both, .. } => if both { "range band" } else { "area" }, .Point { .. } => "scatter", .Bubble { .. } => "bubble" }
+        let own: str = match m { .Box { x0, x1, y0, .. } => if bins(x0, x1, y0) { "histogram" } else { "bar" }, .Path { .. } => "line", .Area { both, .. } => if both { "range band" } else { "area" }, .Point { .. } => "scatter", .Bubble { .. } => "bubble", .Cell { .. } => "heatmap" }
         if kind != "" && kind != own { return .None }
         kind = move own
     }

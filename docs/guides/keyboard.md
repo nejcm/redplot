@@ -14,6 +14,7 @@ A chart gets the keys when it is clicked or reached with Tab.
 - In a horizontal chart the arrows swap: Up and Down go from bar to bar.
 - In a [group or stack](../charts/bar#groups-and-stacks), Up and Down go through the bars or parts at the same x, in order of their ends.
 - In a [range band](../charts/range-band) or [bubble](../charts/bubble) chart, the arrows move as in a line or scatter chart.
+- In a [heatmap](../charts/heatmap), Left and Right move along the same row, Up and Down move along the same column, and both jump over missing cells.
 - Without a selection, an arrow starts at an end of the first layer that has values.
 - Keys pressed together with Command, Control, Alt or Shift go to your app.
 - A click does not move the keyboard's place. The next arrow continues from the last value that was hovered.

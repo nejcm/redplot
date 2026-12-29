@@ -43,6 +43,7 @@ pub enum Mark {
     Area { upper: Vec<redplot.At>, lower: Vec<redplot.At>, both: bool }
     Point { at: redplot.At }
     Bubble { at: redplot.At, z: redplot.Pos }
+    Cell { at: redplot.At, z: redplot.Pos }
 }
 pub fn Mark.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos) -> redplot.Mark {
     .Box { x0: move x0, x1: move x1, y0: move y0, y1: move y1 }
@@ -55,6 +56,8 @@ pub fn Mark.band(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> re
 pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } }
 /// A circle whose area shows `z`.
 pub fn Mark.bubble(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .Bubble { at: move at, z: move z } }
+/// A cell of a grid whose colour shows `z`.
+pub fn Mark.cell(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .Cell { at: move at, z: move z } }
 
 /// How a layer's bars or areas share the chart with those of other layers: over each other, side by side, on top of each other, or on top of each other as shares of 100%.
 @derive(Copy, Eq, Show) pub enum Place { Overlaid, Grouped, Stacked, Percent }
@@ -65,8 +68,8 @@ pub fn Mark.bubble(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .
 /// The shape of a layer's dots; `Ring` and `Frame` are a hollow circle and square. `Auto` gives each scatter layer a shape that no earlier one has while there are any left, the first one circles. The lone dots of a line or an area are circles unless a shape is set.
 @derive(Copy, Eq, Show) pub enum Marker { Auto, Circle, Square, Ring, Frame }
 
-/// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, or by distance in both directions. Experimental until 1.0.
-@derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
+/// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, by distance in both directions, or by the cell under the pointer. Experimental until 1.0.
+@derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest, Inside }
 
 /// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with the functions below.
 pub struct Target { at: redplot.At, row: u64, priv bounds: Option<Box<Bounds>> = .None, priv z: Option<f64> = .None }
@@ -76,7 +79,7 @@ pub fn Target.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.P
     Target { at: At.new(halfway(x0, x1), move y1), row: 0, bounds: .Some(Box.new(Bounds { x0: move x0, x1: move x1, from: move y0, rows: move rows })) }
 }
 
-/// Gives the target the value that its bubble shows.
+/// Gives the target the value that its cell or bubble shows.
 pub fn Target.z(move t: redplot.Target, z: redplot.Pos) -> redplot.Target {
     t.z = .Some(match z { .Num(n) => n, _ => std.f64.NAN })
     move t
@@ -205,7 +208,7 @@ pub fn Chart.y_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Cha
     move c
 }
 
-/// Settings for the values that lie on neither axis, such as bubble sizes.
+/// Settings for the values that lie on neither axis: the colours of cells and the sizes of bubbles.
 pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart {
     c.z_axis = o.clone()
     move c
@@ -373,6 +376,38 @@ pub fn Chart.bubble<T, X: redplot.AxisValue, Y: redplot.Value, Z: redplot.Value>
         }
     }
     c.add_each(move layers)
+}
+
+/// Adds a grid with a column for each `x` and a row for each `y`, whose cells show `value` as a colour.
+pub fn Chart.heatmap<T, X: redplot.AxisValue, Z: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> str, value: T -> Z) -> redplot.Chart {
+    let xs = [x(rows[i]).axis_pos() for i in 0..rows.len]
+    let (nums, range): (Vec<f64>, Range) = ([], Range {})
+    for p in xs { if kind_of(p, p) is .Some(_) && place(p, 0) is .Some(n) { nums.push(n); range = grow(range, n) } }
+    nums.sort()
+    let stops = apart(nums, least_gap(range))
+    let marks: Vec<redplot.Mark> = []
+    let targets: Vec<redplot.Target> = []
+    let seen: Set<(str, u64, str)> = Set.new()
+    let twice: u64 = 0
+    for i in 0..rows.len {
+        let row = y(rows[i])
+        let at = At.new(xs[i].clone(), Pos.cat(row, 0.0))
+        let z = y_pos(value(rows[i]))
+        if z is .Num(n) && usable(n) && kind_of(at.x, at.x) is .Some(_) {
+            let key: (str, u64, str) = if at.x is .Cat { name, .. } { (name.clone(), 0u64, move row) } else { ("", stop_at(stops, place(at.x, 0) ?? 0.0), move row) }
+            if !seen.insert(move key) {
+                twice += 1
+                // Keep target numbers aligned with row numbers when data changes.
+                targets.push(Target.new(move at, i).z(Pos.missing()))
+                continue
+            }
+        }
+        marks.push(Mark.cell(at.clone(), z.clone()))
+        targets.push(Target.new(move at, i).z(z))
+    }
+    let l = redplot.layer("", .Inside, move marks, move targets)
+    if twice > 0 { l.warnings.push("skipped $twice whose cell already has a value") }
+    c.add(move l)
 }
 
 priv fn Chart.add_each(move c: redplot.Chart, move layers: Vec<redplot.Layer>) -> redplot.Chart {

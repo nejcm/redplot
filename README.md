@@ -14,7 +14,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 
 - Bars, horizontal bars, lines, areas, scatter dots and bubbles, which can share one chart.
 - Bars side by side, stacked or as shares of 100%, and stacked areas.
-- Step lines, histograms, range bands, and bars between two values, which also make waterfalls.
+- Step lines, histograms, heatmaps, range bands, and bars between two values, which also make waterfalls.
 - Number, category and time axes, chosen by the type of your x values.
 - Light, dark, or matched to your app's theme.
 - The core package has no dependencies and no access to files, network or anything else outside.
@@ -135,7 +135,7 @@ blood build charts.live.main -o live
 ## Known limits
 
 - Only Blood 0.0.25 works.
-- Not included yet: pies, heatmaps, zoom and PNG files.
+- Not included yet: pies, zoom and PNG files.
 - Blood UI has no screen reader support on Linux.
 - Time axes are in UTC or at a fixed offset, without daylight saving.
 - Overlapping bar layers differ only by colour, and in groups and stacks a series' name is written on a bar only where it fits.
@@ -149,7 +149,7 @@ blood build charts.live.main -o live
 
 ## More
 
-The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come pies, heatmaps and live charts on the documentation site (0.3). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
+The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come pies and live charts on the documentation site (0.3). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
 
 ## Working on redplot
 

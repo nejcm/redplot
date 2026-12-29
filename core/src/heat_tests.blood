@@ -1,0 +1,267 @@
+namespace redplot
+
+struct Slot { day: str, hour: str, n: Option<f64> }
+
+fn slot(day: str, hour: str, n: f64) -> Slot { Slot { day: day.clone(), hour: hour.clone(), n: .Some(n) } }
+fn grid_of(rows: [Slot]) -> redplot.Chart { redplot.new().legend(false).heatmap(rows, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }) }
+fn cells_of(s: redplot.Scene) -> Vec<((f64, f64, f64, f64), redplot.Rgba)> {
+    let out: Vec<((f64, f64, f64, f64), redplot.Rgba)> = []
+    for shape in s.shapes { if shape is .Rect { x, y, w, h, fill, .. } { out.push(((x, y, w, h), fill)) } }
+    out
+}
+
+test "a heatmap has its first row at the top, a gap for a missing value, and the ends of the scale as colours" {
+    let rows = [slot("Mon", "9", 2.0), slot("Tue", "9", 6.0), slot("Mon", "10", 10.0), Slot { day: "Tue", hour: "10", n: .None }]
+    let s = prepared(grid_of(rows))
+    let (low, middle, high) = (srgb(0xd6e6fd, 1.0), srgb(0x5e97f2, 1.0), srgb(0x1b3a82, 1.0))
+    assert cells_of(s) == [((40.0, 12.0, 199.0, 99.0), low), ((240.0, 12.0, 199.0, 99.0), middle), ((40.0, 112.0, 199.0, 99.0), high)]
+    assert texts(s.shapes, .Right) == ["9", "10"]
+    assert s.pick(300.0, 160.0) is .None && s.rows(picked(s, 300.0, 50.0)) == [1u64]
+    // The gap belongs to the cell before it.
+    assert s.rows(picked(s, 239.5, 50.0)) == [0u64] && s.rows(picked(s, 240.0, 50.0)) == [1u64]
+    assert s.rows(picked(s, 100.0, 111.5)) == [0u64] && s.rows(picked(s, 100.0, 112.0)) == [2u64]
+    let h = s.hover(picked(s, 300.0, 50.0)) ?? Hover { under: [], over: [], text: "" }
+    assert h.text == "Tue: 9 6" && h.under.len() == 0
+    assert h.over[0] is .Path { pts, .. } && pts == [Pt { x: 240.0, y: 12.0 }, Pt { x: 440.0, y: 12.0 }, Pt { x: 440.0, y: 112.0 }, Pt { x: 240.0, y: 112.0 }, Pt { x: 240.0, y: 12.0 }]
+    // The tooltip starts beyond the picked cell and its swatch has the cell's colour.
+    assert h.over[1] is .Rect { x, w, .. } && x + w <= 240.0 - 12.0
+    assert h.over[3] is .Rect { fill, .. } && fill == middle
+}
+
+test "arrow keys stay in the row or the column of a heatmap and jump over missing cells" {
+    let rows = [slot("Mon", "9", 1.0), slot("Tue", "9", 2.0), slot("Mon", "10", 3.0), slot("Tue", "10", 4.0), slot("Mon", "11", 5.0)]
+    let s = prepared(grid_of(rows))
+    let seen: Vec<u64> = []
+    let at: Option<redplot.Selection> = .None
+    for key in [redplot.Arrow.Right, .Right, .Right, .Down, .Down, .Left, .Down, .Up, .Up, .Up] {
+        at = s.step(at, key)
+        seen.push((at ?? Selection { layer: 99, target: 99 }).target)
+    }
+    assert seen == [0u64, 1, 1, 3, 3, 2, 4, 2, 0, 0]
+    let gapped = prepared(grid_of([slot("Mon", "9", 1.0), Slot { day: "Tue", hour: "9", n: .None }, slot("Wed", "9", 3.0)]))
+    assert gapped.step(.Some(Selection { layer: 0, target: 0 }), .Right) == .Some(Selection { layer: 0, target: 2 })
+    // Two heatmap layers act as one grid: Right crosses layers, Down stays in column, and covered cells are never picked.
+    let left = [slot("Mon", "9", 1.0), slot("Mon", "10", 2.0), slot("Mon", "11", 3.0)]
+    let right = [slot("Tue", "9", 4.0), slot("Tue", "10", 5.0), slot("Tue", "11", 6.0)]
+    let split = prepared(grid_of(left).heatmap(right, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }))
+    let walk: Vec<(u64, u64)> = []
+    let cur: Option<redplot.Selection> = .None
+    for key in [redplot.Arrow.Right, .Down, .Down, .Down, .Right, .Up, .Left] {
+        cur = split.step(cur, key)
+        let p = cur ?? Selection { layer: 99, target: 99 }
+        walk.push((p.layer, p.target))
+    }
+    assert walk == [(0u64, 0u64), (0, 1), (0, 2), (0, 2), (1, 2), (1, 1), (0, 1)]
+    let covered = prepared(grid_of([slot("Mon", "9", 1.0), slot("Tue", "9", 2.0)]).heatmap([slot("Mon", "9", 3.0), slot("Tue", "9", 4.0)], { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }))
+    assert covered.step(.None, .Right) == .Some(Selection { layer: 1, target: 0 })
+    assert covered.step(.Some(Selection { layer: 1, target: 0 }), .Right) == .Some(Selection { layer: 1, target: 1 })
+    // Columns whose x values differ only by floating-point rounding still align for Down/Up and covered cells.
+    let step = 1.0 / 24.0
+    let sums: Vec<(f64, str, f64)> = []
+    let acc: f64 = 46000.0
+    for i in 0u64..6 {
+        sums.push((acc, "a", i.to_f64()))
+        acc += step
+    }
+    for i in 0u64..6 { sums.push((46000.0 + i.to_f64() * step, "b", 10.0 + i.to_f64())) }
+    let aligned = prepared(redplot.new().legend(false).heatmap(sums, { r => r.0 }, { r => r.1.clone() }, { r => r.2 }))
+    assert aligned.step(.Some(Selection { layer: 0, target: 3 }), .Down) == .Some(Selection { layer: 0, target: 9 })
+    assert aligned.step(.Some(Selection { layer: 0, target: 9 }), .Up) == .Some(Selection { layer: 0, target: 3 })
+    let (under, over): (Vec<Dot>, Vec<Dot>) = ([], [])
+    let at_x: f64 = 46000.0
+    for i in 0u64..4 {
+        under.push(Dot { x: at_x, y: i.to_f64() })
+        over.push(Dot { x: 46000.0 + i.to_f64() * step, y: 10.0 + i.to_f64() })
+        at_x += step
+    }
+    let near_cov = prepared(redplot.new().legend(false)
+        .heatmap(under, { r => r.x }, { _r => "a" }, { r => r.y })
+        .heatmap(over, { r => r.x }, { _r => "a" }, { r => r.y }))
+    assert near_cov.step(.Some(Selection { layer: 1, target: 1 }), .Right) == .Some(Selection { layer: 1, target: 2 })
+    assert near_cov.step(.Some(Selection { layer: 1, target: 2 }), .Right) == .Some(Selection { layer: 1, target: 3 })
+    assert near_cov.step(.Some(Selection { layer: 1, target: 3 }), .Left) == .Some(Selection { layer: 1, target: 2 })
+    let both = prepared(redplot.new().legend(false)
+        .heatmap(sums[6..12], { r => r.0 }, { _r => "b" }, { r => r.2 })
+        .heatmap(sums, { r => r.0 }, { r => if r.1 == "a" { "b" } else { "a" } }, { r => r.2 }))
+    assert both.step(.Some(Selection { layer: 1, target: 9 }), .Up) == .Some(Selection { layer: 1, target: 3 })
+}
+
+test "values on both sides of zero get two colours that meet at zero, and rounding noise stays zero" {
+    let s = prepared(grid_of([slot("Mon", "9", -5.0), slot("Tue", "9", 0.0), slot("Wed", "9", 10.0)]))
+    assert [c.1 for c in cells_of(s)] == [srgb(0xec8a50, 1.0), srgb(0xdfe0e4, 1.0), srgb(0x1e4fae, 1.0)]
+    // Rounding noise below VALUE_NOISE stays one-way and reads 0 everywhere.
+    let noise = prepared(redplot.new().heatmap([slot("Mon", "9", 0.3 - 0.1 - 0.2), slot("Tue", "9", 40.0), slot("Wed", "9", 100.0)], { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }))
+    let cells = [c for c in cells_of(noise) if c.0.2 > 10.0]
+    assert [c.1 for c in cells] == [srgb(0xd6e6fd, 1.0), srgb(0x77a9f5, 1.0), srgb(0x1b3a82, 1.0)]
+    assert texts(noise.shapes, .Center) == ["0", "40", "100", "Mon", "Tue", "Wed"]
+    assert texts(noise.shapes, .Left) == ["0", "100"]
+    assert (noise.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "Mon: 9 0"
+    assert noise.description().ends_with("values: 0 to 100.")
+    // Real small numbers below VALUE_NOISE still show themselves in the tooltip.
+    let huge = prepared(grid_of([slot("Mon", "9", 3.0), slot("Tue", "9", 1e13)]))
+    assert (huge.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "Mon: 9 3"
+    // Values equal within VALUE_NOISE share the strongest colour and text.
+    let eq = prepared(grid_of([slot("Mon", "9", 0.1 + 0.2), slot("Tue", "9", 0.3)]))
+    assert [c.1 for c in cells_of(eq)] == [srgb(0x1b3a82, 1.0), srgb(0x1b3a82, 1.0)] && texts(eq.shapes, .Center) == ["0.3", "0.3", "Mon", "Tue"]
+    // Real small negatives keep the two-way scale and sign in the tooltip while cell numbers round to 0.
+    let real_neg = prepared(grid_of([slot("Mon", "9", -0.004), slot("Tue", "9", 1000.0)]))
+    assert [c.1 for c in cells_of(real_neg)] == [srgb(0xdfe0e4, 1.0), srgb(0x1e4fae, 1.0)]
+    assert texts(real_neg.shapes, .Center) == ["0", "1000", "Mon", "Tue"]
+    assert (real_neg.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "Mon: 9 -0.004"
+    let small_pos = prepared(grid_of([slot("Mon", "9", 0.0456), slot("Tue", "9", 0.6), slot("Wed", "9", 1000.0)]))
+    assert texts(small_pos.shapes, .Center) == ["0", "1", "1000", "Mon", "Tue", "Wed"]
+    let tiny_span = prepared(grid_of([slot("Mon", "9", 0.0), slot("Tue", "9", 9.99e-33), slot("Wed", "9", 1e-30)]))
+    assert texts(tiny_span.shapes, .Center) == ["0", "1e-32", "1e-30", "Mon", "Tue", "Wed"]
+    // Three digits of a narrow range at large values still tell cells, tooltips and descriptions apart.
+    let narrow_span = prepared(grid_of([slot("Mon", "9", 100000.12), slot("Tue", "9", 100000.34)]))
+    assert texts(narrow_span.shapes, .Center) == ["100000.12", "100000.34", "Mon", "Tue"]
+    assert (narrow_span.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "Mon: 9 100000.12"
+    assert (narrow_span.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "Tue: 9 100000.34"
+    assert narrow_span.description().ends_with("values: 100000.12 to 100000.34.")
+}
+
+test "where two heatmap layers share a cell, the later one is on top and is picked" {
+    let first = [slot("Mon", "9", 1.0), slot("Tue", "9", 2.0)]
+    let second = [slot("Tue", "9", 4.0)]
+    let s = prepared(grid_of(first).heatmap(second, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }))
+    assert picked(s, 300.0, 50.0) == Selection { layer: 1, target: 0 } && picked(s, 100.0, 50.0) == Selection { layer: 0, target: 0 }
+    let after: Vec<str> = []
+    for shape in s.shapes {
+        if shape is .Rect { x, .. } && x == 240.0 { after = [] }
+        if shape is .Text { text, x, .. } && x > 240.0 { after.push(text.clone()) }
+    }
+    assert after == ["4", "Tue"]
+}
+
+test "a bar layer before a heatmap is skipped and a repeated cell warns" {
+    let bars: Vec<Dot> = [Dot { x: 1.0, y: 5.0 }, Dot { x: 2.0, y: 8.0 }]
+    let grid = [Slot { day: "Mon", hour: "9", n: .None }, slot("Mon", "9", 3.0), slot("Mon", "9", 9.0), slot("Tue", "9", 6.0)]
+    let s = prepared(redplot.new().legend(false).bar(bars, { r => r.x }, { r => r.y }, horizontal: true, place: .Stacked).heatmap(grid, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }))
+    assert s.warnings == ["Layer 1: skipped 2 that do not fit the category axis", "Layer 2: skipped 1 whose cell already has a value"]
+    assert cells_of(s).len() == 2 && s.rows(picked(s, 100.0, 100.0)) == [1u64]
+    // The skipped duplicate keeps target indices aligned with row numbers.
+    assert picked(s, 300.0, 100.0) == Selection { layer: 1, target: 3 }
+    // A missing y in another layer adds no empty column to a heatmap.
+    let gap_line = [Slot { day: "Sat", hour: "9", n: .None }, slot("Mon", "9", 5.0)]
+    let with_gap = prepared(redplot.new().legend(false).line(gap_line, { r => r.day.clone() }, { r => r.n }).heatmap([slot("Mon", "9", 1.0), slot("Tue", "9", 2.0)], { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }))
+    assert texts(with_gap.shapes, .Center) == ["1", "2", "Mon", "Tue"]
+    // Numeric x: cells take their bar width, nearly equal x and -0.0/0.0 count as one, and NaN x warns as bad value.
+    let num = prepared(redplot.new().legend(false).bar([Dot { x: 99.0, y: 5.0 }], { r => r.x }, { r => r.y }).heatmap([Dot { x: 1.0, y: 4.0 }, Dot { x: 2.0, y: 8.0 }], { r => r.x }, { _r => "9" }, { r => r.y }))
+    assert num.warnings == ["Layer 1: skipped 1 that do not fit the category axis"] && texts(num.shapes, .Center) == ["4", "8", "1", "2"]
+    assert [c.0 for c in cells_of(num)] == [(40.0, 12.0, 199.0, 199.0), (240.0, 12.0, 199.0, 199.0)]
+    let close = prepared(redplot.new().legend(false).heatmap([Dot { x: 0.3, y: 1.0 }, Dot { x: 0.1 + 0.2, y: 9.0 }, Dot { x: -0.0, y: 2.0 }, Dot { x: 0.0, y: 8.0 }], { r => r.x }, { _r => "9" }, { r => r.y }))
+    assert close.warnings == ["Layer 1: skipped 2 whose cell already has a value"] && cells_of(close).len() == 2
+    let nan = std.f64.NAN
+    let bad_x = prepared(redplot.new().legend(false).heatmap([Dot { x: nan, y: 1.0 }, Dot { x: nan, y: 2.0 }, Dot { x: 1.0, y: 5.0 }], { r => r.x }, { _r => "9" }, { r => r.y }))
+    assert bad_x.warnings == ["Layer 1: skipped 2 with a NaN, infinite or too large value"]
+    // Non-grid custom layers keep the x axis unchanged when a mark has a wrong kind of y.
+    let custom = redplot.layer("Old", .SharedX, [Mark.point(At.new(Pos.cat("Mon", 0.0), Pos.num(1.0))), Mark.point(At.new(Pos.cat("Tue", 0.0), Pos.num(2.0))), Mark.point(At.new(Pos.cat("Wed", 0.0), Pos.cat("bad", 0.0)))], [])
+    assert prepared(redplot.new().legend(false).add(move custom)).description().contains("x axis: Mon to Wed")
+}
+
+test "equal values, all zero and only missing follow the heatmap rules" {
+    let (low, high) = (srgb(0xd6e6fd, 1.0), srgb(0x1b3a82, 1.0))
+    assert [c.1 for c in cells_of(prepared(grid_of([slot("Mon", "9", 7.0), slot("Tue", "9", 7.0)])))] == [high, high]
+    assert [c.1 for c in cells_of(prepared(grid_of([slot("Mon", "9", 0.0), slot("Tue", "9", 0.0)])))] == [low, low]
+    assert [c.1 for c in cells_of(prepared(grid_of([slot("Mon", "9", -5.0), slot("Tue", "9", -5.0)])))] == [low, low]
+    let empty = prepared(grid_of([Slot { day: "Mon", hour: "9", n: .None }]))
+    assert cells_of(empty).len() == 0 && texts(empty.shapes, .Center) == ["No data"]
+}
+
+test "cell numbers round to three digits of the range, contrast with the cell, and vanish if one does not fit" {
+    let s = prepared(grid_of([slot("Mon", "9", 0.0), slot("Tue", "9", 99.9989)]))
+    assert [(text.clone(), ink) for shape in s.shapes if shape is .Text { text, ink, y, .. } && y < 212.0 && text != "9"] == [("0", srgb(0x000000, 1.0)), ("100", srgb(0xffffff, 1.0))]
+    assert (s.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "Tue: 9 99.9989"
+    let big = prepared(grid_of([slot("Mon", "9", 0.0), slot("Tue", "9", 1234.5)]))
+    assert texts(big.shapes, .Center) == ["0", "1235", "Mon", "Tue"]
+    // 10 columns in 400 px give 39 px cells; one wide number drops every number in the layer.
+    let tight = [slot("c$i", "9", if i == 0 { 1234567890.0 } else { 1.0 }) for i in 0u64..10]
+    let none = grid_of(tight).margins(left: .Some(40.0), right: .Some(12.0)).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert [text.clone() for shape in none.shapes if shape is .Text { text, y, .. } && y < 212.0 && text != "9"].len() == 0
+    // 16 rows in 200 px height give 12 px cells, below label_line (14 px), so wide cells also drop their numbers.
+    let low_rows = [slot("Mon", "r$i", i.to_f64()) for i in 0u64..16]
+    let flat = prepared(grid_of(low_rows))
+    assert [text.clone() for shape in flat.shapes if shape is .Text { text, align, y, .. } && align == .Center && y < 212.0].len() == 0
+}
+
+test "dark style uses the dark colour scales, and narrow cells drop their gap" {
+    let one = grid_of([slot("Mon", "9", 2.0), slot("Tue", "9", 10.0)]).scene(452.0, 243.0, redplot.dark()) { _t, _s, _b => 20.0 }
+    assert [c.1 for c in cells_of(one)] == [srgb(0x233457, 1.0), srgb(0xd6e6fd, 1.0)]
+    let two = grid_of([slot("Mon", "9", -5.0), slot("Tue", "9", 0.0), slot("Wed", "9", 10.0)]).scene(452.0, 243.0, redplot.dark()) { _t, _s, _b => 20.0 }
+    assert [c.1 for c in cells_of(two)] == [srgb(0xd57a40, 1.0), srgb(0x3a4252, 1.0), srgb(0xbcd6fd, 1.0)]
+    // 100 columns in 300 px are 3 px wide, below the 4 px minimum for a gap.
+    let thin = [slot("c$i", "9", i.to_f64()) for i in 0u64..100]
+    let narrow = redplot.new().legend(false).margins(left: .Some(40.0), right: .Some(12.0)).heatmap(thin, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }).scene(352.0, 100.0, redplot.light()) { _t, _s, _b => 10.0 }
+    let widths = [c.0.2 for c in cells_of(narrow)]
+    assert widths.len() == 100 && widths[0] == 3.0 && cells_of(narrow)[1].0.0 == cells_of(narrow)[0].0.0 + 3.0
+}
+
+test "the colour strip shows the colour range and the description names values" {
+    let rows = [slot("Mon", "9", 10.0), slot("Tue", "10", 20.0)]
+    let s = prepared(redplot.new().heatmap(rows, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }).z_axis(title: "Orders", min: .Some(0.0)))
+    let strip = [c for c in cells_of(s) if c.0.2 == 4.0 && c.0.3 == 8.0]
+    assert strip.len() == 30 && strip[0].1 == srgb(0xd6e6fd, 1.0) && strip[29].1 == srgb(0x1b3a82, 1.0)
+    assert texts(s.shapes, .Left) == ["Orders", "20"]
+    assert texts(s.shapes, .Right)[0] == "0"
+    assert s.description() == "Heatmap. Series: Layer 1 (2 rows). x axis: Mon to Tue, y axis: 9 to 10, values (Orders): 10 to 20."
+    // Without a z title, the low label starts left-aligned at the margin.
+    let untitled = prepared(redplot.new().heatmap(rows, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }).z_axis(min: .Some(0.0)))
+    let low_at = [(x, align) for shape in untitled.shapes if shape is .Text { text, x, align, .. } && text == "0"]
+    assert low_at == [(12.0, redplot.Align.Left)]
+}
+
+test "Inside picks a Target.box by its real ends, and a dot right under the pointer still wins" {
+    let boxes = redplot.layer("Boxes", .Inside, [
+        Mark.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0)),
+        Mark.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(5.0)),
+    ], [
+        Target.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0), [0]),
+        Target.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(5.0), [1]),
+    ])
+    let s = prepared(redplot.new().legend(false).scatter([Dot { x: 0.5, y: 2.5 }], { r => r.x }, { r => r.y }, name: "Pin").add(move boxes))
+    assert s.rows(picked(s, 180.0, 112.0)) == [0u64] && s.rows(picked(s, 300.0, 112.0)) == [1u64]
+    assert (s.hover(picked(s, 180.0, 112.0)) ?? Hover { under: [], over: [], text: "" }).text == "0 to 1: Boxes 5"
+    // Clicking right on the dot at (0.5, 2.5) -> (140, 112) picks the dot even before the Inside layer.
+    assert picked(s, 140.0, 112.0) == Selection { layer: 0, target: 0 }
+    // And with the dot layer after Inside, clicking inside the box away from the dot still picks the box.
+    let boxes2 = redplot.layer("Boxes", .Inside, [
+        Mark.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0)),
+        Mark.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(5.0)),
+    ], [
+        Target.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0), [0]),
+        Target.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(5.0), [1]),
+    ])
+    let s2 = prepared(redplot.new().legend(false).add(move boxes2).scatter([Dot { x: 0.5, y: 2.5 }], { r => r.x }, { r => r.y }, name: "Pin"))
+    assert picked(s2, 180.0, 112.0) == Selection { layer: 0, target: 0 } && picked(s2, 140.0, 112.0) == Selection { layer: 1, target: 0 }
+    // Inside boxes on numeric y keep the usual arrow keys: unequal heights walk and Up/Down reaches other layers.
+    let uneven = redplot.layer("Boxes", .Inside, [
+        Mark.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0)),
+        Mark.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(8.0)),
+        Mark.box(Pos.num(2.0), Pos.num(3.0), Pos.num(0.0), Pos.num(3.0)),
+    ], [
+        Target.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0), [0]),
+        Target.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(8.0), [1]),
+        Target.box(Pos.num(2.0), Pos.num(3.0), Pos.num(0.0), Pos.num(3.0), [2]),
+    ])
+    let line_rows: Vec<Dot> = [Dot { x: 0.5, y: 10.0 }, Dot { x: 1.5, y: 10.0 }, Dot { x: 2.5, y: 10.0 }]
+    let with_line = prepared(redplot.new().legend(false).add(move uneven).line(line_rows, { r => r.x }, { r => r.y }, name: "Top"))
+    let steps: Vec<(u64, u64)> = []
+    let at: Option<redplot.Selection> = .None
+    for key in [redplot.Arrow.Right, .Right, .Right, .Up, .Down] {
+        at = with_line.step(at, key)
+        let p = at ?? Selection { layer: 99, target: 99 }
+        steps.push((p.layer, p.target))
+    }
+    assert steps == [(0u64, 0u64), (0, 1), (0, 2), (1, 2), (0, 2)]
+    // Horizontal Inside box: tooltip starts tip_offset (12 px) past the box's outer end (x = 240), not half a box further.
+    let horiz = redplot.layer("Boxes", .Inside, [
+        Mark.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0)),
+        Mark.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(10.0)),
+    ], [
+        Target.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0), [0]),
+        Target.box(Pos.num(1.0), Pos.num(2.0), Pos.num(0.0), Pos.num(10.0), [1]),
+    ]).horizontal()
+    let hs = prepared(redplot.new().legend(false).margins(right: .Some(12.0)).add(move horiz))
+    let hh = hs.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }
+    assert hh.over[1] is .Rect { x, .. } && x == 252.0
+}

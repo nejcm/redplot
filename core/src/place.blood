@@ -13,9 +13,9 @@ priv fn starts_away(l: redplot.Layer) -> bool { l.targets.any({ t => t.bounds is
 
 priv fn lifts(n: f64) -> bool { usable(n) && n != 0.0 }
 
-priv fn target_fault(t: redplot.Target, kind: Kind) -> Fault {
-    let at = fault(t.at.x, t.at.y, kind)
-    if t.bounds is .Some(b) { std.num.max(at, std.num.max(fault(b.view().x0, b.view().from, kind), x_fault(b.view().x1, kind))) } else { at }
+priv fn target_fault(t: redplot.Target, kind: Kind, y_kind: Kind = .Number) -> Fault {
+    let at = fault(t.at.x, t.at.y, kind, y_kind)
+    if t.bounds is .Some(b) { std.num.max(at, std.num.max(fault(b.view().x0, b.view().from, kind, y_kind), x_fault(b.view().x1, kind))) } else { at }
 }
 
 priv fn rows_of(t: redplot.Target) -> Vec<u64> { if t.bounds is .Some(b) { b.view().rows.clone() } else { [t.row] } }
@@ -36,7 +36,7 @@ priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
                 areas = true
                 for i in 0..std.num.min(upper.len(), lower.len()) { lifted = lifted || (upper[i].x == lower[i].x && x_fits(upper[i].x, lower[i].x, kind) && lower[i].y is .Num(n) && lifts(n)) }
             }
-            .Path { .. } | .Point { .. } | .Bubble { .. } => { others = true }
+            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } => { others = true }
         }
     }
     // Dots that wait for their rows look like bars that do, but for how they are picked.
@@ -85,7 +85,7 @@ priv fn stops_of(c: redplot.Chart, e: Extent) -> Vec<f64> {
             match m {
                 .Box { x0, .. } => add_stop(e, mut at, x0)
                 .Area { upper, .. } => { for p in upper { add_stop(e, mut at, p.x) } }
-                .Path { .. } | .Point { .. } | .Bubble { .. } => {}
+                .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } => {}
             }
         }
     }
@@ -127,7 +127,7 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
                     if upper[i].y is .Num(v) { add_value(mut parts, mut index, stop, v) }
                 }
             }
-            .Path { .. } | .Point { .. } | .Bubble { .. } => {}
+            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } => {}
         }
     }
     for j in 0..l.targets.len() {

@@ -51,7 +51,7 @@ priv fn rgba(c: ui.Color) -> redplot.Rgba {
 pub struct Live { priv chart: redplot.Chart, priv style: redplot.Style, priv fonts: redplot.ui.Fonts, priv drawing: Drawing }
 
 // `groups` holds the end of each group's shapes and of its triangles.
-priv struct Drawing { scene: redplot.Scene, tris: Vec<ui.engine.TriInst>, groups: Vec<(u64, u64)> }
+priv struct Drawing { scene: redplot.Scene, tris: Vec<ui.engine.TriInst>, groups: Vec<(u64, u64)>, page: redplot.Rgba }
 
 /// Lays the chart out for a size. It needs no window, so `on` can call it too.
 pub fn prepare(move c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> redplot.ui.Live {
@@ -92,20 +92,24 @@ priv fn drawn(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot
         let rank: u64 = match scene.shapes[i] { .Rect { .. } => 0, .Path { .. } | .Area { .. } => 1, .Text { .. } => 2 }
         if rank < top && groups.len() + 1 < MOST_GROUPS { groups.push((i, tris.len())) }
         top = rank
-        match scene.shapes[i] {
-            .Path { pts, ink, width, dash } => {
-                let (own, dense) = (color(ink), crowded(pts))
-                // Blood UI blends in linear light, where the soft edge of a line brighter than the page weighs more than in an SVG, and that of a darker one less.
-                let inner = if luminance(own) > luminance(color(style.background())) { 0.4 } else { 0.2 }
-                if dash.len() == 0 { add_path(mut tris, pts, own, width, inner, dense) }
-                else { for piece in dashes(pts, dash) { add_path(mut tris, piece, own, width, inner, dense) } }
-            }
-            .Area { upper, lower, fill } => { add_area(mut tris, upper, lower, tint(fill, style.background())) }
-            .Rect { .. } | .Text { .. } => {}
-        }
+        add_tris(mut tris, scene.shapes[i], style.background())
     }
     groups.push((scene.shapes.len(), tris.len()))
-    Drawing { scene: move scene, tris: move tris, groups: move groups }
+    Drawing { scene: move scene, tris: move tris, groups: move groups, page: style.background() }
+}
+
+priv fn add_tris(mut out: Vec<ui.engine.TriInst>, s: redplot.Shape, page: redplot.Rgba) {
+    match s {
+        .Path { pts, ink, width, dash } => {
+            let (own, dense) = (color(ink), crowded(pts))
+            // Blood UI blends in linear light, where the soft edge of a line brighter than the page weighs more than in an SVG, and that of a darker one less.
+            let inner = if luminance(own) > luminance(color(page)) { 0.4 } else { 0.2 }
+            if dash.len() == 0 { add_path(mut out, pts, own, width, inner, dense) }
+            else { for piece in dashes(pts, dash) { add_path(mut out, piece, own, width, inner, dense) } }
+        }
+        .Area { upper, lower, fill } => { add_area(mut out, upper, lower, tint(fill, page)) }
+        .Rect { .. } | .Text { .. } => {}
+    }
 }
 
 /// What happened on a chart. More kinds may come: `match` the ones you use and end with `_ =>`.
@@ -185,6 +189,9 @@ priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Opti
             tri = tris
         }
         if picked is .Some(p) {
+            let own: Vec<ui.engine.TriInst> = []
+            for shape in p.over { add_tris(mut own, shape, d.page) }
+            if own.len() > 0 { v.stack("outline", ui.Box { h: .Fill }) { mut v => v.tris(own) } }
             v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, p.over, s.w) }
         }
     }

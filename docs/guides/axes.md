@@ -15,7 +15,7 @@ To get another kind, return another type. Here the same `u64` years are numbers 
 
 <<< ../../demo/src/docs.blood#axis-kind
 
-The y axis always has numbers.
+The y axis has numbers, except in a [heatmap](../charts/heatmap), where it has categories.
 
 ::: tip
 A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not `{ r => 4.0 }`.
@@ -42,13 +42,13 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 
 ## Values off the axes
 
-`z_axis` takes the same options for values that lie on neither axis, such as the sizes of a [bubble chart](../charts/bubble):
+`z_axis` takes the same options for values that lie on neither axis: the colours of a [heatmap](../charts/heatmap) and the sizes of a [bubble chart](../charts/bubble):
 
 <<< ../../demo/src/docs.blood#z-axis
 
-- `title`, `format`, `prefix` and `suffix` shape the size line below the legend, tooltips and the description.
-- `max` widens the size scale so two bubble charts can share the same scale.
-- `ticks`, `utc_offset` and `min` on a bubble chart, or any `z_axis` setting on a chart without sizes, are ignored with a [warning](./missing-data#warnings).
+- `title`, `format`, `prefix` and `suffix` shape the colour strip or size line below the legend, cell numbers, tooltips and the description.
+- `min` and `max` widen a heatmap's colour scale; `max` widens a bubble chart's size scale so two charts can share one.
+- `ticks`, `utc_offset` and `min` on a bubble chart, or any `z_axis` setting on a chart without colours or sizes, are ignored with a [warning](./missing-data#warnings).
 
 ## Numbers
 

@@ -1,5 +1,54 @@
 namespace redplot
 
+// The colour of a value. Values on both sides of zero get two colours that meet there.
+priv fn shade(p: Plot, z: f64, style: redplot.Style) -> redplot.Rgba { ramp(p.z, z, style) }
+
+priv fn ramp(r: Range, z: f64, style: redplot.Style) -> redplot.Rgba {
+    let c = clean_range(r)
+    if c.lo < 0.0 && c.hi > 0.0 { return blend_of(style.two_ways, (z / largest(c) + 1.0) / 2.0) }
+    let seen = if !wide(c, VALUE_NOISE) { grow(c, 0.0) } else { c }
+    blend_of(style.one_way, if wide(seen, VALUE_NOISE) { part(seen, z) } else { 0.0 })
+}
+
+priv fn blend_of(stops: [redplot.Rgba; 5], share: f64) -> redplot.Rgba {
+    let at = std.f64.max(std.f64.min(share, 1.0), 0.0) * 4.0
+    let i = std.num.min(std.f64.floor(at).to_u64(), 3)
+    mix(stops[i + 1], at - i.to_f64(), stops[i])
+}
+
+// The left, top, width and height of a cell, and how much of its right and lower side stays free.
+priv fn cell_of(p: Plot, at: redplot.At, style: redplot.Style) -> Option<((f64, f64, f64, f64), f64)> {
+    if p.y_names.len() == 0 { return .None }
+    let .Some(px) = pixel_of(p, at) else { return .None }
+    let half_w = (if p.kind == .Category { slot_of(p) } else { bar_px(p) }) / 2.0
+    let half_h = p.h / p.y_names.len().to_f64() / 2.0
+    // Whole pixels, so that no seam shows between neighbours; both must round their shared edge alike.
+    let (left, right, top, bottom) = (std.f64.round(px.x - half_w + SLACK), std.f64.round(px.x + half_w + SLACK), std.f64.round(px.y - half_h + SLACK), std.f64.round(px.y + half_h + SLACK))
+    let gap = if std.f64.min(2.0 * half_w, 2.0 * half_h) >= style.cell_gap_min { style.cell_gap } else { 0.0 }
+    .Some(((left, top, std.f64.max(right - left, 1.0), std.f64.max(bottom - top, 1.0)), gap))
+}
+
+priv fn cell_edge(p: Plot, t: Placed) -> Vec<redplot.Pt> {
+    let .Some((from, to)) = t.bar else { return [] }
+    [turn(p, from, t.low), turn(p, to, t.low), turn(p, to, t.high), turn(p, from, t.high), turn(p, from, t.low)]
+}
+
+// Writes a layer's values into its cells if every one of them has room.
+priv fn add_numbers(mut out: Vec<redplot.Shape>, l: redplot.Layer, p: Plot, style: redplot.Style, measure: (str, f64, bool) -> f64) {
+    let texts: Vec<redplot.Shape> = []
+    for m in l.marks {
+        if m is .Cell { at, z } && z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some(((x, y, w, h), gap)) {
+            if h - gap < style.label_line { return }
+            let text = z_text(p.z, p.z_format, n)
+            if measure(text, style.label_size, false) + 2.0 * style.bar_label_pad > w - gap { return }
+            texts.push(Shape.text(x + (w - gap) / 2.0, y + (h - gap) / 2.0, text, style.label_size, readable_on(shade(p, n, style), black()), align: .Center))
+        }
+    }
+    out.append_move(move texts)
+}
+
+priv fn z_text(r: Range, o: redplot.Axis, n: f64) -> str { written(short(n, r), o) }
+
 priv fn circle_of(p: Plot, z: f64) -> f64 {
     std.f64.max(if p.z.hi > 0.0 { p.circle * std.f64.sqrt(z / p.z.hi) } else { 0.0 }, p.dot)
 }
@@ -22,8 +71,17 @@ priv fn add_bubbles(mut out: Vec<redplot.Shape>, c: redplot.Chart, p: Plot, look
     }
 }
 
-priv fn spot_z(p: Plot, t: redplot.Target, way: Way, j: u64, z: f64, px: redplot.Pt) -> Option<(Spot, Placed)> {
-    if !usable(z) || z < 0.0 { return .None }
+priv fn spot_z(p: Plot, t: redplot.Target, way: Way, j: u64, z: f64, px: redplot.Pt, style: redplot.Style) -> Option<(Spot, Placed)> {
+    if !usable(z) { return .None }
+    if t.at.y is .Cat { name, .. } {
+        let .Some(((x, y, w, h), _gap)) = cell_of(p, t.at, style) else { return .None }
+        let own = placed_as(t, way, .None, rows_of(t), .Some((x, x + w)), y, y + h)
+        own.z = .Some(z)
+        own.line = name.clone()
+        own.ink = .Some(shade(p, z, style))
+        return .Some((Spot { target: j, px, along: px.x, x: t.at.x.clone(), value: z, row: t.row, dot: false }, move own))
+    }
+    if z < 0.0 { return .None }
     let .Num(value) = t.at.y else { return .None }
     let far = height(p, px)
     let own = placed_as(t, way, .None, rows_of(t), .None, far, far)
@@ -80,30 +138,60 @@ priv fn widened(r: Range, mut t: Ticks, low: f64, high: f64) -> Range {
     out
 }
 
-// What the sizes mean, in one line below the names.
-priv fn add_scale(mut out: Vec<redplot.Shape>, c: redplot.Chart, own: Range, w: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
+priv fn scale_fits(needed: f64, w: f64, y: f64, end: f64, style: redplot.Style, mut warnings: Vec<str>) -> bool {
+    if style.margin + needed <= w - style.margin && y + style.legend_line / 2.0 <= end { return true }
+    let text = "legend: left out, because there is no room for it"
+    if !warnings.any({ o => o == text }) { warnings.push(text) }
+    false
+}
+
+// What the circle sizes mean, in one line below the names.
+priv fn add_size_scale(mut out: Vec<redplot.Shape>, c: redplot.Chart, own: Range, w: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
     let gap = if head > 0.0 { style.legend_top } else { 0.0 }
     let y = style.margin + head + gap + style.legend_line / 2.0
-    let x = style.margin
     let sizes = "${if c.z_axis.title == "" { "Size" } else { c.z_axis.title }}: largest ${written(brief(own.hi, 0.0), c.z_axis)}"
-    if x + measure(sizes, style.label_size, false) > w - style.margin || y + style.legend_line / 2.0 > end {
-        let text = "legend: left out, because there is no room for it"
-        if !warnings.any({ o => o == text }) { warnings.push(text) }
-        return 0.0
-    }
-    out.push(Shape.text(x, y, sizes, style.label_size, style.muted))
+    if !scale_fits(measure(sizes, style.label_size, false), w, y, end, style, mut warnings) { return 0.0 }
+    out.push(Shape.text(style.margin, y, sizes, style.label_size, style.muted))
     gap + style.legend_line
 }
 
-// Widens the range of the sizes by the ends the caller set, and says which settings mean nothing here.
+// What the cell colours mean, in one line below the names.
+priv fn add_colour_scale(mut out: Vec<redplot.Shape>, c: redplot.Chart, range: Range, w: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
+    let gap = if head > 0.0 { style.legend_top } else { 0.0 }
+    let y = style.margin + head + gap + style.legend_line / 2.0
+    let shown = clean_range(range)
+    let (lo, hi) = (z_text(shown, c.z_axis, shown.lo), z_text(shown, c.z_axis, shown.hi))
+    let (lo_w, hi_w) = (measure(lo, style.label_size, false), measure(hi, style.label_size, false))
+    let title_room = if c.z_axis.title == "" { 0.0 } else { measure(c.z_axis.title, style.label_size, false) + style.legend_gap }
+    // Left-aligned low labels can run a few pixels wider than `estimate`, so give them room before the strip.
+    let left_pad = if c.z_axis.title == "" { 2.0 * style.legend_pad } else { style.legend_pad }
+    if !scale_fits(title_room + lo_w + hi_w + left_pad + style.legend_pad + style.scale_width, w, y, end, style, mut warnings) { return 0.0 }
+    let x = style.margin + title_room + lo_w + left_pad
+    let steps = std.f64.floor(style.scale_width / style.scale_step).to_u64()
+    for i in 0..steps {
+        let t = i.to_f64() / (steps - 1).to_f64()
+        let z = shown.lo * (1.0 - t) + shown.hi * t
+        out.push(Shape.rect(x + i.to_f64() * style.scale_step, y - style.legend_swatch / 2.0, style.scale_step, style.legend_swatch, ramp(shown, z, style)))
+    }
+    if c.z_axis.title != "" {
+        out.push(Shape.text(style.margin, y, c.z_axis.title, style.label_size, style.muted))
+        out.push(Shape.text(style.margin + title_room + lo_w, y, lo, style.label_size, style.muted, align: .Right))
+    } else {
+        out.push(Shape.text(style.margin, y, lo, style.label_size, style.muted))
+    }
+    out.push(Shape.text(x + style.scale_width + style.legend_pad, y, hi, style.label_size, style.muted))
+    gap + style.legend_line
+}
+
+// Widens the range of the colours or sizes by the ends the caller set, and says which settings mean nothing here.
 priv fn see_ends(c: redplot.Chart, mut e: Extent, mut warnings: Vec<str>) {
     let o = c.z_axis.clone()
-    if !e.bubbles {
-        if is_set(o) && !c.layers.any({ l => l.marks.len() == 0 && l.pick == .Nearest }) { warnings.push("z_axis: ignored, because the chart has no colours or sizes") }
+    if !e.cells && !e.bubbles {
+        if is_set(o) && !c.layers.any({ l => l.marks.len() == 0 && l.pick is .Nearest | .Inside }) { warnings.push("z_axis: ignored, because the chart has no colours or sizes") }
         return
     }
     if o.ticks > 0 { warnings.push("z_axis: ticks ignored, because colours and sizes have no ticks") }
-    if o.min is .Some(_) {
+    if !e.cells && o.min is .Some(_) {
         warnings.push("z_axis: min ignored, because sizes start at zero")
         o.min = .None
     }

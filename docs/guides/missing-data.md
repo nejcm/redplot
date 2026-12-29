@@ -40,7 +40,8 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 |---|---|
 | `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing. In a stack, a sum can be too large as well |
 | `skipped 2 below zero` | Bubble sizes cannot be negative; filter them out or return `.None` |
-| `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x |
+| `skipped 1 whose cell already has a value` | Two heatmap rows fell in the same cell; add them up beforehand if you want a sum or average |
+| `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x, and do not mix numeric-y layers with a heatmap |
 | `skipped 1 without a partner at the same x on the other edge` | In a custom area, give both edges the same x values |
 | `drawn vertically, like the first layer` | Put `horizontal: true` on the first layer |
 | `dash ignored, because the layer has no lines` | Leave `dash` out |
@@ -60,7 +61,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `min ignored, because the axis has categories`, or `max` | Leave it out |
 | `min ignored, because it is NaN, infinite or too large`, or `max` | Give an ordinary number |
 | `ticks ignored, because the axis has categories` | Leave `ticks` out |
-| `ignored, because the chart has no colours or sizes` | Leave `z_axis` out when no layer uses sizes |
+| `ignored, because the chart has no colours or sizes` | Leave `z_axis` out when no layer uses colours or sizes |
 | `ticks ignored, because colours and sizes have no ticks` | Leave `ticks` out of `z_axis` |
 | `min ignored, because sizes start at zero` | Leave `min` out of `z_axis` for bubbles |
 | `format ignored, because the axis has no numbers`, or `prefix` or `suffix` | Leave it out on a category or time axis |

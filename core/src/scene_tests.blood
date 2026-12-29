@@ -970,6 +970,14 @@ test "a setting that cannot be used is ignored with a warning" {
     assert bad_z.warnings == ["z_axis: ticks ignored, because colours and sizes have no ticks", "z_axis: min ignored, because sizes start at zero"] && bad_z.shapes == prepared(plain_bubble).shapes
     let no_bubbles: Vec<Dot> = []
     assert prepared(slope().bubble(no_bubbles, { r => r.x }, { r => r.y }, { r => r.y }).z_axis(title: "People")).warnings.len() == 0
+    assert prepared(slope().heatmap(no_bubbles, { r => r.x }, { _r => "9" }, { r => r.y }).z_axis(title: "Orders")).warnings.len() == 0
+    let heat = prepared(redplot.new().legend(false).heatmap([Dot { x: 1.0, y: 2.0 }], { r => r.x }, { _r => "9" }, { r => r.y }).y_axis(min: .Some(0.0), prefix: "$").z_axis(ticks: 3, utc_offset: 3600))
+    assert heat.warnings == [
+        "z_axis: ticks ignored, because colours and sizes have no ticks",
+        "z_axis: utc_offset ignored, because the axis has no times",
+        "y_axis: min ignored, because the axis has categories",
+        "y_axis: prefix ignored, because the axis has no numbers",
+    ]
     let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
     assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
     let sign = Axis { format: .Compact, prefix: "$", suffix: " km" }

@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Sales against last year</title>
+<desc>Heatmap. Series: Layer 1 (60 rows). x axis: Jan to Dec, y axis: North to Online, values: -9% to 13%.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Sales against last year</text>
+<rect x="42.15" y="36" width="4" height="8" fill="#cc6938"/>
+<rect x="46.15" y="36" width="4" height="8" fill="#d6733f"/>
+<rect x="50.15" y="36" width="4" height="8" fill="#e07d47"/>
+<rect x="54.15" y="36" width="4" height="8" fill="#e9874e"/>
+<rect x="58.15" y="36" width="4" height="8" fill="#eb915c"/>
+<rect x="62.15" y="36" width="4" height="8" fill="#e99b6d"/>
+<rect x="66.15" y="36" width="4" height="8" fill="#e8a57f"/>
+<rect x="70.15" y="36" width="4" height="8" fill="#e6af90"/>
+<rect x="74.15" y="36" width="4" height="8" fill="#e5b9a1"/>
+<rect x="78.15" y="36" width="4" height="8" fill="#e3c3b3"/>
+<rect x="82.15" y="36" width="4" height="8" fill="#e2cdc4"/>
+<rect x="86.15" y="36" width="4" height="8" fill="#e0d7d5"/>
+<rect x="90.15" y="36" width="4" height="8" fill="#dddfe4"/>
+<rect x="94.15" y="36" width="4" height="8" fill="#d0d8e6"/>
+<rect x="98.15" y="36" width="4" height="8" fill="#c2d0e8"/>
+<rect x="102.15" y="36" width="4" height="8" fill="#b5c9e9"/>
+<rect x="106.15" y="36" width="4" height="8" fill="#a7c1eb"/>
+<rect x="110.15" y="36" width="4" height="8" fill="#99baed"/>
+<rect x="114.15" y="36" width="4" height="8" fill="#8cb2ef"/>
+<rect x="118.15" y="36" width="4" height="8" fill="#7eabf0"/>
+<rect x="122.15" y="36" width="4" height="8" fill="#71a3f2"/>
+<rect x="126.15" y="36" width="4" height="8" fill="#669bee"/>
+<rect x="130.15" y="36" width="4" height="8" fill="#5d91e6"/>
+<rect x="134.15" y="36" width="4" height="8" fill="#5488de"/>
+<rect x="138.15" y="36" width="4" height="8" fill="#4b7ed6"/>
+<rect x="142.15" y="36" width="4" height="8" fill="#4275ce"/>
+<rect x="146.15" y="36" width="4" height="8" fill="#396bc6"/>
+<rect x="150.15" y="36" width="4" height="8" fill="#3062be"/>
+<rect x="154.15" y="36" width="4" height="8" fill="#2758b6"/>
+<rect x="158.15" y="36" width="4" height="8" fill="#1e4fae"/>
+<text x="12" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">-9%</text>
+<text x="168.15" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">13%</text>
+<text x="48.3" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">North</text>
+<text x="48.3" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">South</text>
+<text x="48.3" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">East</text>
+<text x="48.3" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">West</text>
+<text x="48.3" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">Online</text>
+<rect x="56" y="64" width="47" height="44" fill="#cc6938"/>
+<rect x="104" y="64" width="47" height="44" fill="#e7ab89"/>
+<rect x="152" y="64" width="46" height="44" fill="#cdd6e6"/>
+<rect x="199" y="64" width="47" height="44" fill="#74a5f2"/>
+<rect x="247" y="64" width="47" height="44" fill="#3668c3"/>
+<rect x="295" y="64" width="46" height="44" fill="#e6834b"/>
+<rect x="342" y="64" width="47" height="44" fill="#e3c6b6"/>
+<rect x="390" y="64" width="46" height="44" fill="#a9c2eb"/>
+<rect x="437" y="64" width="47" height="44" fill="#598de3"/>
+<rect x="485" y="64" width="47" height="44" fill="#1e4fae"/>
+<rect x="533" y="64" width="46" height="44" fill="#e99e72"/>
+<rect x="580" y="64" width="47" height="44" fill="#dfe0e4"/>
+<rect x="56" y="109" width="47" height="44" fill="#e3c6b6"/>
+<rect x="104" y="109" width="47" height="44" fill="#a9c2eb"/>
+<rect x="152" y="109" width="46" height="44" fill="#598de3"/>
+<rect x="199" y="109" width="47" height="44" fill="#1e4fae"/>
+<rect x="247" y="109" width="47" height="44" fill="#e99e72"/>
+<rect x="295" y="109" width="46" height="44" fill="#dfe0e4"/>
+<rect x="342" y="109" width="47" height="44" fill="#86aff0"/>
+<rect x="390" y="109" width="46" height="44" fill="#4274ce"/>
+<rect x="437" y="109" width="47" height="44" fill="#d97642"/>
+<rect x="485" y="109" width="47" height="44" fill="#e5b8a0"/>
+<rect x="533" y="109" width="46" height="44" fill="#bbcce9"/>
+<rect x="580" y="109" width="47" height="44" fill="#659aee"/>
+<rect x="56" y="154" width="47" height="44" fill="#86aff0"/>
+<rect x="104" y="154" width="47" height="44" fill="#4274ce"/>
+<rect x="152" y="154" width="46" height="44" fill="#d97642"/>
+<rect x="199" y="154" width="47" height="44" fill="#e5b8a0"/>
+<rect x="247" y="154" width="47" height="44" fill="#bbcce9"/>
+<rect x="295" y="154" width="46" height="44" fill="#659aee"/>
+<rect x="342" y="154" width="47" height="44" fill="#2a5bb9"/>
+<rect x="390" y="154" width="46" height="44" fill="#eb915b"/>
+<rect x="437" y="154" width="47" height="44" fill="#e1d3cd"/>
+<rect x="485" y="154" width="47" height="44" fill="#98b9ed"/>
+<rect x="533" y="154" width="46" height="44" fill="#4d81d8"/>
+<rect x="580" y="154" width="47" height="44" fill="#cc6938"/>
+<rect x="56" y="199" width="47" height="44" fill="#2a5bb9"/>
+<rect x="104" y="199" width="47" height="44" fill="#eb915b"/>
+<rect x="152" y="199" width="46" height="44" fill="#e1d3cd"/>
+<rect x="199" y="199" width="47" height="44" fill="#98b9ed"/>
+<rect x="247" y="199" width="47" height="44" fill="#4d81d8"/>
+<rect x="295" y="199" width="46" height="44" fill="#cc6938"/>
+<rect x="342" y="199" width="47" height="44" fill="#e7ab89"/>
+<rect x="390" y="199" width="46" height="44" fill="#cdd6e6"/>
+<rect x="437" y="199" width="47" height="44" fill="#74a5f2"/>
+<rect x="485" y="199" width="47" height="44" fill="#3668c3"/>
+<rect x="533" y="199" width="46" height="44" fill="#e6834b"/>
+<rect x="580" y="199" width="47" height="44" fill="#e3c6b6"/>
+<rect x="56" y="244" width="47" height="44" fill="#e7ab89"/>
+<rect x="104" y="244" width="47" height="44" fill="#cdd6e6"/>
+<rect x="152" y="244" width="46" height="44" fill="#74a5f2"/>
+<rect x="199" y="244" width="47" height="44" fill="#3668c3"/>
+<rect x="247" y="244" width="47" height="44" fill="#e6834b"/>
+<rect x="295" y="244" width="46" height="44" fill="#e3c6b6"/>
+<rect x="342" y="244" width="47" height="44" fill="#a9c2eb"/>
+<rect x="390" y="244" width="46" height="44" fill="#598de3"/>
+<rect x="437" y="244" width="47" height="44" fill="#1e4fae"/>
+<rect x="485" y="244" width="47" height="44" fill="#e99e72"/>
+<rect x="533" y="244" width="46" height="44" fill="#dfe0e4"/>
+<rect x="580" y="244" width="47" height="44" fill="#86aff0"/>
+<text x="79.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-9%</text>
+<text x="127.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-4%</text>
+<text x="175" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">1%</text>
+<text x="222.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">6%</text>
+<text x="270.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">11%</text>
+<text x="318" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-7%</text>
+<text x="365.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-2%</text>
+<text x="413" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">3%</text>
+<text x="460.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">8%</text>
+<text x="508.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">13%</text>
+<text x="556" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-5%</text>
+<text x="603.5" y="89.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">0%</text>
+<text x="79.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-2%</text>
+<text x="127.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">3%</text>
+<text x="175" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">8%</text>
+<text x="222.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">13%</text>
+<text x="270.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-5%</text>
+<text x="318" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">0%</text>
+<text x="365.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">5%</text>
+<text x="413" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">10%</text>
+<text x="460.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-8%</text>
+<text x="508.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-3%</text>
+<text x="556" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">2%</text>
+<text x="603.5" y="134.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">7%</text>
+<text x="79.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">5%</text>
+<text x="127.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">10%</text>
+<text x="175" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-8%</text>
+<text x="222.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-3%</text>
+<text x="270.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">2%</text>
+<text x="318" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">7%</text>
+<text x="365.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">12%</text>
+<text x="413" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-6%</text>
+<text x="460.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-1%</text>
+<text x="508.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">4%</text>
+<text x="556" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">9%</text>
+<text x="603.5" y="179.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-9%</text>
+<text x="79.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">12%</text>
+<text x="127.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-6%</text>
+<text x="175" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-1%</text>
+<text x="222.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">4%</text>
+<text x="270.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">9%</text>
+<text x="318" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-9%</text>
+<text x="365.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-4%</text>
+<text x="413" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">1%</text>
+<text x="460.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">6%</text>
+<text x="508.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">11%</text>
+<text x="556" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-7%</text>
+<text x="603.5" y="224.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-2%</text>
+<text x="79.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-4%</text>
+<text x="127.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">1%</text>
+<text x="175" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">6%</text>
+<text x="222.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">11%</text>
+<text x="270.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-7%</text>
+<text x="318" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-2%</text>
+<text x="365.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">3%</text>
+<text x="413" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">8%</text>
+<text x="460.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">13%</text>
+<text x="508.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">-5%</text>
+<text x="556" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">0%</text>
+<text x="603.5" y="269.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">5%</text>
+<text x="80.12" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jan</text>
+<text x="127.76" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Feb</text>
+<text x="175.4" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mar</text>
+<text x="223.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Apr</text>
+<text x="270.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">May</text>
+<text x="318.33" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jun</text>
+<text x="365.97" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jul</text>
+<text x="413.61" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Aug</text>
+<text x="461.25" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Sep</text>
+<text x="508.9" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Oct</text>
+<text x="556.54" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Nov</text>
+<text x="604.18" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Dec</text>
+</svg>

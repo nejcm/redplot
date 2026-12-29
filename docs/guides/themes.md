@@ -10,7 +10,7 @@ A style holds the colours of a chart. You pick one when you make the SVG or the 
 
 ## Your own colours
 
-Give `redplot.themed` the colours of your page and your text. It mixes the grid, labels and tooltip from them, and picks the lighter series colours when the text is brighter than the page:
+Give `redplot.themed` the colours of your page and your text. It mixes the grid, labels and tooltip from them, and picks the light or dark series colours and [heatmap](../charts/heatmap) scales by whether the text is brighter than the page:
 
 <<< ../../demo/src/docs.blood#themed
 
@@ -30,4 +30,6 @@ An SVG has its own background. A live chart does not: paint the page in the styl
 
 ## Differences between series
 
-Colour is not the only difference between series. Lines and range bands also get their own dash, and scatter and bubble layers their own marker. Bars in a [group or stack](../charts/bar#groups-and-stacks) have the name of their series written on them where it fits. The exception is bars and histograms that overlap.
+Colour is not the only difference between series. Lines and range bands also get their own dash, and scatter and bubble layers their own marker. Bars in a [group or stack](../charts/bar#groups-and-stacks) have the name of their series written on them where it fits, and [heatmaps](../charts/heatmap) write values into cells where they fit and show six significant digits (or more when the range is narrow) in the tooltip. The exception is bars and histograms that overlap.
+
+Heatmaps use two colour-blind-safe scales: a one-way blue scale when all values are on one side of zero, and a two-way orange-to-blue scale meeting at neutral zero when values lie on both sides. Both scales invert in dark styles so larger values always stand out from the page.

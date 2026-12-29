@@ -54,6 +54,12 @@ A scatter chart whose circles show a third number by their area.
 
 <Chart name="bubble" alt="Circles of income against life expectancy for Asia, Europe and Africa, sized by population" />
 
+## [Heatmap](./heatmap)
+
+A grid of coloured cells, with names on the y axis.
+
+<Chart name="heatmap" alt="A heatmap of orders by day of the week and time of day, with one missing cell on Wednesday at 14:00" />
+
 ## [Histogram](./histogram)
 
 Counts how many rows fall into each range of values.

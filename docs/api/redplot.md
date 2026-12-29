@@ -89,6 +89,15 @@ pub fn Chart.bubble<T, X: redplot.AxisValue, Y: redplot.Value, Z: redplot.Value>
 
 Adds a circle for each row, whose area shows `size`. See [Bubble](../charts/bubble).
 
+### Chart.heatmap
+
+```blood
+pub fn Chart.heatmap<T, X: redplot.AxisValue, Z: redplot.Value>(
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> str, value: T -> Z) -> redplot.Chart
+```
+
+Adds a grid with a column for each `x` and a row for each `y`, whose cells show `value` as a colour. See [Heatmap](../charts/heatmap).
+
 ### Chart.histogram
 
 ```blood
@@ -204,7 +213,7 @@ Sets the axis of the y values. A second call replaces the first.
 pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart
 ```
 
-Sets the title, scale and number format for values that lie on neither axis, such as bubble sizes. A second call replaces the first.
+Sets the title, scale and number format for values that lie on neither axis: the colours of cells and the sizes of bubbles. A second call replaces the first.
 
 ### Axis
 
@@ -243,7 +252,7 @@ pub enum Format { Plain, Percent, Compact }
 pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart
 ```
 
-Shows or hides the legend, and the size line of a bubble chart. Without this call the legend is there when at least two layers have a name, and the size line is always shown.
+Shows or hides the legend, the size line of a bubble chart and the colour strip of a heatmap. Without this call the legend is there when at least two layers have a name, and the size line or colour strip is always shown.
 
 ### Chart.margins
 
@@ -557,10 +566,10 @@ Adds a text to `Scene.warnings`, after the layer's name.
 ### Pick
 
 ```blood
-pub enum Pick { SharedX, Nearest }
+pub enum Pick { SharedX, Nearest, Inside }
 ```
 
-How the pointer finds targets: by x only, or by the distance in both directions.
+How the pointer finds targets: by x only, by the distance in both directions, or by the cell or box under the pointer.
 
 ### Target
 
@@ -593,7 +602,7 @@ Makes a target that covers a box and stands for any number of rows. See [Targets
 pub fn Target.z(move t: redplot.Target, z: redplot.Pos) -> redplot.Target
 ```
 
-Gives the target the value that its bubble shows.
+Gives the target the value that its cell or bubble shows.
 
 ### Mark
 
@@ -604,6 +613,7 @@ pub enum Mark {
     Area { upper: Vec<redplot.At>, lower: Vec<redplot.At>, both: bool }
     Point { at: redplot.At }
     Bubble { at: redplot.At, z: redplot.Pos }
+    Cell { at: redplot.At, z: redplot.Pos }
 }
 ```
 
@@ -656,6 +666,14 @@ pub fn Mark.bubble(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark
 ```
 
 Makes a circle whose area shows `z`.
+
+### Mark.cell
+
+```blood
+pub fn Mark.cell(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark
+```
+
+Makes a cell of a grid whose colour shows `z`.
 
 ### At
 

@@ -16,7 +16,8 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 - [Histograms](../charts/histogram): it shows the edges of the bin and the number of rows in it.
 - Scatter: it shows the dot nearest to the pointer.
 - [Bubbles](../charts/bubble): it shows the smallest circle under the pointer, or the one whose edge is nearest, with both y and the size.
-- Numbers have at most six significant digits, but whole parts are never shortened, and the edges of a bin get as many as they need. They follow the [number format](./axes#numbers) of their axis.
+- [Heatmaps](../charts/heatmap): it outlines the cell under the pointer and shows its row name, colour and value.
+- Numbers are rounded to six significant digits, or more for whole parts, bin edges and narrow-range heatmaps. They follow the [number format](./axes#numbers) of their axis.
 
 ## Clicks
 

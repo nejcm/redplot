@@ -7,6 +7,8 @@ struct Load { at: std.time.Timestamp, percent: f64 }
 struct Ride { km: f64, share: Option<f64> }
 struct Visit { day: std.time.Date }
 struct Year { year: u64, revenue: f64 }
+struct Slot { day: str, at: str, orders: Option<u64> }
+struct Daily { day: std.time.Date, shop: str, orders: u64 }
 
 fn sales() -> Vec<Sale> { [Sale { month: "Jan", revenue: 420.0 }, Sale { month: "Feb", revenue: 515.0 }, Sale { month: "Mar", revenue: 480.0 }] }
 fn points() -> Vec<Point> { [Point { x: 1.0, y: 3.0 }, Point { x: 2.0, y: 5.0 }, Point { x: 3.0, y: 4.0 }] }
@@ -81,6 +83,22 @@ fn z_settings(points: [Point]) -> redplot.Chart {
         .bubble(points, { r => r.x }, { r => r.y }, { r => r.y * 10.0 })
         .z_axis(title: "People", max: .Some(100.0), suffix: "M")
     // #endregion z-axis
+}
+
+fn heatmap_zero(slots: [Slot]) -> redplot.Chart {
+    // #region heatmap-zero
+    redplot.new()
+        .heatmap(slots, { r => r.day.clone() }, { r => r.at.clone() }, { r => r.orders })
+        .z_axis(title: "Orders", min: .Some(0.0))
+    // #endregion heatmap-zero
+}
+
+fn heatmap_dates(rows: [Daily]) -> redplot.Chart {
+    // #region heatmap-dates
+    redplot.new()
+        .heatmap(rows, { r => r.day }, { r => r.shop.clone() }, { r => r.orders })
+        .z_axis(title: "Orders")
+    // #endregion heatmap-dates
 }
 
 fn number_formats(rides: [Ride]) -> redplot.Chart {
@@ -190,10 +208,13 @@ fn prices() -> redplot.Chart {
 
 test "the examples draw without a warning" {
     let (numbers, categories) = years([Year { year: 2024, revenue: 3.0 }, Year { year: 2025, revenue: 4.0 }])
+    let slots = [Slot { day: "Mon", at: "08:00", orders: .Some(12) }, Slot { day: "Tue", at: "08:00", orders: .Some(24) }]
+    let first = std.time.days_from_civil(std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(2u8) })
+    let daily = [Daily { day: std.time.civil_from_days(first), shop: "North", orders: 12 }, Daily { day: std.time.civil_from_days(first + 1), shop: "North", orders: 18 }]
     let charts: Vec<redplot.Chart> = [
         bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), area_step(points()),
         count_days(visits()), move numbers, move categories,
-        described(axis_settings(points())), z_settings(points()), clock()?, prices(),
+        described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), clock()?, prices(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }

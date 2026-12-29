@@ -310,6 +310,43 @@ fn bubble() -> redplot.Chart {
 }
 // #endregion bubble
 
+// #region heatmap
+struct Hour { day: str, at: str, orders: Option<u64> }
+
+fn heatmap() -> redplot.Chart {
+    let days: Vec<str> = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    let times: Vec<str> = ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00"]
+    let hours: Vec<Hour> = []
+    for t in 0..times.len() {
+        for d in 0..days.len() {
+            let n = 12 + (t * 17 + d * 5) % 40 + (if d > 4 { 30 } else { 0 }) + (if t == 5 { 41 } else { 0 })
+            hours.push(Hour { day: days[d].clone(), at: times[t].clone(), orders: if d == 2 && t == 3 { .None } else { .Some(n) } })
+        }
+    }
+    redplot.new()
+        .heatmap(hours, { r => r.day.clone() }, { r => r.at.clone() }, { r => r.orders })
+        .title("Orders by day and hour")
+        .z_axis(title: "Orders")
+}
+// #endregion heatmap
+
+// #region heatmap-two-ways
+struct Growth { month: str, shop: str, percent: f64 }
+
+fn heatmap_two_ways() -> redplot.Chart {
+    let months: Vec<str> = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    let shops: Vec<str> = ["North", "South", "East", "West", "Online"]
+    let changes: Vec<Growth> = []
+    for s in 0..shops.len() {
+        for m in 0..months.len() { changes.push(Growth { month: months[m].clone(), shop: shops[s].clone(), percent: ((s * 7 + m * 5) % 23).to_f64() - 9.0 }) }
+    }
+    redplot.new()
+        .heatmap(changes, { r => r.month.clone() }, { r => r.shop.clone() }, { r => r.percent })
+        .title("Sales against last year")
+        .z_axis(suffix: "%")
+}
+// #endregion heatmap-two-ways
+
 fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out("==> $name.svg\n${c.svg(640.0, 320.0, redplot.light())}")?
     std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(640.0, 320.0, redplot.dark())}")?
@@ -321,7 +358,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("many-series", many_series()),
         ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()),
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
-        ("range-band", range_band()), ("bubble", bubble()),
+        ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
     ]
 }
 

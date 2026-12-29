@@ -7,9 +7,9 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 
 if [ "$(uname -s)" = Darwin ]; then
-  for run in line scatter; do scripts/blood build "demo.bench_$run.main" --release -o "build/bench_$run"; done
+  for run in line scatter heatmap; do scripts/blood build "demo.bench_$run.main" --release -o "build/bench_$run"; done
   failed=0
-  for run in line scatter; do
+  for run in line scatter heatmap; do
     log=build/bench_$run.log
     # Its exit code judges the submitted time, which here includes waiting for the GPU to finish.
     build/bench_$run --headless-daemon > "$log" 2>&1 || true
@@ -22,7 +22,7 @@ if [ "$(uname -s)" = Darwin ]; then
   exit $failed
 fi
 
-for run in line scatter line_ptr scatter_ptr; do
+for run in line scatter heatmap line_ptr scatter_ptr; do
   BLOOD_CC="$PWD/.wgpu/bin/wgpu-cc" scripts/blood build "demo.bench_$run.main" --release -o "build/bench_$run"
 done
 clang -O1 -Wall -o build/vptr tools/vptr.c -lwayland-client
@@ -48,7 +48,7 @@ measure() {
   rows="$rows$1 $2 $verdict ${result:-no result, see $log}
 "
 }
-for run in line scatter line_ptr scatter_ptr; do
+for run in line scatter heatmap line_ptr scatter_ptr; do
   measure $run 1 1280x720 1280 720
   measure $run 1.6667 2880x1800 1728 1080
 done

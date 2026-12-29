@@ -2,7 +2,7 @@
 
 ## Not available yet
 
-- Pie and donut charts, heatmaps
+- Pie and donut charts
 - A second y axis
 - Zoom, selecting a range, clickable legends, animation
 - PNG files
@@ -21,14 +21,18 @@
 - A function that returns a constant needs its type: `{ r => 4.0f64 }`.
 - You cannot set the format of dates, and numbers have no thousands separators.
 - `by` cannot use variables from outside. Every name is a layer of its own, so keep it to a few dozen names.
-- Charts are made for up to about 10,000 points per chart. Larger ones work, but get slower.
+- Charts are made for up to about 10,000 points per chart, and heatmaps for up to about 150 × 150 cells in live charts. Larger ones work, but get slower.
+- In a heatmap, when two rows fall in the same cell the first usable value is kept and the later one is skipped with a warning. Add rows up beforehand if you want sums or averages.
+- In a heatmap, values smaller than a trillionth (10<sup>-12</sup>) of the largest value count as zero for the colour scale and cell numbers.
+- On a heatmap, custom bubbles share the colour scale and custom dots cannot be selected.
 - Whole numbers beyond 2<sup>53</sup> are rounded.
-- Tooltips show six significant digits, so 1000.001 reads 1000. Whole parts are never shortened, and the edges of a bin get as many digits as they need.
+- Tooltips show six significant digits, so 1000.001 reads 1000. Whole parts are never shortened, and bin edges and narrow-range heatmaps get as many digits as they need.
 - Times after the year 9999 are skipped, because they are usually milliseconds given as seconds.
 
 ## Look
 
 - Bars and histograms that overlap differ only by colour.
+- In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.
 - In a group or stack with little room, a series' name can be missing on the bars. Then only the order tells them apart without colour: it is the same in the legend, the tooltip, the group and the stack.
 - Dashes and markers repeat after four layers, and colours after six.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
@@ -40,6 +44,7 @@
 ## Live charts
 
 - In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
+- In a sparse heatmap, a cell with no other cell in its row or column cannot be reached with the arrow keys from the rest of the grid.
 - A Blood UI node that you put over a chart also covers its tooltip. If you place it with `live.scene()`, it uses the old size until you answer `.Resized`.
 - After the window gets smaller, the next arrow key can start from an end of the chart.
 - With about nine heavy charts in one window, a tooltip can end up under a line. In one very mixed chart, a box can end up under an earlier line.

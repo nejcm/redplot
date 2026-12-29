@@ -5,11 +5,17 @@ namespace redplot
 /// Every look decision, in pixels, points and colours. Get one from `light`, `dark` or `themed`.
 pub struct Style {
     priv palette: [redplot.Rgba; 6]
+    priv one_way: [redplot.Rgba; 5]
+    priv two_ways: [redplot.Rgba; 5]
     priv bubble_radius: f64
     priv bubble_share: f64
     priv bubble_least: f64
+    priv cell_gap: f64
+    priv cell_gap_min: f64
     priv band_line: f64
     priv picked_line: f64
+    priv scale_width: f64
+    priv scale_step: f64
     priv background: redplot.Rgba
     priv text: redplot.Rgba
     priv muted: redplot.Rgba
@@ -111,9 +117,11 @@ priv fn opacity(c: redplot.Rgba) -> f64 { std.f64.max(std.f64.min(c.a.to_f64(), 
 
 priv fn brightness(c: redplot.Rgba) -> f64 { 0.299 * c.r.to_f64() + 0.587 * c.g.to_f64() + 0.114 * c.b.to_f64() }
 
-// White or the dark text colour, whichever has more contrast with a bar in this colour.
-priv fn readable_on(c: redplot.Rgba) -> redplot.Rgba {
-    let (white, ink) = (srgb(0xffffff, 1.0), srgb(0x0f172a, 1.0))
+priv fn black() -> redplot.Rgba { srgb(0x000000, 1.0) }
+
+// White or the dark text colour, whichever has more contrast with a bar or cell in this colour.
+priv fn readable_on(c: redplot.Rgba, ink: redplot.Rgba = srgb(0x0f172a, 1.0)) -> redplot.Rgba {
+    let white = srgb(0xffffff, 1.0)
     // As WCAG defines it: (lighter + 0.05) / (darker + 0.05).
     let here = luminance(c) + 0.05
     if (luminance(white) + 0.05) / here >= here / (luminance(ink) + 0.05) { white } else { ink }
@@ -127,13 +135,20 @@ priv fn linear_light(v: u8) -> f64 {
 }
 
 priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba) -> redplot.Style {
+    let dark = brightness(text) > brightness(background)
     Style {
+        one_way: if dark { [srgb(0x233457, 1.0), srgb(0x2c5194, 1.0), srgb(0x3f7ad6, 1.0), srgb(0x7eb0f8, 1.0), srgb(0xd6e6fd, 1.0)] } else { [srgb(0xd6e6fd, 1.0), srgb(0x9dc3fa, 1.0), srgb(0x5e97f2, 1.0), srgb(0x2f66d0, 1.0), srgb(0x1b3a82, 1.0)] }
+        two_ways: if dark { [srgb(0xfdc49c, 1.0), srgb(0xd57a40, 1.0), srgb(0x3a4252, 1.0), srgb(0x4b83dd, 1.0), srgb(0xbcd6fd, 1.0)] } else { [srgb(0x9a3412, 1.0), srgb(0xec8a50, 1.0), srgb(0xdfe0e4, 1.0), srgb(0x6ba0f3, 1.0), srgb(0x1e4fae, 1.0)] }
         bubble_radius: 24.0
         bubble_share: 0.08
         bubble_least: 2.5
+        cell_gap: 1.0
+        cell_gap_min: 4.0
         band_line: 1.0
         picked_line: 2.0
-        palette: if brightness(text) > brightness(background) {
+        scale_width: 120.0
+        scale_step: 4.0
+        palette: if dark {
             [
                 srgb(0x60a5fa, 1.0), srgb(0xfb923c, 1.0), srgb(0x34d399, 1.0),
                 srgb(0xcf3546, 1.0), srgb(0xf472b6, 1.0), srgb(0x22d3ee, 1.0),

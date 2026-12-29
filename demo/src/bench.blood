@@ -7,8 +7,27 @@ const MOVES: u64 = 115
 const PACE_NS: u64 = 40000000
 const GIVE_UP_NS: u64 = 5000000000
 const LIMIT_US: u64 = 16000
+const SIDE: u64 = 100
 
 struct Row { x: f64, y: f64 }
+struct Cell { x: f64, y: str, z: f64 }
+
+pub fn series(scatter: bool) -> redplot.Chart {
+    let random = std.rand.seeded(1)
+    let rows = [Row { x: i.to_f64(), y: random.range_f64(0.0, 1000.0) } for i in 0u64..10000]
+    if scatter { redplot.new().scatter(rows, { r => r.x }, { r => r.y }, name: "Reading") }
+    else { redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Reading") }
+}
+
+pub fn grid() -> redplot.Chart {
+    let random = std.rand.seeded(1)
+    let rows: Vec<Cell> = []
+    for y in 0u64..SIDE {
+        let name = "r$y"
+        for x in 0u64..SIDE { rows.push(Cell { x: x.to_f64(), y: name.clone(), z: random.range_f64(0.0, 1000.0) }) }
+    }
+    redplot.new().legend(false).heatmap(rows, { r => r.x }, { r => r.y.clone() }, { r => r.z })
+}
 
 fn at(i: u64) -> (i32, i32) { ((60 + (i * 37) % 880).to_i32(), (40 + (i * 53) % 200).to_i32()) }
 
@@ -23,18 +42,11 @@ fn percentile(values: [u64], p: u64) -> u64 {
 fn spread(us: [u64]) -> str { "${percentile(us, 50)} ${percentile(us, 95)} ${percentile(us, 100)}" }
 
 /// Times hover from pointer event to submitted frame. With `post` the program sends its own moves, otherwise it waits for a real pointer.
-pub fn run(scatter: bool, post: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio } fails { std.sys.IoError } {
+pub fn run(move chart: redplot.Chart, post: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio } fails { std.sys.IoError } {
     let sh = ui.Window.open(1000.0, 300.0, "bench", ui.tokens.Theme.Light, ui.SurfaceMode.Standard {})
     if !sh.is_open() {
         std.sys.Stdio.eprintln("bench: no window opened; build with BLOOD_CC=.wgpu/bin/wgpu-cc")
         return 2u8
-    }
-    let random = std.rand.seeded(1)
-    let rows = [Row { x: i.to_f64(), y: random.range_f64(0.0, 1000.0) } for i in 0u64..10000]
-    let chart = if scatter {
-        redplot.new().scatter(rows, { r => r.x }, { r => r.y }, name: "Reading")
-    } else {
-        redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Reading")
     }
     let fonts = redplot.ui.fonts(sh)
     let start = std.perf.now_ns()
@@ -127,13 +139,16 @@ pub fn run(scatter: bool, post: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio
 }
 
 namespace demo.bench_line
-pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(false, true)? } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(demo.bench.series(false), true)? } }
 
 namespace demo.bench_scatter
-pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(true, true)? } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(demo.bench.series(true), true)? } }
+
+namespace demo.bench_heatmap
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(demo.bench.grid(), true)? } }
 
 namespace demo.bench_line_ptr
-pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(false, false)? } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(demo.bench.series(false), false)? } }
 
 namespace demo.bench_scatter_ptr
-pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(true, false)? } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(demo.bench.series(true), false)? } }

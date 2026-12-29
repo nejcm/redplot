@@ -28,6 +28,7 @@ A mark is one thing to draw:
 | `Mark.band(upper, lower)` | a filled band between two edges, with a thin line along both |
 | `Mark.point(at)` | a dot |
 | `Mark.bubble(at, z)` | a circle whose area shows `z` |
+| `Mark.cell(at, z)` | a cell of a grid whose colour shows `z`. Put a cell first in a layer so the chart gives the y axis categories |
 
 ## Positions
 
@@ -45,9 +46,9 @@ A mark is one thing to draw:
 
 A target is a place that can be selected, together with the number of its row. Add one for each row, also for rows without a value, with `Pos.missing()` as their y. Then a selection stays on the same row when the data changes.
 
-`Target.new(at, row)` is a target at one point. Add `.z(pos)` for a bubble, so that its size appears in the tooltip and sets its pick radius. `Target.box(x0, x1, y0, y1, rows)` covers a box and can stand for several rows, as a bin of a histogram does. Its dot is halfway between `x0` and `x1`, at `y1`. The tooltip gives both ends along x if they are different numbers or times, and both along y if any target of the layer starts away from zero.
+`Target.new(at, row)` is a target at one point. Add `.z(pos)` for a bubble or a cell, so that its size or value appears in the tooltip and sets its pick radius or colour. `Target.box(x0, x1, y0, y1, rows)` covers a box and can stand for several rows, as a bin of a histogram does. Its dot is halfway between `x0` and `x1`, at `y1`. The tooltip gives both ends along x if they are different numbers or times, and both along y if any target of the layer starts away from zero.
 
-`Pick` says how the pointer finds targets: `.SharedX` by x only, as bars and lines do, or `.Nearest` in both directions, as dots do.
+`Pick` says how the pointer finds targets: `.SharedX` by x only, as bars and lines do, `.Nearest` in both directions, as dots do, or `.Inside` for a cell or box that contains the pointer. On a grid (category y), arrow keys step along the row or column across all `.Inside` layers; on a numeric y axis, `.Inside` boxes use the usual arrow keys.
 
 ## Place
 
