@@ -87,7 +87,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `date_format "…" ignored, because it has a % part that redplot does not know` | Use the parts in the table of [Axes and dates](./axes#date-formats), and `%%` for a percent sign |
 | `date_format "…" ignored, because it ends with a %` | The same |
 | `date_format ignored, because the axis has no times` | Return a `Date` or `Timestamp` as x |
-| `labels left out, because date_format writes them like the one before` | Add a finer part, such as `%H:%M` |
+| `labels left out, because date_format writes them like the one before` | Add a part that tells them apart, such as `%H:%M` within a day or `%Y` over years |
 | `utc_offset ignored, because the axis has no times` | Return a `Timestamp` as x |
 | `utc_offset ignored, because it is more than a day` | Give it in seconds |
 | `left ignored, because it is negative, NaN or infinite`, or another side | Give a margin of 0 or more |

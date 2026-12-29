@@ -174,6 +174,18 @@ test "date_format shapes labels, tooltips and descriptions across spans and cloc
     assert both.warnings == []
     assert both.hover(Selection { layer: 0, target: 2 }) is .Some(h) && h.text == "2026-12-28 02:00: 1"
     assert both.description().contains("x axis: 2026-12-28 00:00 to 2026-12-28 10:00")
+
+    // No step is finer than the pattern, and none is finer than a day when the data are whole days.
+    let steps: Vec<(Vec<f64>, str, Vec<str>)> = [
+        ([at(2025, 1, 1), at(2025, 4, 1)], "%b %Y", ["Jan 2025", "Feb 2025", "Mar 2025", "Apr 2025"]),
+        ([at(2022, 1, 1), at(2025, 1, 1)], "%Y", ["2022", "2023", "2024", "2025"]),
+        ([at(2026, 3, 5), at(2026, 3, 5) + 3.0 * HOUR], "%H", ["00", "01", "02", "03"]),
+        ([at(2026, 3, 5), at(2026, 3, 7)], "%A %H:%M", ["Thursday 00:00", "Friday 00:00", "Saturday 00:00"]),
+    ]
+    for (secs, pat, want) in steps {
+        let s = times(secs).x_axis(date_format: pat.clone()).scene(640.0, 320.0, redplot.light(), redplot.estimate)
+        assert s.warnings == [] && texts(s.shapes, .Center) == want
+    }
 }
 
 test "date_format handles leading-zero stripping, non-ASCII literals, escaped percents and month-only tooltips" {

@@ -50,7 +50,7 @@ test "grouped bars share a month's width, stacked ones its height, and those of 
         sorted.sort()
         assert boxes(s, BLUE) == plan
         assert sorted == actual
-        assert place == .Overlaid || (s.hover(Selection { layer: 1, target: 1 }) is .Some(tip) && texts(tip.over, .Right).len() == 3)
+        assert place == .Overlaid || (s.hover(Selection { layer: 1, target: 1 }) is .Some(tip) && texts(tip.over, .Left).len() == 4)
     }
 }
 

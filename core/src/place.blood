@@ -9,7 +9,7 @@ priv struct Part { stop: u64, value: f64 = 0.0, lost: f64 = 0.0, size: f64 = 0.0
 // The parts of a placed layer along the x axis, and its place in the group of bars. With `ranged`, every bar is a part of its own.
 priv struct Lane { seat: u64 = 0, ranged: bool = false, parts: Vec<Part> = [] }
 
-priv fn starts_away(l: redplot.Layer) -> bool { l.targets.any({ t => t.bounds is .Some(b) && b.view().from is .Num(n) && lifts(n) }) }
+priv fn starts_away(l: redplot.Layer) -> bool { l.targets.any({ t => t.bounds is .Some(b) && !b.view().point && b.view().from is .Num(n) && lifts(n) }) }
 
 priv fn lifts(n: f64) -> bool { usable(n) && n != 0.0 }
 

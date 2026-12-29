@@ -3,7 +3,7 @@ namespace candle
 // #region candle
 pub struct Candle { day: str, open: f64, high: f64, low: f64, close: f64 }
 
-/// A candlestick layer for `Chart.add`: a wick from low to high and a body from open to close. Hovering shows the close.
+/// A candlestick layer for `Chart.add`: a wick from low to high and a body from open to close. Hovering shows all four.
 pub fn layer(rows: [candle.Candle], name: str) -> redplot.Layer {
     let wicks: Vec<redplot.Mark> = []
     let bodies: Vec<redplot.Mark> = []
@@ -12,7 +12,7 @@ pub fn layer(rows: [candle.Candle], name: str) -> redplot.Layer {
         let r = rows[i]
         wicks.push(redplot.Mark.path([at(r, r.low), at(r, r.high)]))
         bodies.push(redplot.Mark.box(redplot.Pos.cat(r.day, -0.25), redplot.Pos.cat(r.day, 0.25), redplot.Pos.num(r.open), redplot.Pos.num(r.close)))
-        targets.push(redplot.Target.new(at(r, r.close), i))
+        targets.push(redplot.Target.new(at(r, r.close), i).values([("Open", r.open), ("High", r.high), ("Low", r.low), ("Close", r.close)]))
     }
     // All wicks first: a live chart has few turns between lines and boxes to give.
     wicks.append_move(move bodies)

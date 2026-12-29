@@ -138,7 +138,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
                 placed.push(Placed { share: t.share, rows: t.rows.clone(), bar: .Some((t.from, t.to)), low: inner, high: r.radius, from: .None, ends: .None })
             }
         }
-        series.push(Series { name: c.z_axis.title.clone(), pick: .Inside, ink: looks[i].ink, spots: move spots, placed: move placed })
+        series.push(Series { name: c.z_axis.title.clone(), pick: .Inside, look: looks[i].clone(), spots: move spots, placed: move placed })
     }
     out.append_move(move edges)
     out.append_move(move names)

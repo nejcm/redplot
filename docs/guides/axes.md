@@ -136,9 +136,9 @@ Set `date_format` on `x_axis` to write every date of the chart by a pattern: axi
 
 - Put `-` after `%` (`%-d`, `%-m`, `%-H` and so on) to drop a leading zero. Everything else is copied as it stands, including letters with accents.
 - Month and weekday names are always English.
-- **Finer data than the pattern:** the tick step is never finer than the pattern's smallest unit (hourly data over three days under `%Y-%m-%d` gets one label per day). If two neighbouring labels still read the same (such as hours of one day under `%Y-%m-%d`), the repeated ones are left out with a [warning](./missing-data#warnings). Equal labels that are not neighbours (such as `%H:%M` over three days) all stay; add `%d` if you want the day shown.
+- **Finer data than the pattern:** the tick step is never finer than the pattern's smallest unit (hourly data over three days under `%Y-%m-%d` gets one label per day), unless fewer than two labels would be left. If two neighbouring labels still read the same (such as hours of one day under `%Y-%m-%d`), the repeated ones are left out with a [warning](./missing-data#warnings). Equal labels that are not neighbours (such as `%H:%M` over three days) all stay; add `%d` if you want the day shown.
 - **Coarser data than the pattern:** the whole pattern is always written (`2026-01-01` even across years). When labels are too wide to fit, a coarser step is used until they do.
-- **Tooltips and descriptions:** when the data has times of day and the pattern has no clock part, the time is added (`2026-12-28, 14:00`); if the pattern has a clock part, nothing is added. Otherwise the pattern is taken at its word, so `%b %Y` on daily data writes `Jan 2027` in tooltips too, without the day.
+- **Tooltips and descriptions:** when the data has times of day and the pattern has no clock part, the time is added (`2026-12-28, 14:00`) in tooltips, and in the description when the chart covers a few days; if the pattern has a clock part, nothing is added. Otherwise the pattern is taken at its word, so `%b %Y` on daily data writes `Jan 2027` in tooltips too, without the day.
 - Dates passed as `str` live on a category axis and are not changed.
 - A pattern without a `%` date part (such as `yyyy-MM-dd`), with an unknown `%` part, or ending with `%` is ignored with a [warning](./missing-data#warnings), and the default labels are used.
 

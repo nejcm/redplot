@@ -38,7 +38,7 @@ priv struct Spot { target: u64, px: redplot.Pt, along: f64, x: redplot.Pos, valu
 // `from` is the start of a bar that the tooltip names, and `ends` are those of a `Target.box` along the x axis.
 priv struct Placed { share: Option<f64>, rows: Vec<u64>, bar: Option<(f64, f64)>, low: f64, high: f64, from: Option<f64>, ends: Option<(redplot.Pos, redplot.Pos)>, radius: f64 = 0.0, z: Option<f64> = .None, line: str = "", ink: Option<redplot.Rgba> = .None, values: Vec<(str, f64)> = [], boxed: bool = false }
 // `placed` has an entry for each spot of a layer that is grouped, stacked or has a `Target.box`, a `Target.z` or slices, and none for other layers.
-priv struct Series { name: str, pick: redplot.Pick, ink: redplot.Rgba, spots: Vec<Spot>, placed: Vec<Placed> }
+priv struct Series { name: str, pick: redplot.Pick, look: Look, spots: Vec<Spot>, placed: Vec<Placed> }
 
 /// A prepared chart in pixels. Build it once with `Chart.scene`, then draw and hover without rebuilding.
 pub struct Scene {
@@ -1113,9 +1113,9 @@ priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style
             spots.push(Spot { target: j, px, along, x: t.at.x.clone(), value, row: t.row, dot: dots.contains((px.x, px.y)) })
             if keep {
                 let far = height(p, px)
-                let near = if t.bounds is .Some(b) && b.view().from is .Num(n) { p.level(part(p.y, n)) } else if bar_layer { p.level(part(p.y, 0.0)) } else { far }
+                let near = if t.bounds is .Some(b) && !b.view().point && b.view().from is .Num(n) { p.level(part(p.y, n)) } else if bar_layer { p.level(part(p.y, 0.0)) } else { far }
                 // Bars drawn over each other share one column, unless the layer picks by containment or shares the chart with box plots.
-                let bar: Option<(f64, f64)> = if t.bounds is .Some(b) {
+                let bar: Option<(f64, f64)> = if t.bounds is .Some(b) && !b.view().point {
                     if l.pick == .Inside || bar_layer { bar_span(p, b.view().x0, b.view().x1) } else { .Some((std.f64.NEG_INFINITY, std.f64.INFINITY)) }
                 } else if bar_layer {
                     bar_span(p, shifted(t.at.x, -0.5), shifted(t.at.x, 0.5))
@@ -1145,7 +1145,7 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     if parted(c) is .Some((same, kept, dropped)) {
         let s = scene_of(same, w, h, style, measure, kept)
         if s.series.len() > 0 {
-            let full: Vec<Series> = [Series { name: "", pick: .SharedX, ink: style.background, spots: [], placed: [] } for _l in c.layers]
+            let full: Vec<Series> = [Series { name: "", pick: .SharedX, look: Look { ink: style.background }, spots: [], placed: [] } for _l in c.layers]
             let k: u64 = 0
             for item in move std.mem.take(mut s.series) {
                 full[kept[k]] = move item
@@ -1251,9 +1251,12 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
         } else {
             add_bars(mut shapes, plot, e.lanes[i], looks[i], style)
         }
-        if limit_dashes(mut shapes, from, looks[i], style.dash_most) { warnings.push("${layer_name(c, i, orig)}: drawn solid, because it is too long for dashes") }
+        if limit_dashes(mut shapes, from, looks[i], style.dash_most) {
+            looks[i].dash = []
+            warnings.push("${layer_name(c, i, orig)}: drawn solid, because it is too long for dashes")
+        }
         let (spots, placed) = if way.place == .Overlaid { spots_as_given(l, plot, way, style, dots, has_boxes) } else { spots_of(l, plot, way, e.lanes[i], style, dots) }
-        series.push(Series { name: l.name.clone(), pick: l.pick, ink: looks[i].ink, spots: move spots, placed: move placed })
+        series.push(Series { name: l.name.clone(), pick: l.pick, look: looks[i].clone(), spots: move spots, placed: move placed })
     }
     add_lines(mut shapes, plot, c, refs, looks.any({ l => l.boxes }), style)
     add_names(mut shapes, plot, c, e.ways, e.lanes, looks, style, measure)

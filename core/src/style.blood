@@ -88,7 +88,6 @@ pub struct Style {
     priv tip_size: f64
     priv tip_title_bold: bool
     priv tip_line: f64
-    priv tip_swatch: f64
     priv tip_gap: f64
     priv tip_offset: f64
 }
@@ -253,7 +252,6 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         tip_size: 12.0
         tip_title_bold: true
         tip_line: 18.0
-        tip_swatch: 8.0
         tip_gap: 8.0
         tip_offset: 12.0
     }

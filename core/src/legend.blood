@@ -1,7 +1,7 @@
 namespace redplot
 
 // How a layer looks, in the chart and in the legend. `key..key_end` is its legend entry's shapes.
-priv struct Look { ink: redplot.Rgba, dash: Vec<f64>, marker: redplot.Marker, over_boxes: bool, boxes: bool, lines: bool, points: bool, step: bool = false, band: bool = false, lead: u64 = 0, key: u64 = 0, key_end: u64 = 0 }
+priv struct Look { ink: redplot.Rgba, dash: Vec<f64> = [], marker: redplot.Marker = .Auto, over_boxes: bool = false, boxes: bool = false, lines: bool = false, points: bool = false, step: bool = false, band: bool = false, lead: u64 = 0, key: u64 = 0, key_end: u64 = 0 }
 
 priv const DASHES: [redplot.Dash; 4] = [.Solid, .Dashed, .Dotted, .DashDot]
 priv const MARKERS: [redplot.Marker; 4] = [.Circle, .Frame, .Square, .Ring]

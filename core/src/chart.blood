@@ -94,14 +94,14 @@ pub fn Target.z(move t: redplot.Target, z: redplot.Pos) -> redplot.Target {
 
 /// Lists these numbers in the tooltip, each with its name, in place of the value at the target's dot.
 pub fn Target.values(move t: redplot.Target, move named: Vec<(str, f64)>) -> redplot.Target {
-    let own = Bounds { x0: t.at.x.clone(), x1: t.at.x.clone(), from: t.at.y.clone(), rows: rows_of(t), values: move named }
-    if t.bounds is .Some(b) { own.x0 = b.view().x0.clone(); own.x1 = b.view().x1.clone(); own.from = b.view().from.clone() }
+    let own = Bounds { x0: t.at.x.clone(), x1: t.at.x.clone(), from: t.at.y.clone(), rows: rows_of(t), values: move named, point: true }
+    if t.bounds is .Some(b) { own.x0 = b.view().x0.clone(); own.x1 = b.view().x1.clone(); own.from = b.view().from.clone(); own.point = b.view().point }
     t.bounds = .Some(Box.new(move own))
     move t
 }
 
-// Apart from `Target`, so that a plain one stays small.
-priv struct Bounds { x0: redplot.Pos, x1: redplot.Pos, from: redplot.Pos, rows: Vec<u64>, values: Vec<(str, f64)> = [] }
+// Apart from `Target`, so that a plain one stays small. With `point` it only lists values, and the pointer finds it like a plain one.
+priv struct Bounds { x0: redplot.Pos, x1: redplot.Pos, from: redplot.Pos, rows: Vec<u64>, values: Vec<(str, f64)> = [], point: bool = false }
 
 priv fn halfway(a: redplot.Pos, b: redplot.Pos) -> redplot.Pos {
     match (a, b) {

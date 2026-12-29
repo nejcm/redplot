@@ -161,7 +161,15 @@ test "custom layers without boxes keep their pick and arrow-key behaviour, and T
     let shared = prepared(redplot.new()
         .line([Goal { label: "A", value: 10.0 }], { r => r.label.clone() }, { r => r.value }, name: "Line")
         .add(redplot.layer("Own", .SharedX, [Mark.point(on("A", 5.0))], [Target.new(on("A", 5.0), 0).values([("High", 8.0)])])))
-    assert shared.hover(Selection { layer: 0, target: 0 }) is .Some(both) && both.text == "A: Line 10, Own 5"
+    assert shared.hover(Selection { layer: 0, target: 0 }) is .Some(both) && both.text == "A: Line 10, High 8"
+
+    // Listed values are only for the tooltip, so the point at 60 is found like one without them.
+    let own = redplot.layer("Own", .SharedX, [Mark.box(Pos.cat("A", -0.2), Pos.cat("A", 0.2), Pos.num(40.0), Pos.num(60.0))], [Target.new(on("A", 60.0), 0).values([("High", 80.0)])])
+    let goal: Vec<Goal> = [Goal { label: "A", value: 100.0 }]
+    let beside = prepared(redplot.new().bar(goal, { r => r.label.clone() }, { r => r.value }, place: .Grouped).add(own.clone()))
+    assert picked(beside, 240.0, 102.0) == Selection { layer: 1, target: 0 }
+    let within = prepared(redplot.new().range_bar(goal, { r => r.label.clone() }, { _r => 20.0f64 }, { r => r.value }).add(own))
+    assert picked(within, 240.0, 112.0) == Selection { layer: 1, target: 0 }
 }
 
 test "custom quartiles widen the axis for unordered values, format Target.box ranges, and count plain targets" {

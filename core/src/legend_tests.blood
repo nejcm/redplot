@@ -50,6 +50,10 @@ test "a series too long for dashes is drawn solid with a warning, also in the le
         assert dashes == [own.clone(), [6.0, 4.0], [2.0, 3.0], own.clone(), [6.0, 4.0], [2.0, 3.0]]
         let expected: Vec<str> = if solid { ["Waves: drawn solid, because it is too long for dashes"] } else { [] }
         assert s.warnings == expected
+        let .Some(tip) = s.hover(Selection { layer: 0, target: 0 }) else { return assert false }
+        let pieces: Vec<f64> = []
+        for shape in tip.over { if shape is .Rect { w, h, .. } && h == 2.0 { pieces.push(w) } }
+        assert pieces == (if solid { [24.0f64, 6.0, 6.0, 4.0, 2.0, 2.0, 2.0, 2.0, 2.0] } else { [6.0f64, 6.0, 4.0, 6.0, 6.0, 4.0, 2.0, 2.0, 2.0, 2.0, 2.0] })
     }
     let waves: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 2).to_f64() } for i in 0u64..100]
     let band = prepared(redplot.new().range_band(waves, { r => r.x }, { r => r.y }, { r => r.y + 1.0 }, name: "Band", dash: .Dashed).legend(true).margins(top: .Some(43.0)))
@@ -185,7 +189,7 @@ test "numbers in words have six digits, never lose their whole part, and a compu
         for c in [redplot.new().line(rows, { r => r.x }, { r => r.y }), redplot.new().scatter(rows, { r => r.x }, { r => r.y })] {
             let .Some(tip) = prepared(c).hover(Selection { layer: 0, target: 0 }) else { return assert false }
             assert tip.text == text
-            assert "${texts(tip.over, .Left)[0]}: ${texts(tip.over, .Right)[0]}" == text
+            assert "${texts(tip.over, .Left)[0]}: ${texts(tip.over, .Left)[1]}" == text
         }
     }
     let words: Vec<(f64, f64, str)> = [

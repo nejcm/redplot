@@ -218,8 +218,9 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let at = picked.px
     let along = picked.along
     let st = s.style
-    let own = s.series[sel.layer].placed.get_view(from)
-    let inside = s.series[sel.layer].pick == .Inside
+    let ser = s.series[sel.layer]
+    let own = ser.placed.get_view(from)
+    let inside = ser.pick == .Inside
     let under: Vec<redplot.Shape> = if inside { [] } else if s.plot.kind == .Category {
         let slot = slot_of(s.plot)
         let inset = std.f64.min(st.band_inset, slot / 4.0)
@@ -234,27 +235,23 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         let r = t.radius + st.picked_line
         [Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, Rgba { a: 0.0, ..st.background }, radius: r, border: st.picked_line, border_ink: .Some(st.text))]
     } else { [
-        Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, s.series[sel.layer].ink, radius: r, border: st.picked_ring, border_ink: .Some(st.background)),
+        Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, ser.look.ink, radius: r, border: st.picked_ring, border_ink: .Some(st.background)),
     ] }
 
-    let rows: Vec<(str, redplot.Rgba, str)> = []
+    let rows: Vec<(str, Look, str)> = []
     let noise = y_noise(s.plot)
-    let listed = own is .Some(t) && t.values.any({ p => usable(p.1) })
-    if listed && own is .Some(t) {
-        for (name, v) in t.values { if usable(v) { rows.push((name.clone(), s.series[sel.layer].ink, said(v, noise, s.plot.y_format, s.plot.numbers, s.plot.y_from))) } }
-    } else if s.series[sel.layer].pick == .Nearest {
-        rows.push((s.series[sel.layer].name.clone(), s.series[sel.layer].ink, value_text(s.plot, s.series[sel.layer], from, noise)))
-        if own is .Some(t) && t.z is .Some(z) { rows.push((if s.plot.z_format.title == "" { "size" } else { s.plot.z_format.title.clone() }, s.series[sel.layer].ink, said(z, 0.0, s.plot.z_format, s.plot.numbers))) }
-    } else if inside && own is .Some(t) {
-        let z_noise = largest(s.plot.z) * VALUE_NOISE
-        let value = if t.z is .Some(z) { said(z, z_noise, s.plot.z_format, s.plot.numbers, GROUPED, z_gap(s.plot.z)) } else { value_text(s.plot, s.series[sel.layer], from, noise) }
-        let label = if t.ink is .Some(_) { t.line.clone() } else { s.series[sel.layer].name.clone() }
-        rows.push((move label, t.ink ?? s.series[sel.layer].ink, move value))
-    } else {
+    let listed = ser.pick != .SharedX && lists(own)
+    if ser.pick == .SharedX {
         for i in 0..s.series.len() {
             if s.series[i].pick != .SharedX { continue }
-            for j in 0..s.series[i].spots.len() { if s.series[i].spots[j].along == along { rows.push((s.series[i].name.clone(), s.series[i].ink, value_text(s.plot, s.series[i], j, noise))) } }
+            for j in 0..s.series[i].spots.len() { if s.series[i].spots[j].along == along { s.add_rows(mut rows, i, j, noise) } }
         }
+    } else if inside && !listed && own is .Some(t) && t.z is .Some(z) {
+        let label = if t.ink is .Some(_) { t.line.clone() } else { ser.name.clone() }
+        rows.push((move label, Look { ink: t.ink ?? ser.look.ink, ..ser.look.clone() }, said(z, largest(s.plot.z) * VALUE_NOISE, s.plot.z_format, s.plot.numbers, GROUPED, z_gap(s.plot.z))))
+    } else {
+        s.add_rows(mut rows, sel.layer, from, noise)
+        if !listed && own is .Some(t) && t.z is .Some(z) { rows.push((if s.plot.z_format.title == "" { "size" } else { s.plot.z_format.title.clone() }, ser.look.clone(), said(z, 0.0, s.plot.z_format, s.plot.numbers))) }
     }
     let title = if own is .Some(t) && t.ends is .Some((x0, x1)) {
         let gap = if x0 is .Num(a) && x1 is .Num(b) && a != b { std.f64.abs(b - a) } else { std.f64.INFINITY }
@@ -263,8 +260,9 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         x_text(s.plot, picked.x, std.f64.INFINITY)
     }
 
-    if listed && s.series[sel.layer].name != "" { title.push(", ${s.series[sel.layer].name}") }
-    let text = "$title: "
+    if listed && ser.name != "" { title.push(", ${ser.name}") }
+    let axis = if picked.x is .Num(_) { s.plot.x_format.title.clone() } else { "" }
+    let text = if axis == "" { "$title: " } else { "$axis $title: " }
     for i in 0..rows.len() {
         if i > 0 { text.push(", ") }
         if rows[i].0 != "" { text.push("${rows[i].0} ") }
@@ -273,14 +271,20 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
 
     // shortcut: estimated widths, a long name in a wide font can touch the edge; measure once hover can reach a font.
     let room = s.w - 2.0 * st.tip_pad_x
+    // A long axis title is cut, not the number behind it.
+    if axis != "" && fitted(axis, room - redplot.estimate(" $title", st.tip_size, st.tip_title_bold), st.tip_size, st.tip_title_bold, redplot.estimate) is .Some((short, _)) { title = "$short $title" }
     let (caption, inner) = fitted(title, room, st.tip_size, st.tip_title_bold, redplot.estimate) ?? ("", 0.0)
     let names: Vec<str> = []
+    let key: f64 = 0.0
+    for row in rows { key = std.f64.max(key, key_width(row.1, st)) }
     for row in rows {
-        let rest = st.tip_swatch + redplot.estimate(row.2, st.tip_size, false) + 3.0 * st.tip_gap
+        let bare = key + st.tip_gap + redplot.estimate(row.2, st.tip_size, false)
+        let rest = bare + 2.0 * st.tip_gap
         let (name, width) = fitted(row.0, room - rest, st.tip_size, false, redplot.estimate) ?? ("", 0.0)
+        inner = std.f64.max(inner, if name == "" { bare } else { width + rest })
         names.push(move name)
-        inner = std.f64.max(inner, width + rest)
     }
+    let unnamed = names.all({ n => n == "" })
     let w = inner + 2.0 * st.tip_pad_x
     let h = (rows.len() + 1).to_f64() * st.tip_line + 2.0 * st.tip_pad_y
     let away = st.tip_offset + (if own is .Some(t) { if s.plot.round is .None && inside && !s.plot.flip && t.bar is .Some((left, right)) { (right - left) / 2.0 } else { t.radius } } else { 0.0 })
@@ -295,10 +299,49 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     for i in 0..rows.len() {
         let row = rows[i]
         line += st.tip_line
-        let half = st.tip_swatch / 2.0
-        over.push(Shape.rect(left, line - half, st.tip_swatch, st.tip_swatch, row.1))
-        over.push(Shape.text(left + st.tip_swatch + st.tip_gap, line, names[i], st.tip_size, st.muted))
+        add_tip_key(mut over, left, line, key, row.1, st)
+        let after = left + key + st.tip_gap
+        if unnamed {
+            over.push(Shape.text(after, line, row.2, st.tip_size, st.text))
+            continue
+        }
+        over.push(Shape.text(after, line, names[i], st.tip_size, st.muted))
         over.push(Shape.text(x + w - st.tip_pad_x, line, row.2, st.tip_size, st.text, align: .Right))
     }
     .Some(Hover { under: move under, over: move over, text: move text })
+}
+
+priv fn lists(own: Option<view Placed>) -> bool { own is .Some(t) && t.values.any({ p => usable(p.1) }) }
+
+priv fn Scene.add_rows(s: redplot.Scene, mut rows: Vec<(str, Look, str)>, i: u64, j: u64, noise: f64) {
+    let ser = s.series[i]
+    if lists(ser.placed.get_view(j)) && ser.placed.get_view(j) is .Some(t) {
+        for (name, v) in t.values { if usable(v) { rows.push((name.clone(), ser.look.clone(), said(v, noise, s.plot.y_format, s.plot.numbers, s.plot.y_from))) } }
+        return
+    }
+    // `y_format` has no title when the axis shows percent, nor in a pie.
+    rows.push((if ser.name == "" { s.plot.part_format.title.clone() } else { ser.name.clone() }, ser.look.clone(), value_text(s.plot, ser, j, noise)))
+}
+
+// The legend's key, but its lines are rectangles, because a live chart draws every path of a tooltip below its box.
+priv fn add_tip_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, width: f64, look: Look, style: redplot.Style) {
+    let key: Vec<redplot.Shape> = []
+    add_key(mut key, x, y, width, look, style)
+    for shape in key {
+        match shape {
+            .Path { pts, ink, width: thick, dash } => {
+                let (at, end) = (pts[0].x, pts[1].x)
+                let i: u64 = 0
+                while at < end {
+                    let size = if dash.len() == 0 { end - at } else { std.f64.min(dash[i % dash.len()], end - at) }
+                    if i % 2 == 0 { out.push(Shape.rect(at, pts[0].y - thick / 2.0, size, thick, ink)) }
+                    at += size
+                    i += 1
+                }
+            }
+            // Blood UI blends a pale colour differently, so it is mixed here.
+            .Rect { x, y, w, h, fill, .. } if opacity(fill) < 1.0 => { out.push(Shape.rect(x, y, w, h, mix(fill, opacity(fill), style.tip_fill))) }
+            _ => { out.push(shape.clone()) }
+        }
+    }
 }

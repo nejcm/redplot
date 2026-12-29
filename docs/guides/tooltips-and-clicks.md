@@ -10,6 +10,8 @@ A live chart does not change itself. It sends events, your `on` function changes
 
 Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a tooltip needs.
 
+Each value stands behind the key its layer has in the legend: a short line with its dash, a marker, a square, or a pale strip for a range band.
+
 - Bars, lines and areas: the tooltip lists all of their values at the same x.
 - Parts of [100%](../charts/bar#shares-of-100): it adds the share, as in `40 (25%)`.
 - [Range bars](../charts/range-bar) and [range bands](../charts/range-band): it shows both ends, as in `10 to 40`, one value if they are equal, or only the upper end if every value starts at zero.
@@ -19,6 +21,9 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 - [Bubbles](../charts/bubble): it shows the smallest circle under the pointer, or the one whose edge is nearest, with both y and the size.
 - [Heatmaps](../charts/heatmap): it outlines the cell under the pointer and shows its row name, colour and value.
 - [Pies and donuts](../charts/pie): it outlines the slice under the pointer and shows its name, colour, value and share, as in `640 (64%)`. Nothing is picked in the hole of a donut.
+- [Candles](./custom-layers#example-candlesticks): it shows open, high, low and close, also beside other layers.
+- A number on the x axis, or the edges of a bin, stand behind the title of that axis, as in `Income per person $9k`. Categories and dates stand alone.
+- A layer without a name gets the title of the y axis. If there is none either, its value stands alone, so give layers a name when there are several.
 - Numbers are rounded to six significant digits, or more for whole parts, bin edges and narrow-range heatmaps. They follow the [number format](./axes#numbers) of their axis.
 
 ## Clicks

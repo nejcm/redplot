@@ -26,7 +26,7 @@ test "candlesticks share their axes with a built-in bar" {
 
     let .Some(sel) = s.pick(340.0, 52.0) else { return assert false }
     assert s.rows(sel) == [0]
-    assert s.hover(sel) is .Some(h) && h.text == "Tue: Volume 40, Price 80"
+    assert s.hover(sel) is .Some(h) && h.text == "Tue: Volume 40, Open 40, High 100, Low 20, Close 80"
 }
 
 test "candlesticks far from zero fill the chart" {
