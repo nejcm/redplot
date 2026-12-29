@@ -1,0 +1,88 @@
+namespace redplot
+
+test "a theme without changes keeps the built-in style" {
+    let chart = two_bars().title("Sales")
+    assert chart.svg(400.0, 200.0, Theme {}.style()) == chart.svg(400.0, 200.0, light())
+    let night = std.json.decode<redplot.Theme>(r#"{"base":"dark","grid":null,"line_width":null,"series":[],"font":""}"#)?
+    assert chart.svg(400.0, 200.0, night.style()) == chart.svg(400.0, 200.0, dark())
+    assert chart.svg(400.0, 200.0, std.json.decode<redplot.Theme>("{}")?.style()) == chart.svg(400.0, 200.0, light())
+}
+
+test "theme settings reach the SVG after the page and text colours are mixed" {
+    let theme = std.json.decode<redplot.Theme>(r##"{
+        "muted":"#123456", "grid":"#234567", "background":"#111111", "text":"#fedcba",
+        "series":["#8F61F0","#ee6c4d"], "font":"A & \"B\"", "line_width":3, "bar_radius":4, "area_opacity":0.65
+    }"##)?
+    let chart = two_bars().title("Sales").area([1.0f64, 2.0], { v => if v == 1.0 { "Jan" } else { "Feb" } }, { v => v })
+    let svg = chart.svg(640.0, 320.0, theme.style())
+    assert svg.contains("height=\"320\" fill=\"#111111\"")
+    assert svg.contains("fill=\"#fedcba\">Sales</text>")
+    assert svg.contains("fill=\"#123456\">Feb</text>")
+    assert svg.contains("height=\"1\" fill=\"#234567\"")
+    assert svg.contains("rx=\"4\" fill=\"#8f61f0\"")
+    assert svg.contains("font-family=\"A &amp; &quot;B&quot;\"")
+    assert svg.contains("stroke=\"#ee6c4d\" stroke-width=\"3\"")
+    assert svg.contains("fill=\"#ee6c4d\" fill-opacity=\"0.65\"")
+    assert std.json.encode(theme.series) == r##"["#8f61f0","#ee6c4d"]"##
+}
+
+test "one page colour comes from the base and brightness picks the series and heatmap" {
+    let night = Theme { background: .Some(Rgba { r: 0, g: 0, b: 0 }) }.style()
+    let svg = two_bars().title("Sales").svg(400.0, 200.0, night)
+    assert svg.contains("fill=\"#0f172a\">Sales</text>") && svg.contains("fill=\"#090e19\">Feb</text>")
+    assert svg.contains("fill=\"#60a5fa\"") && svg.contains("fill=\"#020305\"")
+    assert night.one_way[0] == Rgba { r: 35, g: 52, b: 87 }
+    let day = Theme { base: .Dark, text: .Some(Rgba { r: 0, g: 0, b: 0 }) }.style()
+    assert day.background() == Rgba { r: 15, g: 23, b: 42 }
+    assert day.two_ways[0] == Rgba { r: 154, g: 52, b: 18 }
+    assert two_bars().svg(400.0, 200.0, day).contains("fill=\"#2563eb\"")
+}
+
+test "theme colours are opaque except for series which blend with the page" {
+    let page = Rgba { r: 200, g: 200, b: 200, a: 0.5 }
+    let ink = Rgba { r: 20, g: 40, b: 60, a: 0.5 }
+    let style = Theme { background: .Some(page), text: .Some(ink), muted: .Some(ink), grid: .Some(ink), series: [ink] }.style()
+    let svg = two_bars().title("Sales").svg(400.0, 200.0, style)
+    assert !svg.contains("fill-opacity")
+    assert svg.contains("fill=\"#6e7882\"")
+}
+
+test "invalid sizes keep their defaults and area opacity stops at zero and one" {
+    for size in [1e300f64, std.f64.INFINITY, 10000001.0] {
+        let large = Theme { line_width: .Some(size), bar_radius: .Some(size) }.style()
+        assert large.line_width == 2.0 && large.bar_radius == 0.0
+    }
+    let s = Theme { line_width: .Some(0.0), bar_radius: .Some(-1.0), area_opacity: .Some(std.f64.NAN) }.style()
+    assert s.line_width == 2.0 && s.bar_radius == 0.0 && s.area_opacity == 0.2
+    let bad = Theme { line_width: .Some(std.f64.NAN), bar_radius: .Some(std.f64.NAN), area_opacity: .Some(-0.5) }.style()
+    assert bad.line_width == 2.0 && bad.bar_radius == 0.0 && bad.area_opacity == 0.0
+    assert Theme { area_opacity: .Some(1.5) }.style().area_opacity == 1.0
+}
+
+test "theme errors name the field and point to its key or value" {
+    for (input, field, expected, column) in [
+        ("{\n  \"lien_width\": 3}", "lien_width", "a known field", 3u64),
+        ("{\n  \"grid\": \"red\"}", "grid", "a colour such as #1a2b3c", 11),
+        ("{\n  \"series\": [\"#12345\"]}", "series", "a colour such as #1a2b3c", 14),
+        ("{\"font\":\"A\",\n  \"font\":\"B\"}", "font", "a unique field", 3),
+    ] {
+        let result = try std.json.decode<redplot.Theme>(input)
+        let .Err(bad) = result else { assert false; return }
+        let loc = bad.location(input)
+        assert bad.field == .Some(field.clone()) && bad.expected == expected
+        assert loc.line == 2 && loc.column == column
+    }
+}
+
+test "theme JSON rejects wrong types, unknown bases, malformed colours and loose syntax" {
+    for input in [r#"{"line_width":"3"}"#, r#"{"base":"blue"}"#, r#"{"base":null}"#, r#"{"series":null}"#,
+        r##"{"grid":"#ff00gg"}"##, r##"{"text":"#12345678"}"##, r#"{"text":"1234567"}"#, r#"{"font":"A",}"#, "{/*comment*/}"] {
+        assert (try std.json.decode<redplot.Theme>(input)).is_err()
+    }
+}
+
+test "one series colour paints every slice of a pie" {
+    let c = pie_of(parts([("A", 1.0), ("B", 2.0), ("C", 3.0)]))
+    let s = std.json.decode<redplot.Theme>(r##"{"series":["#123abc"]}"##)?.style()
+    assert c.svg(400.0, 200.0, s).split("Z\" fill=\"#123abc\"").len() == 4
+}

@@ -2,9 +2,62 @@ namespace redplot
 
 @derive(Copy, Eq, Show) pub struct Rgba { r: u8, g: u8, b: u8, a: f32 = 1.0 }
 
-/// Every look decision, in pixels, points and colours. Get one from `light`, `dark` or `themed`.
+impl std.Json for redplot.Rgba {
+    fn to_json(c: Self, mut out: [u8], mut at: u64) { std.json.put_str(mut out, mut at, "#${hex(c)}") }
+
+    fn from_json(bytes: [u8], mut at: u64) -> Self fails { std.json.Bad } {
+        let start = std.json.skip_ws(bytes, at)
+        let text = std.json.get_str(bytes, mut at)?
+        let rgb: [u8; 3] = [0, 0, 0]
+        if text.len() == 7 && text.starts_with("#") && (std.enc.hex_decode(text[1..], mut rgb) ?? 0) == 3 {
+            return Rgba { r: rgb[0], g: rgb[1], b: rgb[2] }
+        }
+        fail std.json.Bad { at: start, expected: "a colour such as #1a2b3c", found: .Str }
+    }
+
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> Self fails { std.json.Bad } { Rgba.from_json(bytes, mut at)? }
+    fn absent() -> Self fails { std.json.Bad } { fail std.json.Bad { at: 0, expected: "a colour such as #1a2b3c", found: .Missing } }
+}
+
+@derive(Copy, Eq, Show, std.Json)
+@std.Json(rename_all: "lowercase")
+pub enum ThemeBase { Light, Dark }
+
+/// Settings for a chart, also readable from JSON.
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Theme {
+    base: redplot.ThemeBase = .Light
+    background: Option<redplot.Rgba> = .None
+    text: Option<redplot.Rgba> = .None
+    muted: Option<redplot.Rgba> = .None
+    grid: Option<redplot.Rgba> = .None
+    series: Vec<redplot.Rgba> = []
+    font: str = ""
+    line_width: Option<f64> = .None
+    bar_radius: Option<f64> = .None
+    area_opacity: Option<f64> = .None
+}
+
+/// Setting the background or text mixes the colours again before applying the other settings.
+pub fn Theme.style(t: redplot.Theme) -> redplot.Style {
+    let s = match t.base { .Light => light(), .Dark => dark() }
+    if t.background.is_some() || t.text.is_some() {
+        s = themed(t.background ?? s.background, t.text ?? s.text)
+    }
+    if t.muted is .Some(c) { s.muted = Rgba { a: 1.0, ..c } }
+    if t.grid is .Some(c) { s.grid = Rgba { a: 1.0, ..c } }
+    if !t.series.is_empty() { s.palette = t.series.clone() }
+    if !t.font.is_empty() { s.font = t.font.clone() }
+    if t.line_width is .Some(w) && w > 0.0 && w <= FAR { s.line_width = w }
+    if t.bar_radius is .Some(r) && r >= 0.0 && r <= FAR { s.bar_radius = r }
+    if t.area_opacity is .Some(a) && !std.f64.is_nan(a) { s.area_opacity = std.f64.max(0.0, std.f64.min(a, 1.0)).to_f32() }
+    s
+}
+
+/// Every look decision, in pixels, points and colours. Get one from `light`, `dark`, `themed` or `Theme.style`.
 pub struct Style {
-    priv palette: [redplot.Rgba; 6]
+    priv palette: Vec<redplot.Rgba>
     priv one_way: [redplot.Rgba; 5]
     priv two_ways: [redplot.Rgba; 5]
     priv bubble_radius: f64
@@ -120,7 +173,7 @@ pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
 // Sizes stay `day`'s, so both lay a chart out alike. A new colour field belongs in this list.
 priv fn recolored(day: redplot.Style, night: redplot.Style) -> redplot.Style {
     Style {
-        palette: night.palette, one_way: night.one_way, two_ways: night.two_ways, background: night.background, text: night.text, muted: night.muted,
+        palette: night.palette.clone(), one_way: night.one_way, two_ways: night.two_ways, background: night.background, text: night.text, muted: night.muted,
         grid: night.grid, band: night.band, rule: night.rule, tip_fill: night.tip_fill, tip_border: night.tip_border, faded: night.faded, ..day.clone()
     }
 }

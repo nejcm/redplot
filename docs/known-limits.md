@@ -5,7 +5,7 @@
 - A second y axis
 - Zoom, selecting a range, clickable legends, animation
 - PNG files
-- Changing line widths, fonts and other parts of the look
+- Changing text sizes or setting the live chart's fonts through a [theme](./guides/themes)
 
 ## Blood and platforms
 
@@ -39,7 +39,7 @@
 - Bars and histograms that overlap differ only by colour.
 - In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.
 - In a group or stack with little room, a series' name can be missing on the bars. Then only the order tells them apart without colour: it is the same in the legend, the tooltip, the group and the stack.
-- Dashes and markers repeat after four layers, and colours after six. In a pie, colours past the sixth slice repeat without the first one so neighbours never match.
+- Dashes and markers repeat after four layers. The built-in styles have six series colours. A pie skips the first colour when it repeats the list, unless the list has only one colour.
 - Pie slices too small for a name can only be told apart without colour by hovering, or by their order: clockwise from the top, as in the legend.
 - A pie cannot share its chart with any other chart type.
 - A pie slice thinner than its separating outline disappears under it, while staying in the legend, tooltips and keyboard navigation.

@@ -474,7 +474,7 @@ The options of `Scene.svg`. `resize` does the same as in `SvgOpts`. There is no 
 pub struct Style { priv ... }
 ```
 
-The look of a chart. Get one from `light`, `dark` or `themed`.
+The look of a chart. Get one from `light`, `dark`, `themed` or `Theme.style`.
 
 ### light
 
@@ -500,6 +500,49 @@ pub fn themed(background: redplot.Rgba, text: redplot.Rgba) -> redplot.Style
 
 Makes a style for a page with these two colours. Both count as opaque. See [Themes](../guides/themes).
 
+### ThemeBase
+
+```blood
+pub enum ThemeBase { Light, Dark }
+```
+
+The starting style. In JSON use `"light"` or `"dark"`.
+
+### Theme
+
+```blood
+pub struct Theme {
+    base: redplot.ThemeBase = .Light
+    background: Option<redplot.Rgba> = .None
+    text: Option<redplot.Rgba> = .None
+    muted: Option<redplot.Rgba> = .None
+    grid: Option<redplot.Rgba> = .None
+    series: Vec<redplot.Rgba> = []
+    font: str = ""
+    line_width: Option<f64> = .None
+    bar_radius: Option<f64> = .None
+    area_opacity: Option<f64> = .None
+}
+```
+
+Settings in Blood or JSON. See [Themes](../guides/themes#a-theme-in-json) for both examples. Missing fields take their defaults. JSON `null` is allowed only for an `Option`. Unknown or repeated keys and invalid values or syntax fail with `std.json.Bad`.
+
+- `base` picks the starting style.
+- `background`, `text` set the page and text colours. Giving either calls `themed` with the other colour from the base unless you give both.
+- `muted`, `grid` override the resulting label and grid colours. Like `background` and `text`, they count as opaque.
+- `series` replaces all series colours. An empty list keeps them. Translucent series colours mix with the background like layer colours.
+- `font` sets the SVG font family. An empty string keeps the default.
+- `line_width`, `bar_radius` set line width and bar corner radius in pixels. Width must be positive and radius at least zero. Both are limited to 10,000,000 pixels.
+- `area_opacity` sets the fill of areas and range bands, limited to 0 through 1.
+
+### Theme.style
+
+```blood
+pub fn Theme.style(t: redplot.Theme) -> redplot.Style
+```
+
+Makes a style for an SVG or a live chart. Invalid sizes and NaN leave the defaults in place.
+
 ### Style.background
 
 ```blood
@@ -512,9 +555,11 @@ Gives the page colour, for painting the page around a live chart.
 
 ```blood
 pub struct Rgba { r: u8, g: u8, b: u8, a: f32 = 1.0 }
+
+impl std.Json for redplot.Rgba
 ```
 
-A colour as in CSS: red, green and blue from 0 to 255, and opacity from 0 to 1. Without `a` it is opaque.
+A colour as in CSS: red, green and blue from 0 to 255, and opacity from 0 to 1. Without `a` it is opaque. JSON uses only `"#rrggbb"`. Encoding drops opacity and decoding gives an opaque colour.
 
 ## Scenes and selections
 

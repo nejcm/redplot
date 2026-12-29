@@ -45,6 +45,7 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style, drawn: [bool] = []) -> 
     let leads = leaders_of(c, [k.3 for k in kind])
     let out: Vec<Look> = []
     let own_colors: Vec<redplot.Rgba> = []
+    let count = style.palette.len()
     let next_color: u64 = 0
     let dashes: Vec<redplot.Dash> = []
     let bands: Vec<redplot.Dash> = []
@@ -54,9 +55,9 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style, drawn: [bool] = []) -> 
         let first = leads[i]
         let base = if first == i {
             if round && !drawn[i] {
-                style.palette[i % style.palette.len]
+                style.palette[i % count]
             } else {
-                let pick = style.palette[if round && next_color >= style.palette.len { 1 + (next_color - style.palette.len) % (style.palette.len - 1) } else { next_color % style.palette.len }]
+                let pick = style.palette[if round && count > 1 && next_color >= count { 1 + (next_color - count) % (count - 1) } else { next_color % count }]
                 next_color += 1
                 pick
             }

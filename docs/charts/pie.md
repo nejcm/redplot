@@ -18,7 +18,7 @@ Pass `hole` between 0 and 1 as a share of the radius to leave a hole in the midd
 
 ## Own colours
 
-A built-in pie takes its colours from the style, and repeats them past the sixth slice without reusing the first one so neighbours never match. To pick a colour for each slice, build each slice as a [custom layer](../guides/custom-layers):
+A pie uses the [theme's series colours](../guides/themes#a-theme-in-blood) in order, six by default. When it runs out, it repeats the list without the first colour. With just one colour, every slice gets it. You can also give each slice its own colour as a [custom layer](../guides/custom-layers):
 
 <<< ../../demo/src/docs.blood#pie-custom
 

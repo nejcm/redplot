@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (not released yet)
+
+### New
+
+- Set chart colours, line width, bar corner radius, area opacity and the SVG font with `redplot.Theme` in Blood or JSON. Call `.style()` to use it in an SVG or a live chart.
+
 ## 0.6.0 (not released yet)
 
 ### New

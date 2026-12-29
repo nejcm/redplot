@@ -176,6 +176,28 @@ fn own_theme(chart: redplot.Chart) -> str {
     svg
 }
 
+fn wider_lines(chart: redplot.Chart) -> str {
+    // #region theme-blood
+    let style = redplot.Theme { base: .Dark, line_width: .Some(3.0) }.style()
+    let svg = chart.svg(640.0, 320.0, style)
+    // #endregion theme-blood
+    svg
+}
+
+fn theme_from_json(chart: redplot.Chart) -> str fails { std.json.Bad } {
+    // #region theme-json
+    let text = r##"{
+        "base": "dark",
+        "background": "#111111",
+        "series": ["#8f61f0", "#ee6c4d"],
+        "line_width": 3
+    }"##
+    let style = std.json.decode<redplot.Theme>(text)?.style()
+    let svg = chart.svg(640.0, 320.0, style)
+    // #endregion theme-json
+    svg
+}
+
 fn svg_resize(chart: redplot.Chart) -> str {
     // #region svg-resize
     let svg = chart.svg(640.0, 320.0, redplot.light(), resize: true)

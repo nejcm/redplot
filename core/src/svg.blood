@@ -162,7 +162,9 @@ priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, clas
             out.push("<text$class")
             add_number(mut out, "x", x)
             add_number(mut out, "y", y + size * style.baseline)
-            out.push(" font-family=\"${style.font}\"")
+            out.push(" font-family=\"")
+            push_escaped(mut out, style.font)
+            out.push("\"")
             add_number(mut out, "font-size", size)
             if bold { add_number(mut out, "font-weight", style.bold_weight) }
             match align {

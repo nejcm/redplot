@@ -248,6 +248,7 @@ priv fn color(c: redplot.Rgba) -> ui.Color { ui.Color.srgb(c.r, c.g, c.b, c.a) }
 
 // SVG mixes a translucent colour with the page as sRGB, Blood UI in linear light. This colour gives SVG's result on `page`.
 priv fn tint(ink: redplot.Rgba, page: redplot.Rgba) -> ui.Color {
+    if ink.a == 0.0 { return color(ink) }
     let share = ink.a.to_f64()
     let seen = color(redplot.Rgba { r: blend(ink.r, share, page.r), g: blend(ink.g, share, page.g), b: blend(ink.b, share, page.b), a: 1.0 })
     let back = color(page)
