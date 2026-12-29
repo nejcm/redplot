@@ -81,7 +81,7 @@ pub fn Mark.quartiles(move x: redplot.Pos, five: [f64; 5]) -> redplot.Mark { .Qu
 /// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with the functions below.
 pub struct Target { at: redplot.At, row: u64, priv bounds: Option<Box<Bounds>> = .None, priv z: Option<f64> = .None }
 pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at: move at, row } }
-/// A target that covers a box and stands for any number of rows, for a bar between two values or a bin. Its dot is halfway between `x0` and `x1` at `y1`. The tooltip gives both ends along x, and both along y if any target of the layer starts away from zero.
+/// A target that covers a box and stands for any number of rows, for a bar between two values or a bin. Its dot is halfway between `x0` and `x1` at `y1`. The tooltip gives both ends along x, and both along y (once if they are equal) if any target of the layer starts away from zero.
 pub fn Target.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos, move rows: Vec<u64>) -> redplot.Target {
     Target { at: At.new(halfway(x0, x1), move y1), row: 0, bounds: .Some(Box.new(Bounds { x0: move x0, x1: move x1, from: move y0, rows: move rows })) }
 }
@@ -180,8 +180,11 @@ pub fn Layer.warn(move l: redplot.Layer, text: str) -> redplot.Layer {
 /// How an axis writes its numbers: as they are, 0.25 as 25%, or 1200 as 1.2k, with M, B and T for the larger ones.
 @derive(Copy, Eq, Show) pub enum Format { Plain, Percent, Compact }
 
-/// Settings of one axis. `min` and `max` can only widen it; on a time axis they are seconds since 1970-01-01 UTC, or, when every x is a `Date`, the midnight of a day as if it were UTC, whatever the offset. `ticks` is about how many to draw, up to 50, and 0 leaves it to the chart. `log` uses a logarithmic scale on a number axis whose layers do not start at zero. `utc_offset` is the time zone of a time axis, in seconds east of UTC, without daylight saving; it moves times but not a `Date`. `format`, `prefix` and `suffix` shape the numbers in the axis's labels, in tooltips and in the description. A setting the axis cannot use is ignored with a warning.
-pub struct Axis { title: str = "", min: Option<f64> = .None, max: Option<f64> = .None, ticks: u64 = 0, log: bool = false, utc_offset: i64 = 0, format: redplot.Format = .Plain, prefix: str = "", suffix: str = "" }
+/// Settings of one axis. `min` and `max` can only widen it; on a time axis they are seconds since 1970-01-01 UTC, or, when every x is a `Date`, the midnight of a day as if it were UTC, whatever the offset. `ticks` is about how many to draw, up to 50, and 0 leaves it to the chart. `log` uses a logarithmic scale on a number axis whose layers do not start at zero. `utc_offset` is the time zone of a time axis, in seconds east of UTC, without daylight saving; it moves times but not a `Date`. `format`, `prefix` and `suffix` shape the numbers in the axis's labels, in tooltips and in the description. `decimals` fixes how many are shown, up to 10. A setting the axis cannot use is ignored with a warning.
+pub struct Axis { title: str = "", min: Option<f64> = .None, max: Option<f64> = .None, ticks: u64 = 0, log: bool = false, utc_offset: i64 = 0, format: redplot.Format = .Plain, prefix: str = "", suffix: str = "", decimals: Option<u64> = .None }
+
+/// The marks in every number of a chart: between the whole part and the decimals, and between thousands.
+pub struct Numbers { decimal_mark: str = ".", thousands_mark: str = "," }
 
 /// The space between the chart's edges and the plot area, in pixels. A side left out fits its labels.
 pub struct Margins { top: Option<f64> = .None, right: Option<f64> = .None, bottom: Option<f64> = .None, left: Option<f64> = .None }
@@ -196,9 +199,11 @@ pub struct Chart {
     priv margins: redplot.Margins
     priv legend: Option<bool>
     priv references: Vec<Reference>
+    priv numbers: redplot.Numbers
+    priv marks_ignored: bool
 }
 
-pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, z_axis: Axis {}, margins: Margins {}, legend: .None, references: [] } }
+pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, z_axis: Axis {}, margins: Margins {}, legend: .None, references: [], numbers: Numbers {}, marks_ignored: false } }
 
 /// Draws a title at the top left. It is also the title of the SVG.
 pub fn Chart.title(move c: redplot.Chart, text: str) -> redplot.Chart {
@@ -227,6 +232,23 @@ pub fn Chart.y_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Cha
 /// Settings for the values that lie on neither axis: the colours of cells and the sizes of bubbles and slices. A second call replaces all of the first one's settings.
 pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart {
     c.z_axis = o.clone()
+    move c
+}
+
+priv fn one_mark(m: str) -> bool {
+    let count: u64 = 0
+    for c: u32 in m.chars() {
+        count += 1
+        if c == '-' || c == 0x2212u32 || (c >= '0' && c <= '9') { return false }
+    }
+    count <= 1
+}
+
+/// Sets the marks in all numbers of the chart, such as `1.234,5` instead of `1,234.5`.
+pub fn Chart.numbers(move c: redplot.Chart, o: redplot.Numbers = .{}) -> redplot.Chart {
+    let ok = o.decimal_mark != "" && o.decimal_mark != o.thousands_mark && one_mark(o.decimal_mark) && one_mark(o.thousands_mark)
+    c.numbers = if ok { o.clone() } else { Numbers {} }
+    c.marks_ignored = !ok
     move c
 }
 

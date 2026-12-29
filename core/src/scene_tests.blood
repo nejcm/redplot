@@ -943,14 +943,14 @@ test "numbers from five digits on get commas, and a whole axis joins them from f
     let money = prepared(redplot.new().bar([Dot { x: 2023.0, y: 4000.0 }, Dot { x: 2026.0, y: 18250.5 }], { r => r.x }, { r => r.y }).y_axis(prefix: "$"))
     assert texts(money.shapes, .Center) == ["2023", "2026"]
     assert texts(money.shapes, .Right) == ["$0", "$5,000", "$10,000", "$15,000", "$20,000"]
-    assert money.hover(Selection { layer: 0, target: 0 }) is .Some(lo) && lo.text == "2023: $4000"
+    assert money.hover(Selection { layer: 0, target: 0 }) is .Some(lo) && lo.text == "2023: $4,000"
     assert money.hover(Selection { layer: 0, target: 1 }) is .Some(hi) && hi.text == "2026: $18,250.5"
     let small_money = prepared(redplot.new().line([Dot { x: 1.0, y: 1000.0 }, Dot { x: 2.0, y: 4000.0 }], { r => r.x }, { r => r.y }).y_axis(prefix: "$"))
     assert texts(small_money.shapes, .Right) == ["$1000", "$1500", "$2000", "$2500", "$3000", "$3500", "$4000"]
     let pct = prepared(redplot.new().line([Dot { x: 2023.0, y: 40.0 }, Dot { x: 2026.0, y: 182.5 }], { r => r.x }, { r => r.y }).y_axis(format: .Percent))
     assert texts(pct.shapes, .Right) == ["4,000%", "6,000%", "8,000%", "10,000%", "12,000%", "14,000%", "16,000%", "18,000%", "20,000%"]
     let big_box = prepared(redplot.new().box_plot(box_rows("Mon", [4000.0, 10000.0, 20000.0, 30000.0, 40000.0]), { r => r.day.clone() }, { r => r.value }).y_line(12500.0, label: "Goal"))
-    assert big_box.hover(Selection { layer: 0, target: 0 }) is .Some(btip) && btip.text == "Mon: Upper whisker 40,000, Upper quartile 30,000, Median 20,000, Lower quartile 10,000, Lower whisker 4000"
+    assert big_box.hover(Selection { layer: 0, target: 0 }) is .Some(btip) && btip.text == "Mon: Upper whisker 40,000, Upper quartile 30,000, Median 20,000, Lower quartile 10,000, Lower whisker 4,000"
     assert big_box.description().ends_with("Marked: Goal 12,500.")
 }
 
@@ -1051,9 +1051,9 @@ test "a setting that cannot be used is ignored with a warning" {
     assert bad_pie.shapes == prepared(plain_pie).shapes
     let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
     assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
-    let sign = Axis { format: .Compact, prefix: "$", suffix: " km" }
+    let sign = Axis { format: .Compact, prefix: "$", suffix: " km", decimals: .Some(2) }
     let months = prepared(sales_and_goals().x_axis(sign))
-    assert months.warnings == ["x_axis: $what ignored, because the axis has no numbers" for what in ["format", "prefix", "suffix"]]
+    assert months.warnings == ["x_axis: $what ignored, because the axis has no numbers" for what in ["format", "prefix", "suffix", "decimals"]]
     assert months.shapes == prepared(sales_and_goals()).shapes
     let day = Clock { secs: 0.0 }
     assert prepared(redplot.new().line([day], { t => t }, { _t => 1.0f64 }).x_axis(suffix: "h")).warnings == ["x_axis: suffix ignored, because the axis has no numbers"]

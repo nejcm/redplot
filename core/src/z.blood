@@ -39,7 +39,7 @@ priv fn add_numbers(mut out: Vec<redplot.Shape>, l: redplot.Layer, p: Plot, styl
     for m in l.marks {
         if m is .Cell { at, z } && z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some(((x, y, w, h), gap)) {
             if h - gap < style.label_line { return }
-            let text = z_text(p.z, p.z_format, n)
+            let text = z_text(p.z, p.z_format, p.numbers, n)
             if measure(text, style.label_size, false) + 2.0 * style.bar_label_pad > w - gap { return }
             texts.push(Shape.text(x + (w - gap) / 2.0, y + (h - gap) / 2.0, text, style.label_size, readable_on(shade(p, n, style), black()), align: .Center))
         }
@@ -47,7 +47,12 @@ priv fn add_numbers(mut out: Vec<redplot.Shape>, l: redplot.Layer, p: Plot, styl
     out.append_move(move texts)
 }
 
-priv fn z_text(r: Range, o: redplot.Axis, n: f64) -> str { written(short(n, r), o) }
+priv fn z_text(r: Range, o: redplot.Axis, m: redplot.Numbers, n: f64) -> str {
+    let text = if o.decimals is .Some(_) {
+        if z_zero(n, largest(r) * VALUE_NOISE) { "0" } else { number(n + 0.0) }
+    } else { short(n, r) }
+    written(text, o, m)
+}
 
 priv fn circle_of(p: Plot, z: f64) -> f64 {
     std.f64.max(if p.z.hi > 0.0 { p.circle * std.f64.sqrt(z / p.z.hi) } else { 0.0 }, p.dot)
@@ -155,7 +160,7 @@ priv fn scale_fits(needed: f64, w: f64, y: f64, end: f64, style: redplot.Style, 
 priv fn add_size_scale(mut out: Vec<redplot.Shape>, c: redplot.Chart, own: Range, w: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
     let gap = if head > 0.0 { style.legend_top } else { 0.0 }
     let y = style.margin + head + gap + style.legend_line / 2.0
-    let sizes = "${if c.z_axis.title == "" { "Size" } else { c.z_axis.title }}: largest ${written(brief(own.hi, 0.0), c.z_axis)}"
+    let sizes = "${if c.z_axis.title == "" { "Size" } else { c.z_axis.title }}: largest ${said(own.hi, 0.0, c.z_axis, c.numbers)}"
     if !scale_fits(measure(sizes, style.label_size, false), w, y, end, style, mut warnings) { return 0.0 }
     out.push(Shape.text(style.margin, y, sizes, style.label_size, style.muted))
     gap + style.legend_line
@@ -166,7 +171,7 @@ priv fn add_colour_scale(mut out: Vec<redplot.Shape>, c: redplot.Chart, range: R
     let gap = if head > 0.0 { style.legend_top } else { 0.0 }
     let y = style.margin + head + gap + style.legend_line / 2.0
     let shown = clean_range(range)
-    let (lo, hi) = (z_text(shown, c.z_axis, shown.lo), z_text(shown, c.z_axis, shown.hi))
+    let (lo, hi) = (z_text(shown, c.z_axis, c.numbers, shown.lo), z_text(shown, c.z_axis, c.numbers, shown.hi))
     let (lo_w, hi_w) = (measure(lo, style.label_size, false), measure(hi, style.label_size, false))
     let title_room = if c.z_axis.title == "" { 0.0 } else { measure(c.z_axis.title, style.label_size, false) + style.legend_gap }
     // Left-aligned low labels can run a few pixels wider than `estimate`, so give them room before the strip.
@@ -211,5 +216,5 @@ priv fn see_ends(c: redplot.Chart, mut e: Extent, round: bool, mut warnings: Vec
 }
 
 priv fn is_set(o: redplot.Axis) -> bool {
-    o.title != "" || o.min is .Some(_) || o.max is .Some(_) || o.ticks > 0 || o.log || o.utc_offset != 0 || o.format != .Plain || o.prefix != "" || o.suffix != ""
+    o.title != "" || o.min is .Some(_) || o.max is .Some(_) || o.ticks > 0 || o.log || o.utc_offset != 0 || o.format != .Plain || o.prefix != "" || o.suffix != "" || o.decimals is .Some(_)
 }

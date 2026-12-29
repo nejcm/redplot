@@ -20,14 +20,14 @@
 - `min` and `max` cannot cut off values.
 - Logarithmic scales are base 10 only (no symmetric log for zero or negative values), and are not available on y for bars, areas and stacks, on x for bars, boxes and heatmaps, or for categories, times, colours and sizes (`z_axis`).
 - A function that returns a constant needs its type: `{ r => 4.0f64 }`.
-- You cannot set the format of dates, or change the comma between thousands.
+- You cannot set the format of dates.
 - `by` cannot use variables from outside. Every name is a layer of its own, so keep it to a few dozen names.
 - Charts are made for up to about 10,000 points per chart, and heatmaps for up to about 150 × 150 cells in live charts. Larger ones work, but get slower.
 - In a heatmap, when two rows fall in the same cell the first usable value is kept and the later one is skipped with a warning. Add rows up beforehand if you want sums or averages.
 - In a heatmap, values smaller than a trillionth (10<sup>-12</sup>) of the largest value count as zero for the colour scale and cell numbers.
 - On a heatmap, custom bubbles share the colour scale and custom dots cannot be selected.
 - Whole numbers beyond 2<sup>53</sup> are rounded.
-- Tooltips show six significant digits, so 1000.001 reads 1000. Whole parts are never shortened, and bin edges and narrow-range heatmaps get as many digits as they need.
+- Without `decimals`, tooltips show six significant digits, so 1000.001 reads 1000. Whole parts are never shortened, and bin edges and narrow-range heatmaps get as many digits as they need.
 - Times after the year 9999 are skipped, because they are usually milliseconds given as seconds.
 
 ## Look

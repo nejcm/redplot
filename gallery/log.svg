@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
 <title>Cases</title>
-<desc>Line chart. Series: Fast (25 rows), Slow (25 rows). x axis: 0 to 24, y axis, logarithmic: 1 to 1,000,000. Marked: Beds 1000.</desc>
+<desc>Line chart. Series: Fast (25 rows), Slow (25 rows). x axis: 0 to 24, y axis, logarithmic: 1 to 1,000,000. Marked: Beds 1,000.</desc>
 <rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
 <text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Cases</text>
 <path d="M12 40L36 40" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2"/>

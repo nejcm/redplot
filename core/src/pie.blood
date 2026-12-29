@@ -91,12 +91,12 @@ priv fn clean_slices(mut e: Extent) {
 
 priv fn slice_name(c: redplot.Chart, e: Extent, i: u64, orig: [u64] = []) -> str {
     if e.lanes[i].parts.len() == 0 { return "" }
-    "${layer_name(c, i, orig)} ${share_text(e.lanes[i].parts[0].share ?? 0.0)}"
+    "${layer_name(c, i, orig)} ${share_text(e.lanes[i].parts[0].share ?? 0.0, c.numbers)}"
 }
 
 priv fn hole_of(asked: f64) -> f64 { if asked > 0.0 && asked < 1.0 { asked } else { 0.0 } }
 
-priv fn share_text(share: f64) -> str { "${number(std.f64.round(share * 1000.0) / 10.0 + 0.0)}%" }
+priv fn share_text(share: f64, m: redplot.Numbers) -> str { "${grouped(number(std.f64.round(share * 1000.0) / 10.0 + 0.0), GROUPED, m)}%" }
 
 // Draws the slices, then their edges, then their names, and says what they show.
 priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: Round, looks: [Look], style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64] = []) -> (Vec<Series>, str) {
@@ -114,7 +114,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
         let hole = if c.layers[i].marks.len() > 0 && c.layers[i].marks[0] is .Slice { hole, .. } { hole_of(hole) } else { 0.0 }
         for t in e.lanes[i].parts {
             if words != "" { words.push(", ") }
-            words.push("$name ${written(brief(t.value, 0.0), c.z_axis)} (${share_text(t.share ?? 0.0)})")
+            words.push("$name ${said(t.value, 0.0, c.z_axis, c.numbers)} (${share_text(t.share ?? 0.0, c.numbers)})")
             if !(t.value > 0.0) { continue }
             let inner = hole * r.radius
             total += t.value
@@ -126,7 +126,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             }
             let middle = if single && hole == 0.0 { r.at } else { r.point((t.from + t.to) / 2.0, std.f64.max((inner + r.radius) / 2.0, style.slice_label * r.radius)) }
             if t.to > t.from {
-                for text in ["$name ${share_text(t.share ?? 0.0)}", name.clone()] {
+                for text in ["$name ${share_text(t.share ?? 0.0, c.numbers)}", name.clone()] {
                     let width = measure(text, style.label_size, false)
                     if !holds(r, t.from, t.to, inner, middle, width / 2.0 + style.bar_label_pad, style.label_line / 2.0) { continue }
                     names.push(Shape.text(middle.x, middle.y, text, style.label_size, readable_on(looks[i].ink), align: .Center))
@@ -142,7 +142,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
     }
     out.append_move(move edges)
     out.append_move(move names)
-    if empty > 0.0 { add_total(mut out, written(brief(total, 0.0), c.z_axis), c.z_axis.title, r.at, empty, style, measure) }
+    if empty > 0.0 { add_total(mut out, said(total, 0.0, c.z_axis, c.numbers), c.z_axis.title, r.at, empty, style, measure) }
     (move series, move words)
 }
 

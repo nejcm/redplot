@@ -178,33 +178,85 @@ priv fn number(v: f64) -> str {
     out
 }
 
-// A number that was already turned into text, the way its axis wants it.
-priv fn written(text: str, o: redplot.Axis, from: u64 = GROUPED) -> str {
-    let digits = text.strip_prefix("-") ?? text
+priv const MOST_DECIMALS: u64 = 10
+
+priv fn sized(digits: str, f: redplot.Format) -> (str, str) {
     let size = std.num.parse_f64(digits) ?? 0.0
-    let (power, unit): (i64, str) = match o.format {
+    let (power, unit): (i64, str) = match f {
         .Plain => (0, "")
         .Percent => (2, "%")
         .Compact => if size < 1e3 || size >= 1e15 { (0, "") } else if size < 1e6 { (-3, "k") } else if size < 1e9 { (-6, "M") } else if size < 1e12 { (-9, "B") } else { (-12, "T") }
     }
-    let shown = if power == 0 { digits.clone() } else { scaled(digits, power) }
-    "${if digits == text { "" } else { "-" }}${o.prefix}${grouped(shown, from)}$unit${o.suffix}"
+    (if power == 0 { digits.clone() } else { scaled(digits, power) }, unit)
+}
+
+// From 1e15 on an f64 has no decimals, and scientific tick labels stay as they are.
+priv fn cut(shown: str, decimals: Option<u64>) -> str {
+    let .Some(n) = decimals else { return shown.clone() }
+    if shown.contains("e+") { return shown.clone() }
+    let v = std.num.parse_f64(shown) ?? 1e15
+    if v < 1e15 { std.text.fmt_f64_fixed(v, std.num.min(n, MOST_DECIMALS)) } else { shown.clone() }
+}
+
+// A number that was already turned into text, the way its axis wants it.
+priv fn written(text: str, o: redplot.Axis, m: redplot.Numbers, from: u64 = GROUPED) -> str {
+    let digits = text.strip_prefix("-") ?? text
+    let (exact, unit) = sized(digits, o.format)
+    let shown = cut(exact, o.decimals)
+    let below = digits != text && (std.num.parse_f64(shown) ?? 1.0) != 0.0
+    "${if below { "-" } else { "" }}${o.prefix}${grouped(shown, from, m)}$unit${o.suffix}"
+}
+
+// With `decimals`, only `written` rounds it, because rounding twice can change the last digit.
+priv fn said(v: f64, noise: f64, o: redplot.Axis, m: redplot.Numbers, from: u64 = GROUPED, gap: f64 = std.f64.INFINITY) -> str {
+    let text = if o.decimals is .Some(_) {
+        if std.f64.abs(v) < noise && rounded(v, 11.0) != v { "0" } else { number(v + 0.0) }
+    } else { brief(v, noise, gap) }
+    written(text, o, m, from)
+}
+
+priv fn keeps(labels: [str], o: redplot.Axis) -> bool {
+    if o.decimals is .None { return true }
+    labels.all({ l =>
+        let shown = sized(l.strip_prefix("-") ?? l, o.format).0
+        (std.num.parse_f64(cut(shown, o.decimals)) ?? 0.0) == (std.num.parse_f64(shown) ?? 0.0)
+    })
+}
+
+priv fn rounded_out(r: Range, step: f64, ends: (Option<f64>, Option<f64>)) -> Range {
+    let n = nice(r, step)
+    let set = Range { lo: ends.0 ?? n.lo, hi: ends.1 ?? n.hi }
+    if wide(set, VALUE_NOISE) { set } else { n }
+}
+
+priv fn fitting_step(step: f64, o: redplot.Axis, range: f64 -> Range) -> f64 {
+    if o.decimals is .None { return step }
+    let next = step
+    while true {
+        let at = ticks(range(next), next)
+        if at.len() < 2 { return step }
+        if keeps(tick_labels(at, next), o) { return next }
+        let up = next_step(next)
+        if !(up > next && usable(up)) { return step }
+        next = up
+    }
+    step
 }
 
 // Four digits stay together, because years are often plain numbers.
 priv const GROUPED: u64 = 5
 
-priv fn grouped(digits: str, from: u64) -> str {
-    let whole = if digits.contains("e") { 0 } else { (digits.split_once(".") ?? std.text.Pair { before: digits.clone(), after: "" }).before.len() }
-    if whole < from { return digits.clone() }
-    let out: str = digits[0..whole].clone()
-    let at = whole
-    while at > 3 {
-        at -= 3
-        out = "${out[0..at]},${out[at..out.len()]}"
+priv fn grouped(digits: str, from: u64, m: redplot.Numbers) -> str {
+    let parts = digits.split_once(".") ?? std.text.Pair { before: digits.clone(), after: "" }
+    let out: str = parts.before.clone()
+    let at = out.len()
+    if !digits.contains("e") && at >= from {
+        while at > 3 {
+            at -= 3
+            out = "${out[0..at]}${m.thousands_mark}${out[at..out.len()]}"
+        }
     }
-    out.push(digits[whole..digits.len()])
-    out
+    if parts.after == "" { out } else { "$out${m.decimal_mark}${parts.after}" }
 }
 
 // Moves the decimal point in the text, because 0.29 * 100 is 28.999999999999996.

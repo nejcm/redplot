@@ -258,6 +258,7 @@ pub struct Axis {
     format: redplot.Format = .Plain,
     prefix: str = "",
     suffix: str = "",
+    decimals: Option<u64> = .None,
 }
 ```
 
@@ -268,7 +269,7 @@ The options of `x_axis`, `y_axis` and `z_axis`. One that the axis cannot use is 
 - `ticks`: about how many ticks to draw, up to 50. 0 leaves it to the chart.
 - `log`: uses a logarithmic scale on a number axis whose layers do not start at zero. See [Logarithmic scale](../guides/axes#logarithmic-scale).
 - `utc_offset`: the time zone of a time axis, in seconds east of UTC.
-- `format`, `prefix`, `suffix`: how the axis writes its numbers, also in tooltips and in the description. See [Numbers](../guides/axes#numbers).
+- `format`, `prefix`, `suffix`, `decimals`: how the axis writes its numbers, also in tooltips and in the description. `decimals` fixes how many digits follow the decimal mark, up to 10. See [Numbers](../guides/axes#numbers).
 
 ### Format
 
@@ -277,6 +278,28 @@ pub enum Format { Plain, Percent, Compact }
 ```
 
 `Plain` writes numbers as they are, `Percent` writes 0.25 as 25%, and `Compact` writes 1200 as 1.2k, with M, B and T for larger ones.
+
+### Chart.numbers
+
+```blood
+pub fn Chart.numbers(move c: redplot.Chart, o: redplot.Numbers = .{}) -> redplot.Chart
+```
+
+Sets the marks in all numbers of the chart, such as `1.234,5` instead of `1,234.5`. See [Decimal comma and thousands](../guides/axes#decimal-comma-and-thousands).
+
+### Numbers
+
+```blood
+pub struct Numbers {
+    decimal_mark: str = ".",
+    thousands_mark: str = ",",
+}
+```
+
+The options of `numbers`.
+
+- `decimal_mark`: the single character between the whole part and the decimals, not a digit or `-`.
+- `thousands_mark`: the single character between thousands, different from `decimal_mark` and not a digit or `-`, or `""` for none.
 
 ### Chart.legend
 

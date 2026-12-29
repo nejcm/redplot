@@ -34,7 +34,7 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 | `ticks` | About how many labels to draw, up to 50 | chosen by the chart |
 | `log` | Use a [logarithmic scale](#logarithmic-scale) (base 10) | `false` |
 | `utc_offset` | The time zone of a time axis, in seconds east of UTC | UTC |
-| `format`, `prefix`, `suffix` | How the axis writes [its numbers](#numbers) | as they are |
+| `format`, `prefix`, `suffix`, `decimals` | How the axis writes [its numbers](#numbers) | as they are |
 
 - A second call to `x_axis` or `y_axis` replaces everything the first one set.
 - `x_axis` belongs to your x values, also in a horizontal chart, where it is on the left.
@@ -47,7 +47,7 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 
 <<< ../../demo/src/docs.blood#z-axis
 
-- `title`, `format`, `prefix` and `suffix` shape the colour strip or size line below the legend, cell numbers, the total in a donut, tooltips and the description.
+- `title`, `format`, `prefix`, `suffix` and `decimals` shape the colour strip or size line below the legend, cell numbers, the total in a donut, tooltips and the description.
 - `min` and `max` widen a heatmap's colour scale; `max` widens a bubble chart's size scale so two charts can share one.
 - `ticks`, `log`, `utc_offset`, `min` on a bubble chart, `min` and `max` on a pie, or any `z_axis` setting on a chart without colours, sizes or slices, are ignored with a [warning](./missing-data#warnings).
 
@@ -64,11 +64,11 @@ Equal steps along a logarithmic axis multiply the value by the same factor, so t
 - **Which layers can use it:** lines, scatter dots, bubbles and range bands work on both x and y. Range bars, box plots and custom boxes that do not start at zero work on y, but not on x because they have a width along x. Areas and stacked areas work on x, not on y.
 - **Not allowed:** bars, histograms, areas and stacks start at zero, so they cannot use a log y axis; bars, histograms, range bars, box plots and heatmaps cannot use a log x axis; category, time and `z_axis` scales have no log scale. One layer that cannot use it decides for the whole axis, which stays linear with a [warning](./missing-data#warnings).
 - **Zero and negative values:** skipped with a warning, leaving a gap in a line and no selectable point. In a box plot, a low outlier loses its dot; if a whisker is not above zero, the whole box is skipped. A range bar with an end that is not above zero is skipped with a warning; if a bar starts at zero and no bar has both ends above zero, the axis stays linear with a warning. A `min`, `max` or reference line that is not above zero is ignored with a warning.
-- **Ticks:** 1, 2 and 5 of each power of ten over a few decades, then powers of ten, then every second or third power. When the labels do not all fit side by side, only the powers of ten are labelled if at least two fit; otherwise overlapping labels are left out. If fewer than two ticks lie among the values, which only happens under one decade, round linear steps are placed on the log scale. `format`, `prefix` and `suffix` work as on linear axes.
+- **Ticks:** 1, 2 and 5 of each power of ten over a few decades, then powers of ten, then every second or third power. When the labels do not all fit side by side, only the powers of ten are labelled if at least two fit; otherwise overlapping labels are left out. If fewer than two ticks lie among the values, which only happens under one decade, round linear steps are placed on the log scale. `format`, `prefix`, `suffix` and `decimals` work as on linear axes.
 
 ## Numbers
 
-`format`, `prefix` and `suffix` shape an axis's labels, its values in tooltips and its ends in the description:
+`format`, `prefix`, `suffix` and `decimals` shape an axis's labels, its values in tooltips and its ends in the description:
 
 <<< ../../demo/src/docs.blood#number-formats
 
@@ -79,11 +79,24 @@ Equal steps along a logarithmic axis multiply the value by the same factor, so t
 | `format: .Compact` | 0.25 | 1.5k | -40 |
 | `prefix: "$", format: .Compact` | $0.25 | $1.5k | -$40 |
 | `suffix: " km"` | 0.25 km | 1500 km | -40 km |
+| `decimals: .Some(2)` | 0.25 | 1500.00 | -40.00 |
+| `prefix: "$", format: .Compact, decimals: .Some(1)` | $0.3 | $1.5k | -$40.0 |
+| `format: .Percent, decimals: .Some(1)` | 25.0% | 150,000.0% | -4000.0% |
 
-- Numbers from five digits on get commas between thousands (`12,345`), while four-digit numbers stay together so years read `2026`. On an x or y axis where any label has a comma, four-digit labels get one too (`$5,000` beside `$20,000`); a heatmap's cells and colour strip can mix both styles.
+- Numbers from five digits on get a thousands mark (`12,345`), while four-digit numbers stay together so years read `2026`. On an x or y axis where any label has one, four-digit labels, tooltips, description ends and reference words for that axis get one too (`$2,469.14` beside `$2,000.00`); a heatmap's cells and colour strip can mix both styles.
 - `.Compact` uses k, M, B and T for thousands, millions, billions and trillions. From 1000 trillion on, it writes numbers as without a format.
-- A format never rounds: 1234567 reads 1.234567M.
-- A category or time axis has no numbers, so it ignores all three with a [warning](./missing-data#warnings).
+- `format` never rounds: 1234567 reads 1.234567M. `decimals` does, up to 10 (numbers from 10<sup>15</sup> on and scientific labels stay as they are), rounding tooltips once from the full value, but never an axis label: first the step becomes wider, and if no wider step leaves at least two labels (for example with fixed `min` and `max`, or on a log axis), the labels keep the decimals they need with a [warning](./missing-data#warnings). Bars on a number axis keep a label at each bar, so there the step does not widen.
+- On a linear x axis with at least two whole numbers and no fractions, when `decimals` is not set, ticks stay on whole numbers (`2018 2019 2020`, not `2018.5`). Set `decimals: .Some(1)` to bring halves back.
+- A category or time axis has no numbers, so it ignores all four with a [warning](./missing-data#warnings).
+
+### Decimal comma and thousands
+
+Call `numbers` on the chart to change the decimal and thousands marks in every number of the chart, including shares:
+
+<<< ../../demo/src/docs.blood#number-marks
+
+- `thousands_mark: ""` turns thousands grouping off (`10000`).
+- Both marks must be two different single characters and neither a digit nor `-` (only `thousands_mark` may be empty); otherwise `numbers` is ignored with a [warning](./missing-data#warnings).
 
 ## Dates and times
 

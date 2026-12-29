@@ -129,6 +129,15 @@ fn number_formats(rides: [Ride]) -> redplot.Chart {
     // #endregion number-formats
 }
 
+fn number_marks(sales: [Sale]) -> redplot.Chart {
+    // #region number-marks
+    redplot.new()
+        .bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .y_axis(suffix: " €", decimals: .Some(2))
+        .numbers(decimal_mark: ",", thousands_mark: ".")
+    // #endregion number-marks
+}
+
 fn clock() -> redplot.Chart fails { std.Malformed } {
     // #region time-zone
     let rows: Vec<Load> = [
@@ -293,6 +302,7 @@ test "the examples draw without a warning" {
         count_days(visits()), move numbers, move categories,
         described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), pie_custom(), clock()?, prices(), error_bar_chart(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
+        number_marks(sales()),
         reference_numbers(points()), reference_dates(daily),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }

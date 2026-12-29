@@ -1,0 +1,154 @@
+namespace redplot
+
+test "decimals and marks shape axis labels, tooltips and descriptions" {
+    let euro_rows: Vec<Dot> = [Dot { x: 2026.0, y: 2469.14 }, Dot { x: 2027.0, y: 9800.0 }]
+    let money = redplot.new().bar(euro_rows, { r => r.x }, { r => r.y })
+    let shares: Vec<Dot> = [Dot { x: 1.0, y: 0.3332 }, Dot { x: 2.0, y: 0.8 }]
+    let pct = redplot.new().bar(shares, { r => r.x }, { r => r.y })
+    let cases: Vec<(redplot.Chart, Vec<str>, str)> = [
+        (money.clone().y_axis(suffix: " €", decimals: .Some(2)).numbers(decimal_mark: ",", thousands_mark: "."),
+            ["0,00 €", "2.000,00 €", "4.000,00 €", "6.000,00 €", "8.000,00 €", "10.000,00 €"], "2026: 2.469,14 €"),
+        (money.clone().y_axis(prefix: "$", decimals: .Some(2)),
+            ["$0.00", "$2,000.00", "$4,000.00", "$6,000.00", "$8,000.00", "$10,000.00"], "2026: $2,469.14"),
+        (money.clone().y_axis(prefix: "$", decimals: .Some(0)),
+            ["$0", "$2,000", "$4,000", "$6,000", "$8,000", "$10,000"], "2026: $2,469"),
+        (money.clone().y_axis(prefix: "$", format: .Compact, decimals: .Some(1)),
+            ["$0.0", "$2.0k", "$4.0k", "$6.0k", "$8.0k", "$10.0k"], "2026: $2.5k"),
+        (pct.clone().y_axis(format: .Percent, decimals: .Some(0)),
+            ["0%", "20%", "40%", "60%", "80%"], "1: 33%"),
+        (pct.clone().y_axis(format: .Percent, decimals: .Some(2)),
+            ["0.00%", "20.00%", "40.00%", "60.00%", "80.00%"], "1: 33.32%"),
+        (money.clone().y_axis(decimals: .Some(2)).numbers(decimal_mark: ".", thousands_mark: "’"),
+            ["0.00", "2’000.00", "4’000.00", "6’000.00", "8’000.00", "10’000.00"], "2026: 2’469.14"),
+        (money.clone().numbers(thousands_mark: ""),
+            ["0", "2000", "4000", "6000", "8000", "10000"], "2026: 2469.14"),
+    ]
+    for (c, labels, tip) in cases {
+        let s = prepared(c)
+        assert s.warnings == []
+        assert texts(s.shapes, .Right) == labels
+        assert s.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == tip
+    }
+    let with_ref = prepared(money.y_axis(prefix: "$", decimals: .Some(2)).y_line(4000.0, label: "Goal"))
+    assert with_ref.description().ends_with("x axis: 2026 to 2027, y axis: $0.00 to $10,000.00. Marked: Goal $4,000.00.")
+    let wide_x = prepared(redplot.new().line([Dot { x: 2026.0, y: 1.0 }, Dot { x: 20000.0, y: 2.0 }], { r => r.x }, { r => r.y }).x_line(4000.0f64, label: "Cut"))
+    assert wide_x.description().ends_with("x axis: 2,026 to 20,000, y axis: 1.0 to 2.0. Marked: Cut 4,000.")
+    let range = prepared(redplot.new().range_bar([("A", 4000.0f64, 15000.0f64)], { r => r.0.clone() }, { r => r.1 }, { r => r.2 }))
+    assert range.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "A: 4,000 to 15,000"
+}
+
+test "axis labels are never rounded, widening the step first or warning when no wider step fits" {
+    let narrow: Vec<Dot> = [Dot { x: 1.0, y: 0.27 }, Dot { x: 2.0, y: 0.73 }]
+    let widened = prepared(redplot.new().line(narrow, { r => r.x }, { r => r.y }).y_axis(decimals: .Some(0)))
+    assert texts(widened.shapes, .Right) == ["0", "1"]
+    assert widened.warnings == []
+    assert widened.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "1: 0"
+
+    let pinned = prepared(redplot.new().line(narrow, { r => r.x }, { r => r.y }).y_axis(min: .Some(0.2), max: .Some(0.8), decimals: .Some(0)))
+    assert texts(pinned.shapes, .Right) == ["0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8"]
+    assert pinned.warnings == ["y_axis: labels have more decimals than asked, because rounded ones would stand at the wrong place"]
+    assert pinned.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "1: 0"
+
+    let logged: Vec<Dot> = [Dot { x: 1.0, y: 0.01 }, Dot { x: 2.0, y: 1.4449 }]
+    let log = prepared(redplot.new().line(logged, { r => r.x }, { r => r.y }).y_axis(log: true, decimals: .Some(0)))
+    assert texts(log.shapes, .Right)[0] == "0.01"
+    assert log.warnings == ["y_axis: labels have more decimals than asked, because rounded ones would stand at the wrong place"]
+    assert log.hover(Selection { layer: 0, target: 1 }) is .Some(h) && h.text == "2: 1"
+
+    let means: Vec<f64> = [122.0 / 7.0, 211.0 / 7.0, 300.0 / 7.0]
+    let bars3 = prepared(redplot.new().bar(means, { x => x }, { _x => 1.0f64 }).x_axis(decimals: .Some(3)))
+    assert texts(bars3.shapes, .Center) == ["17.429", "30.143", "42.857"] && bars3.warnings == []
+    assert bars3.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "17.429: 1"
+    let thirds: Vec<f64> = [1.0 / 3.0, 2.0 / 3.0]
+    let pct_bars = prepared(redplot.new().bar(thirds, { x => x }, { _x => 1.0f64 }).x_axis(format: .Percent, decimals: .Some(3)))
+    assert texts(pct_bars.shapes, .Center) == ["33.333%", "66.667%"] && pct_bars.warnings == []
+    let half_bars = prepared(redplot.new().bar([1.0f64, 1.5, 2.0], { x => x }, { _x => 1.0f64 }).x_axis(decimals: .Some(0)))
+    assert texts(half_bars.shapes, .Center) == ["1", "1.5", "2"]
+    assert half_bars.warnings == ["x_axis: labels have more decimals than asked, because rounded ones would stand at the wrong place"]
+
+    let log_x = prepared(redplot.new().line([Dot { x: 0.01, y: 1.0 }, Dot { x: 20000.0, y: 2.0 }], { r => r.x }, { r => r.y }).x_axis(log: true, decimals: .Some(0)))
+    assert log_x.warnings == ["x_axis: labels have more decimals than asked, because rounded ones would stand at the wrong place"]
+    assert log_x.description().contains("x axis, logarithmic: 0.01 to 20,000")
+}
+
+test "whole-number x axes avoid halves unless decimals are set" {
+    let years = [Dot { x: 2018.0 + i.to_f64(), y: 10.0 + i.to_f64() } for i in 0u64..5]
+    let plain = prepared(redplot.new().line(years, { r => r.x }, { r => r.y }))
+    assert texts(plain.shapes, .Center) == ["2018", "2019", "2020", "2021", "2022"]
+    let halves = prepared(redplot.new().line(years, { r => r.x }, { r => r.y }).x_axis(decimals: .Some(1)))
+    assert texts(halves.shapes, .Center) == ["2018.0", "2018.5", "2019.0", "2019.5", "2020.0", "2020.5", "2021.0", "2021.5", "2022.0"]
+    let frac = prepared(redplot.new().line([Dot { x: 0.0, y: 1.0 }, Dot { x: 0.5, y: 2.0 }, Dot { x: 2.0, y: 3.0 }], { r => r.x }, { r => r.y }))
+    assert texts(frac.shapes, .Center) == ["0.0", "0.2", "0.4", "0.6", "0.8", "1.0", "1.2", "1.4", "1.6", "1.8", "2.0"]
+}
+
+test "decimals round once without negative zero, cap at 10, and leave numbers from 1e15 on alone" {
+    let rows: Vec<Dot> = [Dot { x: 1.0, y: -0.001 }, Dot { x: 2.0, y: 12345.678 }]
+    let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(decimals: .Some(2)))
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(z) && z.text == "1: 0.00"
+    assert s.hover(Selection { layer: 0, target: 1 }) is .Some(r) && r.text == "2: 12,345.68"
+
+    let capped = prepared(redplot.new().line([Dot { x: 1.0, y: 0.2 }, Dot { x: 2.0, y: 1.0 }], { r => r.x }, { r => r.y }).y_axis(decimals: .Some(12)))
+    assert capped.warnings == ["y_axis: decimals above 10 count as 10"]
+    assert capped.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "1: 0.2000000000"
+    assert prepared(sales_and_goals().x_axis(decimals: .Some(12))).warnings == ["x_axis: decimals ignored, because the axis has no numbers"]
+
+    let huge = prepared(redplot.new().line([Dot { x: 0.0, y: 0.0 }, Dot { x: 1.0, y: 4e15 }], { r => r.x }, { r => r.y }).y_axis(decimals: .Some(2)))
+    assert texts(huge.shapes, .Right) == ["0.0e+00", "1.0e+15", "2.0e+15", "3.0e+15", "4.0e+15"]
+    assert huge.hover(Selection { layer: 0, target: 1 }) is .Some(h) && h.text == "1: 4,000,000,000,000,000"
+}
+
+test "invalid number marks warn and fall back to the defaults" {
+    let base = redplot.new().bar([Dot { x: 1.0, y: 12345.5 }, Dot { x: 2.0, y: 20000.0 }], { r => r.x }, { r => r.y })
+    let usual = prepared(base.clone())
+    let bad: Vec<redplot.Numbers> = [
+        Numbers { decimal_mark: ".", thousands_mark: "." },
+        Numbers { decimal_mark: "", thousands_mark: "," },
+        Numbers { decimal_mark: "0", thousands_mark: "," },
+        Numbers { decimal_mark: ".", thousands_mark: "9" },
+        Numbers { decimal_mark: "-", thousands_mark: "," },
+        Numbers { decimal_mark: "−", thousands_mark: "," },
+        Numbers { decimal_mark: "..", thousands_mark: "," },
+        Numbers { decimal_mark: ".", thousands_mark: "  " },
+    ]
+    for m in bad {
+        let s = prepared(base.clone().numbers(m))
+        assert s.warnings == ["numbers ignored, because the marks must be two different single characters and no digit or minus"]
+        assert s.shapes == usual.shapes
+        assert s.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "1: 12,345.5"
+    }
+}
+
+test "marks and decimals reach donuts, heatmaps, bubbles and 100% bars" {
+    let eu = Numbers { decimal_mark: ",", thousands_mark: "." }
+    let donut = prepared(redplot.new()
+        .pie([("A", 12.5f64), ("B", 1.0)], { r => r.0.clone() }, { r => r.1 }, hole: 0.6)
+        .z_axis(prefix: "$", decimals: .Some(2))
+        .numbers(eu))
+    assert texts(donut.shapes, .Center).contains("$13,50")
+    assert texts(donut.shapes, .Center).contains("A 92,6%")
+    assert donut.hover(Selection { layer: 0, target: 0 }) is .Some(dtip) && dtip.text == "A: $12,50 (92,6%)"
+    assert donut.description().contains("A $12,50 (92,6%), B $1,00 (7,4%)")
+
+    let heat = prepared(redplot.new()
+        .heatmap([("Mon", "9", 12345.6f64), ("Tue", "9", 0.5)], { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 })
+        .z_axis(decimals: .Some(1))
+        .numbers(eu))
+    assert texts(heat.shapes, .Center) == ["12.345,6", "0,5", "Mon", "Tue"]
+    assert texts(heat.shapes, .Left) == ["0,5", "12.345,6"]
+    assert heat.hover(Selection { layer: 0, target: 0 }) is .Some(htip) && htip.text == "Mon: 9 12.345,6"
+
+    let pct_rows: Vec<(str, str, f64)> = [("Jan", "A", 12.5), ("Jan", "B", 1.0)]
+    let pct = prepared(redplot.new()
+        .bar(pct_rows, { r => r.0.clone() }, { r => r.2 }, by: { r => r.1.clone() }, place: .Percent)
+        .y_axis(prefix: "$", decimals: .Some(2))
+        .numbers(eu))
+    assert texts(pct.shapes, .Right) == ["0%", "20%", "40%", "60%", "80%", "100%"]
+    assert pct.hover(Selection { layer: 0, target: 0 }) is .Some(ptip) && ptip.text == "Jan: A $12,50 (92,6%), B $1,00 (7,4%)"
+
+    let bubbles = prepared(redplot.new()
+        .bubble([Dot { x: 1.0, y: 2.0 }, Dot { x: 2.0, y: 3.0 }], { r => r.x }, { r => r.y }, { r => r.y * 1000.0 })
+        .z_axis(decimals: .Some(1))
+        .numbers(eu))
+    assert texts(bubbles.shapes, .Left) == ["Size: largest 3000,0"]
+    assert bubbles.hover(Selection { layer: 0, target: 1 }) is .Some(btip) && btip.text == "2: 3, size 3000,0"
+}

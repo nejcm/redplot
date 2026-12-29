@@ -158,7 +158,7 @@ priv fn reference_words(p: Plot, c: redplot.Chart, refs: [u64]) -> str {
 }
 
 priv fn reference_text(p: Plot, r: Reference, at: redplot.Pos, noise: f64) -> str {
-    if r.on_y && at is .Num(v) { return written(brief(v, noise), p.y_format) }
+    if r.on_y && at is .Num(v) { return said(v, noise, p.y_format, p.numbers, p.y_from) }
     if at is .Time(t) {
         let local = micros(t) + p.shift
         if !on_step(local, DAY) { return time_name(local, std.f64.min(p.detail, DAY / 2.0)) }
