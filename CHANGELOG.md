@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (not released yet)
+## 0.5.0 (2026-12-30)
 
 ### New
 
@@ -24,7 +24,7 @@
 
 - A live chart shortens a chart or axis title that is too long for it with a visible `…`, instead of cutting it off at the right edge.
 
-## 0.4.0 (not released yet)
+## 0.4.0 (not tagged, released with 0.5.0)
 
 ### New
 
@@ -43,7 +43,7 @@
 - Donut charts now show the total of the drawn slices in the hole, with `z_axis`'s title below it when both fit.
 - The tooltip of a range bar or range band with two equal ends shows the value once, `5` instead of `5 to 5`.
 
-## 0.3.0 (not released yet)
+## 0.3.0 (not tagged, released with 0.5.0)
 
 ### New
 
@@ -60,7 +60,7 @@
 - `Mark.Area` has a `both: bool` field, `Mark` has new `Bubble`, `Cell` and `Slice` variants, and `Pick` has a new `Inside` variant. Only code that builds `Mark.Area` directly or matches `Mark` or `Pick` exhaustively has to change.
 - `Target` has a second private field. Build it with `Target.new` or `Target.box`.
 
-## 0.2.0 (not released yet)
+## 0.2.0 (not tagged, released with 0.5.0)
 
 Compared with 0.1, which never had a tag.
 
