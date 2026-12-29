@@ -7,6 +7,7 @@ on:
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -22,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       # What Blood's ui needs to build and draw a window on Linux.
       - run: |
@@ -29,4 +31,10 @@ jobs:
           sudo apt-get install -y libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers libxml2-utils
       - run: scripts/install-blood.sh
       - run: scripts/install-wgpu.sh
-      - run: scripts/install-check.sh
+      # For a tag, installs from the tag itself, as the README does.
+      - run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            BLOOD_PKG_ALLOW_LOCAL=1 scripts/install-check.sh "file://$PWD" "$GITHUB_REF_NAME"
+          else
+            scripts/install-check.sh
+          fi
