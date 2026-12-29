@@ -16,6 +16,7 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
     let best: Option<redplot.Selection> = .None
     let on_dot = false
     let near = std.f64.INFINITY
+    let near_size = std.f64.INFINITY
     let tie = (std.f64.INFINITY, std.f64.INFINITY)
     for i in 0..s.series.len() {
         let shared = s.series[i].pick == .SharedX
@@ -24,23 +25,27 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
             let at = turn(p, px.x, px.y)
             let along = s.series[i].spots[j].along
             if shared && std.f64.abs(along - band) > reach { continue }
+            let own = s.series[i].placed.get_view(j)
+            let radius = if own is .Some(t) { t.radius } else { 0.0 }
             let across = std.f64.abs(at.y - to.y)
             let d = std.f64.abs(along - to.x)
             let gap = std.f64.hypot(at.x - to.x, across)
             // Adding to a pixel and taking it off again leaves a rounding error, and the dot's edge belongs to the dot.
-            let touches = gap <= r + SLACK
+            let touches = gap <= std.f64.max(r, radius) + SLACK
             if !inside && !touches { continue }
             let dot = touches && s.series[i].spots[j].dot
             if on_dot && !dot { continue }
             let beside: f64 = 0.0
-            if s.series[i].placed.get_view(j) is .Some(t) {
+            if own is .Some(t) {
                 if t.bar is .Some((left, right)) { beside = std.f64.max(std.f64.max(left - to.x, to.x - right), 0.0) }
                 if p.ranged && !(gap <= r && t.bar is .None) { across = r + std.f64.max(std.f64.max(t.low - to.y, to.y - t.high), 0.0) }
             } else if p.ranged && gap > r {
                 across += r
             }
-            if dot || !shared { d = gap }
-            if (dot && !on_dot) || d < near || (d == near && (beside, across) < tie) {
+            if dot || !shared { d = if touches { gap } else { gap - radius } }
+            let size = if dot { radius } else { 0.0 }
+            if (dot && !on_dot) || size < near_size || (size == near_size && (d < near || (d == near && (beside, across) < tie))) {
+                near_size = size
                 on_dot = dot
                 best = .Some(Selection { layer: i, target: s.series[i].spots[j].target })
                 near = d
@@ -138,6 +143,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let at = picked.px
     let along = picked.along
     let st = s.style
+    let own = s.series[sel.layer].placed.get_view(from)
     let under = if s.plot.kind == .Category {
         let slot = slot_of(s.plot)
         let inset = std.f64.min(st.band_inset, slot / 4.0)
@@ -146,21 +152,25 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         stripe(s.plot, along - st.rule_width / 2.0, st.rule_width, st.rule, 0.0)
     }
     let r = st.picked_radius
-    let over: Vec<redplot.Shape> = [
+    let over: Vec<redplot.Shape> = if own is .Some(t) && t.radius > 0.0 {
+        let r = t.radius + st.picked_line
+        [Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, Rgba { a: 0.0, ..st.background }, radius: r, border: st.picked_line, border_ink: .Some(st.text))]
+    } else { [
         Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, s.series[sel.layer].ink, radius: r, border: st.picked_ring, border_ink: .Some(st.background)),
-    ]
+    ] }
 
-    let rows: Vec<(u64, str)> = []
+    let rows: Vec<(str, redplot.Rgba, str)> = []
     let noise = largest(s.plot.y) * VALUE_NOISE
     if s.series[sel.layer].pick == .Nearest {
-        rows.push((sel.layer, value_text(s.plot, s.series[sel.layer], from, noise)))
+        rows.push((s.series[sel.layer].name.clone(), s.series[sel.layer].ink, value_text(s.plot, s.series[sel.layer], from, noise)))
+        if own is .Some(t) && t.z is .Some(z) { rows.push((if s.plot.z_format.title == "" { "size" } else { s.plot.z_format.title.clone() }, s.series[sel.layer].ink, written(brief(z, 0.0), s.plot.z_format))) }
     } else {
         for i in 0..s.series.len() {
             if s.series[i].pick != .SharedX { continue }
-            for j in 0..s.series[i].spots.len() { if s.series[i].spots[j].along == along { rows.push((i, value_text(s.plot, s.series[i], j, noise))) } }
+            for j in 0..s.series[i].spots.len() { if s.series[i].spots[j].along == along { rows.push((s.series[i].name.clone(), s.series[i].ink, value_text(s.plot, s.series[i], j, noise))) } }
         }
     }
-    let title = if s.series[sel.layer].placed.get_view(from) is .Some(t) && t.ends is .Some((x0, x1)) {
+    let title = if own is .Some(t) && t.ends is .Some((x0, x1)) {
         let gap = if x0 is .Num(a) && x1 is .Num(b) && a != b { std.f64.abs(b - a) } else { std.f64.INFINITY }
         span(x_text(s.plot, x0, gap), x_text(s.plot, x1, gap))
     } else {
@@ -170,9 +180,8 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let text = "$title: "
     for i in 0..rows.len() {
         if i > 0 { text.push(", ") }
-        let name = s.series[rows[i].0].name
-        if name != "" { text.push("$name ") }
-        text.push(rows[i].1)
+        if rows[i].0 != "" { text.push("${rows[i].0} ") }
+        text.push(rows[i].2)
     }
 
     // shortcut: estimated widths, a long name in a wide font can touch the edge; measure once hover can reach a font.
@@ -180,15 +189,16 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let (caption, inner) = fitted(title, room, st.tip_size, st.tip_title_bold, redplot.estimate) ?? ("", 0.0)
     let names: Vec<str> = []
     for row in rows {
-        let rest = st.tip_swatch + redplot.estimate(row.1, st.tip_size, false) + 3.0 * st.tip_gap
-        let (name, width) = fitted(s.series[row.0].name, room - rest, st.tip_size, false, redplot.estimate) ?? ("", 0.0)
+        let rest = st.tip_swatch + redplot.estimate(row.2, st.tip_size, false) + 3.0 * st.tip_gap
+        let (name, width) = fitted(row.0, room - rest, st.tip_size, false, redplot.estimate) ?? ("", 0.0)
         names.push(move name)
         inner = std.f64.max(inner, width + rest)
     }
     let w = inner + 2.0 * st.tip_pad_x
     let h = (rows.len() + 1).to_f64() * st.tip_line + 2.0 * st.tip_pad_y
-    let right = at.x + st.tip_offset
-    let x = if right + w <= s.w { right } else { std.f64.max(at.x - st.tip_offset - w, 0.0) }
+    let away = st.tip_offset + (if own is .Some(t) { t.radius } else { 0.0 })
+    let right = at.x + away
+    let x = if right + w <= s.w { right } else { std.f64.max(at.x - away - w, 0.0) }
     let y = std.f64.max(std.f64.min(at.y - h / 2.0, s.h - h), 0.0)
     over.push(Shape.rect(x, y, w, h, st.tip_fill, radius: st.tip_radius, border: st.tip_border_width, border_ink: .Some(st.tip_border)))
 
@@ -199,9 +209,9 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         let row = rows[i]
         line += st.tip_line
         let half = st.tip_swatch / 2.0
-        over.push(Shape.rect(left, line - half, st.tip_swatch, st.tip_swatch, s.series[row.0].ink))
+        over.push(Shape.rect(left, line - half, st.tip_swatch, st.tip_swatch, row.1))
         over.push(Shape.text(left + st.tip_swatch + st.tip_gap, line, names[i], st.tip_size, st.muted))
-        over.push(Shape.text(x + w - st.tip_pad_x, line, row.1, st.tip_size, st.text, align: .Right))
+        over.push(Shape.text(x + w - st.tip_pad_x, line, row.2, st.tip_size, st.text, align: .Right))
     }
     .Some(Hover { under: [move under], over: move over, text: move text })
 }

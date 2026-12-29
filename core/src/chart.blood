@@ -40,16 +40,21 @@ impl<V: redplot.Value> Value for Option<V> { fn value(v: Option<V>) -> Option<f6
 pub enum Mark {
     Box { x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos, y1: redplot.Pos }
     Path { pts: Vec<redplot.At> }
-    Area { upper: Vec<redplot.At>, lower: Vec<redplot.At> }
+    Area { upper: Vec<redplot.At>, lower: Vec<redplot.At>, both: bool }
     Point { at: redplot.At }
+    Bubble { at: redplot.At, z: redplot.Pos }
 }
 pub fn Mark.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos) -> redplot.Mark {
     .Box { x0: move x0, x1: move x1, y0: move y0, y1: move y1 }
 }
 pub fn Mark.path(move pts: Vec<redplot.At>) -> redplot.Mark { .Path { pts: move pts } }
 /// A filled band with a line along `upper`. The nth points of both edges belong together and must share their x. One without such a partner is skipped with a warning.
-pub fn Mark.area(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> redplot.Mark { .Area { upper: move upper, lower: move lower } }
+pub fn Mark.area(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> redplot.Mark { .Area { upper: move upper, lower: move lower, both: false } }
+/// Like `area`, with a thin line along both edges.
+pub fn Mark.band(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> redplot.Mark { .Area { upper: move upper, lower: move lower, both: true } }
 pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } }
+/// A circle whose area shows `z`.
+pub fn Mark.bubble(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .Bubble { at: move at, z: move z } }
 
 /// How a layer's bars or areas share the chart with those of other layers: over each other, side by side, on top of each other, or on top of each other as shares of 100%.
 @derive(Copy, Eq, Show) pub enum Place { Overlaid, Grouped, Stacked, Percent }
@@ -64,11 +69,17 @@ pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } 
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
 
 /// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with the functions below.
-pub struct Target { at: redplot.At, row: u64, priv bounds: Option<Box<Bounds>> = .None }
+pub struct Target { at: redplot.At, row: u64, priv bounds: Option<Box<Bounds>> = .None, priv z: Option<f64> = .None }
 pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at: move at, row } }
 /// A target that covers a box and stands for any number of rows, for a bar between two values or a bin. Its dot is halfway between `x0` and `x1` at `y1`. The tooltip gives both ends along x, and both along y if any target of the layer starts away from zero.
 pub fn Target.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos, move rows: Vec<u64>) -> redplot.Target {
     Target { at: At.new(halfway(x0, x1), move y1), row: 0, bounds: .Some(Box.new(Bounds { x0: move x0, x1: move x1, from: move y0, rows: move rows })) }
+}
+
+/// Gives the target the value that its bubble shows.
+pub fn Target.z(move t: redplot.Target, z: redplot.Pos) -> redplot.Target {
+    t.z = .Some(match z { .Num(n) => n, _ => std.f64.NAN })
+    move t
 }
 
 // Apart from `Target`, so that a plain one stays small.
@@ -163,11 +174,12 @@ pub struct Chart {
     priv description: str
     priv x_axis: redplot.Axis
     priv y_axis: redplot.Axis
+    priv z_axis: redplot.Axis
     priv margins: redplot.Margins
     priv legend: Option<bool>
 }
 
-pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, margins: Margins {}, legend: .None } }
+pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, z_axis: Axis {}, margins: Margins {}, legend: .None } }
 
 /// Draws a title at the top left. It is also the title of the SVG.
 pub fn Chart.title(move c: redplot.Chart, text: str) -> redplot.Chart {
@@ -190,6 +202,12 @@ pub fn Chart.x_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Cha
 /// Settings for the axis of the y values. A second call replaces all of the first one's settings.
 pub fn Chart.y_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart {
     c.y_axis = o.clone()
+    move c
+}
+
+/// Settings for the values that lie on neither axis, such as bubble sizes.
+pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart {
+    c.z_axis = o.clone()
     move c
 }
 
@@ -322,6 +340,39 @@ pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Cha
 /// Adds a dot for each row.
 pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
     c.add_each(layers_of(rows, x, y, .Nearest, o) { pts => [Mark.point(at.clone()) for at in pts] })
+}
+
+/// Adds the band between two values, with a thin line along both edges.
+pub fn Chart.range_band<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, to, .SharedX, o) { _pts => [] }
+    for l in mut layers {
+        let (upper, lower): (Vec<redplot.At>, Vec<redplot.At>) = ([], [])
+        for t in mut l.targets {
+            let start = y_pos(from(rows[t.row]))
+            upper.push(t.at.clone())
+            lower.push(At.new(t.at.x.clone(), start.clone()))
+            t = Target.box(t.at.x.clone(), t.at.x.clone(), move start, t.at.y.clone(), [t.row])
+        }
+        l.marks.push(Mark.band(move upper, move lower))
+        if l.place != .Overlaid {
+            l.place = .Overlaid
+            l.warnings.push("place ignored, because range bands overlap")
+        }
+    }
+    c.add_each(move layers)
+}
+
+/// Adds a circle for each row, whose area shows `size`.
+pub fn Chart.bubble<T, X: redplot.AxisValue, Y: redplot.Value, Z: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, size: T -> Z, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, y, .Nearest, o) { _pts => [] }
+    for l in mut layers {
+        for t in mut l.targets {
+            let z = y_pos(size(rows[t.row]))
+            l.marks.push(Mark.bubble(t.at.clone(), z.clone()))
+            t = Target.new(t.at.clone(), t.row).z(z)
+        }
+    }
+    c.add_each(move layers)
 }
 
 priv fn Chart.add_each(move c: redplot.Chart, move layers: Vec<redplot.Layer>) -> redplot.Chart {

@@ -62,6 +62,15 @@ pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(
 
 Adds a filled area between zero and y, with a line along y. See [Area](../charts/area).
 
+### Chart.range_band
+
+```blood
+pub fn Chart.range_band<T, X: redplot.AxisValue, Y: redplot.Value>(
+    move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+```
+
+Adds the band between two values, with a thin line along both edges. See [Range band](../charts/range-band).
+
 ### Chart.scatter
 
 ```blood
@@ -70,6 +79,15 @@ pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(
 ```
 
 Adds a dot for each row. See [Scatter](../charts/scatter).
+
+### Chart.bubble
+
+```blood
+pub fn Chart.bubble<T, X: redplot.AxisValue, Y: redplot.Value, Z: redplot.Value>(
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, size: T -> Z, o: redplot.Opts<T> = opts()) -> redplot.Chart
+```
+
+Adds a circle for each row, whose area shows `size`. See [Bubble](../charts/bubble).
 
 ### Chart.histogram
 
@@ -111,16 +129,16 @@ pub struct Opts<T> {
 }
 ```
 
-The options of `bar`, `range_bar`, `line`, `area` and `scatter`.
+The options of `bar`, `range_bar`, `line`, `area`, `range_band`, `scatter` and `bubble`.
 
 - `name`: the series' name in the legend, the tooltip and the description.
 - `by`: a function that names the series of a row. Every name becomes a layer of its own, in the order in which the names first appear. Rows with an empty name belong to `name`. It cannot use variables from outside. See [One table, many series](../charts/combined#one-table-many-series).
-- `place`: how bars or areas share the chart with those of other layers. Lines and scatter layers ignore it with a warning, and range bars do so unless it is `.Grouped`.
-- `step`: draws lines and the edges of areas as [steps](../charts/line#steps). Bars and scatter layers ignore it with a warning.
+- `place`: how bars or areas share the chart with those of other layers. Lines, range bands, scatter and bubble layers ignore it with a warning, and range bars do so unless it is `.Grouped`.
+- `step`: draws lines and the edges of areas and range bands as [steps](../charts/line#steps). Bars, scatter and bubble layers ignore it with a warning.
 - `horizontal`: runs x down the left side. The first layer decides for the whole chart.
 - `color`: replaces the colour from the style.
-- `dash`: how lines and the edges of areas are broken up. Bars and scatter layers ignore it with a warning.
-- `marker`: the shape of dots. Bars ignore it with a warning.
+- `dash`: how lines and the edges of areas and range bands are broken up. Bars, scatter and bubble layers ignore it with a warning.
+- `marker`: the shape of dots and bubbles. Bars ignore it with a warning.
 
 ### Place
 
@@ -180,6 +198,14 @@ pub fn Chart.y_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Cha
 
 Sets the axis of the y values. A second call replaces the first.
 
+### Chart.z_axis
+
+```blood
+pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart
+```
+
+Sets the title, scale and number format for values that lie on neither axis, such as bubble sizes. A second call replaces the first.
+
 ### Axis
 
 ```blood
@@ -195,7 +221,7 @@ pub struct Axis {
 }
 ```
 
-The options of `x_axis` and `y_axis`. One that the axis cannot use is ignored with a warning. See [Axes and dates](../guides/axes).
+The options of `x_axis`, `y_axis` and `z_axis`. One that the axis cannot use is ignored with a warning. See [Axes and dates](../guides/axes).
 
 - `title`: a text beside the axis.
 - `min`, `max`: the ends of the axis, which cannot cut off values. On a time axis they are seconds since 1970-01-01 UTC. If every x is a `Date`, use the midnight of a day as if it were UTC.
@@ -217,7 +243,7 @@ pub enum Format { Plain, Percent, Compact }
 pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart
 ```
 
-Shows or hides the legend. Without this call it is there when at least two layers have a name.
+Shows or hides the legend, and the size line of a bubble chart. Without this call the legend is there when at least two layers have a name, and the size line is always shown.
 
 ### Chart.margins
 
@@ -561,14 +587,23 @@ pub fn Target.box(
 
 Makes a target that covers a box and stands for any number of rows. See [Targets](../guides/custom-layers#targets).
 
+### Target.z
+
+```blood
+pub fn Target.z(move t: redplot.Target, z: redplot.Pos) -> redplot.Target
+```
+
+Gives the target the value that its bubble shows.
+
 ### Mark
 
 ```blood
 pub enum Mark {
     Box { x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos, y1: redplot.Pos }
     Path { pts: Vec<redplot.At> }
-    Area { upper: Vec<redplot.At>, lower: Vec<redplot.At> }
+    Area { upper: Vec<redplot.At>, lower: Vec<redplot.At>, both: bool }
     Point { at: redplot.At }
+    Bubble { at: redplot.At, z: redplot.Pos }
 }
 ```
 
@@ -598,6 +633,14 @@ pub fn Mark.area(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> re
 
 Makes a filled band with a line along `upper`. The nth points of both lists must have the same x, or they are skipped with a warning.
 
+### Mark.band
+
+```blood
+pub fn Mark.band(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> redplot.Mark
+```
+
+Like `Mark.area`, with a thin line along both edges.
+
 ### Mark.point
 
 ```blood
@@ -605,6 +648,14 @@ pub fn Mark.point(move at: redplot.At) -> redplot.Mark
 ```
 
 Makes a dot.
+
+### Mark.bubble
+
+```blood
+pub fn Mark.bubble(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark
+```
+
+Makes a circle whose area shows `z`.
 
 ### At
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 (not released yet)
+
+### New
+
+- Range bands between two values: `.range_band(rows, x, from, to)`. A band and another layer with the same name share a colour and one legend entry.
+- Bubble charts whose circles show a third number by their area: `.bubble(rows, x, y, size)`.
+- `Chart.z_axis` for the title, scale and number format of values that lie on neither axis.
+- For custom layers: `Mark.band`, `Mark.bubble` and `Target.z`.
+
+### Changed
+
+- `Mark.Area` has a `both: bool` field, and `Mark` has a new `Bubble` variant. Only code that builds `Mark.Area` directly or matches `Mark` exhaustively has to change.
+
 ## 0.2.0 (not released yet)
 
 Compared with 0.1, which never had a tag.

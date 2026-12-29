@@ -952,6 +952,7 @@ test "a setting that cannot be used is ignored with a warning" {
         (slope().x_axis(min: .Some(3.0)).y_axis(max: .Some(30.0)), ["x_axis: min ignored, because there are values below it", "y_axis: max ignored, because there are values above it"]),
         (slope().x_axis(min: .Some(nan), max: .Some(std.f64.INFINITY)), ["x_axis: min ignored, because it is NaN, infinite or too large", "x_axis: max ignored, because it is NaN, infinite or too large"]),
         (slope().x_axis(utc_offset: 3600), ["x_axis: utc_offset ignored, because the axis has no times"]),
+        (slope().z_axis(title: "People"), ["z_axis: ignored, because the chart has no colours or sizes"]),
         (slope().margins(top: .Some(-1.0), left: .Some(nan)), ["margins: left ignored, because it is negative, NaN or infinite", "margins: top ignored, because it is negative, NaN or infinite"]),
         (slope().margins(left: .Some(300.0), right: .Some(200.0)), ["margins: left and right ignored, because they leave no room for the plot"]),
     ]
@@ -960,6 +961,15 @@ test "a setting that cannot be used is ignored with a warning" {
         assert s.warnings == want
         assert s.shapes == usual.shapes
     }
+    let band_rows: Vec<Dot> = [Dot { x: 0.0, y: 10.0 }, Dot { x: 1.0, y: 20.0 }]
+    let plain_band = redplot.new().range_band(band_rows, { r => r.x }, { r => r.y }, { r => r.y + 5.0 })
+    let stacked_band = prepared(redplot.new().range_band(band_rows, { r => r.x }, { r => r.y }, { r => r.y + 5.0 }, place: .Stacked))
+    assert stacked_band.warnings == ["Layer 1: place ignored, because range bands overlap"] && stacked_band.shapes == prepared(plain_band).shapes
+    let plain_bubble = redplot.new().legend(false).bubble(band_rows, { r => r.x }, { r => r.y }, { r => r.y })
+    let bad_z = prepared(plain_bubble.clone().z_axis(ticks: 3, min: .Some(1.0)))
+    assert bad_z.warnings == ["z_axis: ticks ignored, because colours and sizes have no ticks", "z_axis: min ignored, because sizes start at zero"] && bad_z.shapes == prepared(plain_bubble).shapes
+    let no_bubbles: Vec<Dot> = []
+    assert prepared(slope().bubble(no_bubbles, { r => r.x }, { r => r.y }, { r => r.y }).z_axis(title: "People")).warnings.len() == 0
     let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
     assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
     let sign = Axis { format: .Compact, prefix: "$", suffix: " km" }

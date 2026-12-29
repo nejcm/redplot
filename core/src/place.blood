@@ -36,7 +36,7 @@ priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
                 areas = true
                 for i in 0..std.num.min(upper.len(), lower.len()) { lifted = lifted || (upper[i].x == lower[i].x && x_fits(upper[i].x, lower[i].x, kind) && lower[i].y is .Num(n) && lifts(n)) }
             }
-            .Path { .. } | .Point { .. } => { others = true }
+            .Path { .. } | .Point { .. } | .Bubble { .. } => { others = true }
         }
     }
     // Dots that wait for their rows look like bars that do, but for how they are picked.
@@ -85,7 +85,7 @@ priv fn stops_of(c: redplot.Chart, e: Extent) -> Vec<f64> {
             match m {
                 .Box { x0, .. } => add_stop(e, mut at, x0)
                 .Area { upper, .. } => { for p in upper { add_stop(e, mut at, p.x) } }
-                .Path { .. } | .Point { .. } => {}
+                .Path { .. } | .Point { .. } | .Bubble { .. } => {}
             }
         }
     }
@@ -127,7 +127,7 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
                     if upper[i].y is .Num(v) { add_value(mut parts, mut index, stop, v) }
                 }
             }
-            .Path { .. } | .Point { .. } => {}
+            .Path { .. } | .Point { .. } | .Bubble { .. } => {}
         }
     }
     for j in 0..l.targets.len() {

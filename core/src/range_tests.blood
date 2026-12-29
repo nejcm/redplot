@@ -136,3 +136,28 @@ test "a histogram is named as one, alone or beside a line" {
     let bars: Vec<Dot> = [Dot { x: 1.0, y: 2.0 }, Dot { x: std.f64.NAN, y: 2.0 }]
     assert prepared(redplot.new().bar(bars, { r => r.x }, { r => r.y })).description().starts_with("Bar chart. ")
 }
+
+struct Guess { month: f64, low: Option<f64>, high: Option<f64>, likely: f64 }
+
+test "a range band fills between two values with a thin line on both edges, splits at a gap, and shares colour and legend entry with a line of its name" {
+    let rows = [Guess { month: 0.0, low: .Some(10.0), high: .Some(20.0), likely: 15.0 }, Guess { month: 1.0, low: .Some(10.0), high: .Some(30.0), likely: 20.0 }, Guess { month: 2.0, low: .None, high: .Some(30.0), likely: 20.0 }, Guess { month: 3.0, low: .Some(20.0), high: .Some(30.0), likely: 25.0 }, Guess { month: 4.0, low: .Some(20.0), high: .Some(20.0), likely: 20.0 }]
+    let c = redplot.new().range_band(rows, { r => r.month }, { r => r.low }, { r => r.high }, name: "Forecast").line(rows, { r => r.month }, { r => r.likely }, name: "Forecast")
+    let s = prepared(c.clone().legend(false))
+    let areas: Vec<(Vec<redplot.Pt>, Vec<redplot.Pt>)> = []
+    let thin: Vec<f64> = []
+    for shape in s.shapes {
+        if shape is .Area { upper, lower, .. } { areas.push((upper.clone(), lower.clone())) }
+        if shape is .Path { ink, width, .. } { assert ink == BLUE; thin.push(width) }
+    }
+    assert thin == [1.0, 1.0, 1.0, 1.0, 2.0]
+    assert areas.len() == 2 && [p.y for p in areas[0].0] == [112.0, 12.0] && [p.y for p in areas[0].1] == [212.0, 212.0]
+    assert (s.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "1: Forecast 10 to 30, Forecast 20"
+    assert texts(prepared(c.clone().legend(true)).shapes, .Left) == ["Forecast"]
+    let reversed = redplot.new().line(rows, { r => r.month }, { r => r.likely }, name: "Forecast").range_band(rows, { r => r.month }, { r => r.low }, { r => r.high }, name: "Forecast")
+    assert texts(prepared(reversed.clone().legend(true)).shapes, .Left) == ["Forecast"]
+    for shape in prepared(reversed.legend(false)).shapes { if shape is .Path { ink, .. } { assert ink == BLUE } }
+    let after = prepared(c.legend(false).line(rows, { r => r.month }, { r => r.likely }, name: "Actual"))
+    let last_ink = BLUE
+    for shape in after.shapes { if shape is .Path { ink, .. } { last_ink = ink } }
+    assert last_ink == light().palette[1]
+}

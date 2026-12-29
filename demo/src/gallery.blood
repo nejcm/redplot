@@ -277,6 +277,39 @@ fn empty() -> redplot.Chart {
         .title("Monthly revenue")
 }
 
+// #region range-band
+struct Forecast { month: u64, low: f64, high: f64, likely: f64 }
+
+fn range_band() -> redplot.Chart {
+    let likely: Vec<f64> = [42.0, 45.0, 51.0, 49.0, 56.0, 61.0, 60.0, 66.0, 72.0, 71.0]
+    let months = [Forecast { month: i + 1, low: likely[i] - 2.0 - 1.4 * i.to_f64(), high: likely[i] + 3.0 + 1.8 * i.to_f64(), likely: likely[i] } for i in 0..likely.len()]
+    redplot.new()
+        .range_band(months, { r => r.month }, { r => r.low }, { r => r.high }, name: "Forecast")
+        .line(months, { r => r.month }, { r => r.likely }, name: "Forecast")
+        .title("Orders forecast")
+}
+// #endregion range-band
+
+// #region bubble
+struct Country { continent: str, income: f64, life: f64, people: f64 }
+
+fn bubble() -> redplot.Chart {
+    let countries: Vec<Country> = [
+        Country { continent: "Asia", income: 9.0, life: 68.0, people: 1410.0 }, Country { continent: "Asia", income: 21.0, life: 78.0, people: 1412.0 },
+        Country { continent: "Asia", income: 46.0, life: 84.0, people: 125.0 }, Country { continent: "Asia", income: 14.0, life: 71.0, people: 276.0 },
+        Country { continent: "Europe", income: 58.0, life: 81.0, people: 83.0 }, Country { continent: "Europe", income: 50.0, life: 82.0, people: 68.0 },
+        Country { continent: "Europe", income: 38.0, life: 77.0, people: 38.0 }, Country { continent: "Europe", income: 45.0, life: 83.0, people: 47.0 },
+        Country { continent: "Africa", income: 6.0, life: 53.0, people: 213.0 }, Country { continent: "Africa", income: 15.0, life: 70.0, people: 109.0 },
+        Country { continent: "Africa", income: 14.0, life: 62.0, people: 60.0 }, Country { continent: "Africa", income: 3.0, life: 65.0, people: 120.0 },
+    ]
+    redplot.new()
+        .bubble(countries, { r => r.income }, { r => r.life }, { r => r.people }, by: { r => r.continent.clone() })
+        .title("Income and life expectancy")
+        .x_axis(title: "Income per person", prefix: "$", suffix: "k")
+        .z_axis(title: "People", suffix: "M")
+}
+// #endregion bubble
+
 fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out("==> $name.svg\n${c.svg(640.0, 320.0, redplot.light())}")?
     std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(640.0, 320.0, redplot.dark())}")?
@@ -288,6 +321,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("many-series", many_series()),
         ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()),
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
+        ("range-band", range_band()), ("bubble", bubble()),
     ]
 }
 

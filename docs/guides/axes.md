@@ -40,6 +40,16 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 - A setting that cannot be used is ignored with a [warning](./missing-data#warnings), such as `min` on a category axis.
 - Margins you leave out fit the labels.
 
+## Values off the axes
+
+`z_axis` takes the same options for values that lie on neither axis, such as the sizes of a [bubble chart](../charts/bubble):
+
+<<< ../../demo/src/docs.blood#z-axis
+
+- `title`, `format`, `prefix` and `suffix` shape the size line below the legend, tooltips and the description.
+- `max` widens the size scale so two bubble charts can share the same scale.
+- `ticks`, `utc_offset` and `min` on a bubble chart, or any `z_axis` setting on a chart without sizes, are ignored with a [warning](./missing-data#warnings).
+
 ## Numbers
 
 `format`, `prefix` and `suffix` shape an axis's labels, its values in tooltips and its ends in the description:

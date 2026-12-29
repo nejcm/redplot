@@ -41,7 +41,7 @@ priv fn kind_name(l: redplot.Layer) -> Option<str> {
     for m in l.marks {
         if m is .Path { pts } && pts.len() == 0 { continue }
         if m is .Area { upper, lower } && std.num.min(upper.len(), lower.len()) == 0 { continue }
-        let own: str = match m { .Box { x0, x1, y0, .. } => if bins(x0, x1, y0) { "histogram" } else { "bar" }, .Path { .. } => "line", .Area { .. } => "area", .Point { .. } => "scatter" }
+        let own: str = match m { .Box { x0, x1, y0, .. } => if bins(x0, x1, y0) { "histogram" } else { "bar" }, .Path { .. } => "line", .Area { both, .. } => if both { "range band" } else { "area" }, .Point { .. } => "scatter", .Bubble { .. } => "bubble" }
         if kind != "" && kind != own { return .None }
         kind = move own
     }

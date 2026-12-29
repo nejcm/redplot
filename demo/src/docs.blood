@@ -75,6 +75,14 @@ fn axis_settings(points: [Point]) -> redplot.Chart {
     // #endregion axis-settings
 }
 
+fn z_settings(points: [Point]) -> redplot.Chart {
+    // #region z-axis
+    redplot.new()
+        .bubble(points, { r => r.x }, { r => r.y }, { r => r.y * 10.0 })
+        .z_axis(title: "People", max: .Some(100.0), suffix: "M")
+    // #endregion z-axis
+}
+
 fn number_formats(rides: [Ride]) -> redplot.Chart {
     // #region number-formats
     redplot.new()
@@ -185,7 +193,7 @@ test "the examples draw without a warning" {
     let charts: Vec<redplot.Chart> = [
         bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), area_step(points()),
         count_days(visits()), move numbers, move categories,
-        described(axis_settings(points())), clock()?, prices(),
+        described(axis_settings(points())), z_settings(points()), clock()?, prices(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }

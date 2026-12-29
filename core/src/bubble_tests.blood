@@ -1,0 +1,117 @@
+namespace redplot
+
+struct Town { x: f64, y: f64, people: Option<f64> }
+
+fn town(x: f64, y: f64, people: f64) -> Town { Town { x, y, people: .Some(people) } }
+fn towns(rows: [Town]) -> redplot.Chart { redplot.new().legend(false).bubble(rows, { r => r.x }, { r => r.y }, { r => r.people }) }
+fn widths(s: redplot.Scene) -> Vec<f64> { [w for (_, w) in circles_in(s)] }
+fn circles_in(s: redplot.Scene) -> Vec<(f64, f64)> {
+    let out: Vec<(f64, f64)> = []
+    for shape in s.shapes { if shape is .Rect { x, w, fill, radius, .. } && fill == BLUE && radius > 0.0 { out.push((x + w / 2.0, w)) } }
+    out
+}
+
+test "a circle's area shows its value, the largest first, and a circle always has room" {
+    let s = prepared(towns([town(0.0, 0.0, 4.0), town(5.0, 5.0, 16.0), town(10.0, 10.0, 16.0), town(3.0, 9.0, 0.0), town(100.0, 100.0, -1.0), Town { x: 1.0, y: 1.0, people: .None }]))
+    let seen = widths(s)
+    assert [std.f64.round(w * 100.0) / 100.0 for w in seen] == [38.88, 38.88, 19.44, 5.0]
+    for shape in s.shapes { if shape is .Rect { x, y, w, h, radius, .. } && radius > 0.0 { assert x >= 40.0 && x + w <= 440.01 && y >= 11.99 && y + h <= 212.01 } }
+    assert texts(s.shapes, .Center)[texts(s.shapes, .Center).len() - 1] == "10"
+    assert texts(s.shapes, .Right)[texts(s.shapes, .Right).len() - 1] == "10"
+    assert s.warnings == ["Layer 1: skipped 1 below zero"]
+}
+
+test "the smallest circle under the pointer wins, and otherwise the one whose edge is nearest" {
+    let s = prepared(towns([town(0.0, 0.0, 1.0), town(5.0, 5.0, 100.0), town(5.1, 5.0, 1.0), town(3.8, 5.0, 1.0), town(10.0, 10.0, 1.0)]))
+    let all = [t.px for t in s.series[0].spots]
+    assert picked(s, all[2].x, all[2].y).target == 2
+    assert picked(s, all[1].x - 10.0, all[1].y).target == 1
+    // Outside all circles, closer to target 3's centre than target 1's, but closer to target 1's edge.
+    assert all[1].x - 25.0 - all[3].x < 25.0 && all[1].x - 25.0 - all[3].x > 2.5
+    assert picked(s, all[1].x - 25.0, all[1].y).target == 1
+    assert (s.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "5: 5, size 100"
+}
+
+test "on a category axis a circle is no wider than its slot" {
+    let rows = [town(i.to_f64(), 5.0, 9.0) for i in 0..20u64]
+    let s = prepared(redplot.new().legend(false).bubble(rows, { r => "t${r.x}" }, { r => r.y }, { r => r.people }))
+    assert widths(s).len() == 20 && widths(s).all({ w => w == 20.0 })
+}
+
+test "sizes appear in the description and the legend line, unless hidden, and z_axis max scales circles" {
+    let rows = [town(0.0, 0.0, 4.0), town(10.0, 10.0, 16.0)]
+    let c = redplot.new().bubble(rows, { r => r.x }, { r => r.y }, { r => r.people }).z_axis(title: "People", suffix: "M")
+    let shown = prepared(c.clone())
+    assert texts(shown.shapes, .Left) == ["People: largest 16M"]
+    assert shown.description().ends_with(", sizes (People): 4M to 16M.")
+    assert texts(prepared(c.clone().legend(false)).shapes, .Left).len() == 0
+    let scaled = prepared(c.z_axis(title: "People", suffix: "M", max: .Some(64.0)))
+    assert texts(scaled.shapes, .Left) == ["People: largest 16M"]
+    assert [std.f64.round(w * 100.0) / 100.0 for w in widths(scaled)] == [19.44, 9.72]
+    let squares = prepared(redplot.new().legend(false).bubble(rows, { r => r.x }, { r => r.y }, { r => r.people }, marker: .Square))
+    let sides: Vec<f64> = []
+    for shape in squares.shapes { if shape is .Rect { w, fill, radius, .. } && fill == BLUE && radius == 0.0 { sides.push(std.f64.round(w * 100.0) / 100.0) } }
+    assert sides == [34.46, 17.23]
+}
+
+test "a layer that mixes plain, boxed and z targets keeps each target's rows and size" {
+    let marks: Vec<redplot.Mark> = [
+        Mark.point(At.new(Pos.num(0.0), Pos.num(1.0))),
+        Mark.bubble(At.new(Pos.num(5.0), Pos.num(5.0)), Pos.num(50.0)),
+        Mark.bubble(At.new(Pos.num(10.0), Pos.num(9.0)), Pos.num(25.0)),
+    ]
+    let targets: Vec<redplot.Target> = [
+        Target.new(At.new(Pos.num(0.0), Pos.num(1.0)), 7),
+        Target.new(At.new(Pos.num(5.0), Pos.num(5.0)), 8).z(Pos.num(50.0)),
+        Target.box(Pos.num(10.0), Pos.num(10.0), Pos.num(0.0), Pos.num(9.0), [4, 6]).z(Pos.num(25.0)),
+    ]
+    let s = prepared(redplot.new().legend(false).add(redplot.layer("Mix", .Nearest, move marks, move targets)))
+    assert s.rows(Selection { layer: 0, target: 0 }) == [7u64]
+    assert s.rows(Selection { layer: 0, target: 1 }) == [8u64]
+    assert s.rows(Selection { layer: 0, target: 2 }) == [4u64, 6]
+    assert (s.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "0: Mix 1"
+    assert (s.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "5: Mix 5, size 50"
+    assert (s.hover(Selection { layer: 0, target: 2 }) ?? Hover { under: [], over: [], text: "" }).text == "10: Mix 9, size 25"
+
+    let plain_and_z = prepared(redplot.new().legend(false).add(redplot.layer("Mix", .Nearest, [
+        Mark.point(At.new(Pos.num(0.0), Pos.num(1.0))),
+        Mark.bubble(At.new(Pos.num(5.0), Pos.num(5.0)), Pos.num(50.0)),
+    ], [
+        Target.new(At.new(Pos.num(0.0), Pos.num(1.0)), 7),
+        Target.new(At.new(Pos.num(5.0), Pos.num(5.0)), 8).z(Pos.num(50.0)),
+    ])))
+    assert plain_and_z.rows(Selection { layer: 0, target: 0 }) == [7u64] && plain_and_z.rows(Selection { layer: 0, target: 1 }) == [8u64]
+    assert (plain_and_z.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }).text == "0: Mix 1"
+    assert (plain_and_z.hover(Selection { layer: 0, target: 1 }) ?? Hover { under: [], over: [], text: "" }).text == "5: Mix 5, size 50"
+
+    let h_marks = [Mark.bubble(At.new(Pos.num(5.0), Pos.num(y)), Pos.num(1.0)) for y in [1.0f64, 5.0, 9.0]]
+    h_marks.push(Mark.bubble(At.new(Pos.num(10.0), Pos.num(5.0)), Pos.num(100.0)))
+    let h_targets = [Target.new(At.new(Pos.num(5.0), Pos.num(y)), i).z(Pos.num(1.0)) for (i, y) in [(0u64, 1.0f64), (1, 5.0), (2, 9.0)]]
+    h_targets.push(Target.new(At.new(Pos.num(10.0), Pos.num(5.0)), 3).z(Pos.num(100.0)))
+    let horiz = prepared(redplot.new().legend(false)
+        .add(redplot.layer("Bubbles", .SharedX, move h_marks, move h_targets).horizontal())
+        .range_bar([Dot { x: 0.0, y: 1.0 }], { r => r.x }, { r => r.y }, { r => r.y + 1.0 }, horizontal: true))
+    let spots = [t.px for t in horiz.series[0].spots]
+    assert picked(horiz, spots[1].x, spots[1].y + 10.0) == Selection { layer: 0, target: 1 }
+    assert picked(horiz, spots[2].x, spots[2].y + 10.0) == Selection { layer: 0, target: 2 }
+}
+
+test "circles stay inside both sides of the plot, and time labels step evenly after widening" {
+    let span: Vec<Dot> = [Dot { x: 0.0, y: 0.0 }, Dot { x: 10.0, y: 10.0 }]
+    let cases: Vec<(redplot.Chart, f64, f64)> = [
+        (redplot.new().legend(false).line(span, { r => r.x }, { r => r.y }).bubble([town(5.0, 1.0, 10.0), town(6.0, 10.0, 10.0)], { r => r.x }, { r => r.y }, { r => r.people }), 640.0, 320.0),
+        (redplot.new().legend(false).line(span, { r => r.x }, { r => r.y }).bubble([town(0.6, 5.0, 10.0), town(10.0, 5.0, 10.0)], { r => r.x }, { r => r.y }, { r => r.people }), 452.0, 300.0),
+    ]
+    for (c, w, h) in cases {
+        let s = c.scene(w, h, redplot.light(), redplot.estimate)
+        let p = s.plot
+        for shape in s.shapes {
+            if shape is .Rect { x, y, w, h, radius, .. } && radius > 0.0 {
+                assert x >= p.left - 0.01 && x + w <= p.left + p.w + 0.01 && y >= p.top - 0.01 && y + h <= p.top + p.h + 0.01
+            }
+        }
+    }
+    let months = [(date(2024 + (i / 12).to_i32(), ((i % 12) + 1).to_u8(), 1), i.to_f64()) for i in 0u64..20]
+    let timed = redplot.new().legend(false).bubble(months, { r => r.0 }, { r => r.1 }, { _r => 10.0f64 }).scene(320.0, 240.0, redplot.light(), redplot.estimate)
+    assert texts(timed.shapes, .Center) == ["Jan 2024", "Jul", "Jan 2025", "Jul"]
+}

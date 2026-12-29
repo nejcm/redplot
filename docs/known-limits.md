@@ -2,7 +2,7 @@
 
 ## Not available yet
 
-- Pie and donut charts, heatmaps, bubbles, range bands
+- Pie and donut charts, heatmaps
 - A second y axis
 - Zoom, selecting a range, clickable legends, animation
 - PNG files

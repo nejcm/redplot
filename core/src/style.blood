@@ -5,6 +5,11 @@ namespace redplot
 /// Every look decision, in pixels, points and colours. Get one from `light`, `dark` or `themed`.
 pub struct Style {
     priv palette: [redplot.Rgba; 6]
+    priv bubble_radius: f64
+    priv bubble_share: f64
+    priv bubble_least: f64
+    priv band_line: f64
+    priv picked_line: f64
     priv background: redplot.Rgba
     priv text: redplot.Rgba
     priv muted: redplot.Rgba
@@ -123,6 +128,11 @@ priv fn linear_light(v: u8) -> f64 {
 
 priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba) -> redplot.Style {
     Style {
+        bubble_radius: 24.0
+        bubble_share: 0.08
+        bubble_least: 2.5
+        band_line: 1.0
+        picked_line: 2.0
         palette: if brightness(text) > brightness(background) {
             [
                 srgb(0x60a5fa, 1.0), srgb(0xfb923c, 1.0), srgb(0x34d399, 1.0),

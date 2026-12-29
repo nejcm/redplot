@@ -1,28 +1,73 @@
 namespace redplot
 
-// How a layer looks, in the chart and in the legend. `key` is the place among the scene's shapes of the first one of its legend entry.
-priv struct Look { ink: redplot.Rgba, dash: Vec<f64>, marker: redplot.Marker, over_boxes: bool, boxes: bool, lines: bool, points: bool, step: bool = false, key: Option<u64> = .None }
+// How a layer looks, in the chart and in the legend. `key..key_end` is its legend entry's shapes.
+priv struct Look { ink: redplot.Rgba, dash: Vec<f64>, marker: redplot.Marker, over_boxes: bool, boxes: bool, lines: bool, points: bool, step: bool = false, band: bool = false, lead: u64 = 0, key: u64 = 0, key_end: u64 = 0 }
 
 priv const DASHES: [redplot.Dash; 4] = [.Solid, .Dashed, .Dotted, .DashDot]
 priv const MARKERS: [redplot.Marker; 4] = [.Circle, .Frame, .Square, .Ring]
 
 priv fn has_lines(l: redplot.Layer) -> bool { l.marks.any({ m => m is .Path { .. } | .Area { .. } }) }
 
+// First layer of a name when any layer of that name is a band, else the layer itself.
+priv fn leaders_of(c: redplot.Chart, bands: [bool]) -> Vec<u64> {
+    let out: Vec<u64> = [i for i in 0..c.layers.len()]
+    if !bands.any({ b => b }) { return out }
+    for i in 0..c.layers.len() {
+        let name = c.layers[i].name
+        if name == "" { continue }
+        for j in 0..c.layers.len() {
+            if bands[j] && c.layers[j].name == name {
+                out[i] = c.layers.find_index({ o => o.name == name }) ?? i
+                break
+            }
+        }
+    }
+    out
+}
+
 priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
+    let kind: Vec<(bool, bool, bool, bool)> = []
+    for l in c.layers {
+        // A scatter layer without rows has no marks. It keeps its marker, so that the later ones do not change when its rows arrive.
+        let (boxes, lines, points, band) = (false, false, l.marks.len() == 0 && l.pick == .Nearest, false)
+        for m in l.marks {
+            match m {
+                .Box { .. } => { boxes = true }
+                .Path { .. } => { lines = true }
+                .Area { both, .. } => { lines = true; band = band || both }
+                .Point { .. } | .Bubble { .. } => { points = true }
+            }
+        }
+        kind.push((boxes, lines, points, band))
+    }
+    let leads = leaders_of(c, [k.3 for k in kind])
     let out: Vec<Look> = []
+    let own_colors: Vec<redplot.Rgba> = []
+    let next_color: u64 = 0
     let dashes: Vec<redplot.Dash> = []
+    let bands: Vec<redplot.Dash> = []
     let markers: Vec<redplot.Marker> = []
     for i in 0..c.layers.len() {
         let l = c.layers[i]
-        let own = l.color ?? style.palette[i % style.palette.len]
-        // A scatter layer without rows has no marks. It keeps its marker, so that the later ones do not change when its rows arrive.
+        let first = leads[i]
+        let base = if first == i {
+            let pick = style.palette[next_color % style.palette.len]
+            next_color += 1
+            pick
+        } else {
+            own_colors[first]
+        }
+        let own = l.color ?? base
+        own_colors.push(own)
+        let (boxes, lines, points, band) = kind[i]
         let look = Look {
             ink: mix(own, opacity(own), style.background), dash: [], marker: l.marker, over_boxes: out.any({ k => k.boxes })
-            boxes: l.marks.any({ m => m is .Box { .. } }), lines: has_lines(l), points: l.marks.any({ m => m is .Point { .. } }) || (l.marks.len() == 0 && l.pick == .Nearest), step: l.step
+            boxes, lines, points, step: l.step, band, lead: first
         }
         if look.lines {
-            let dash = if l.dash == .Auto { unused(DASHES, dashes) } else { l.dash }
-            dashes.push(dash)
+            let used = if look.band { bands.clone() } else { dashes.clone() }
+            let dash = if l.dash == .Auto { unused(DASHES, used) } else { l.dash }
+            if look.band { bands.push(dash) } else { dashes.push(dash) }
             look.dash = pattern(style, dash)
         }
         if look.points {
@@ -44,26 +89,27 @@ priv fn unused<T: Copy + Eq>(all: [T; 4], used: [T]) -> T {
 }
 
 // Draws the names below `head`, the height of the title, and returns the height they take. It ends above `end`.
-priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, mut looks: Vec<Look>, w: f64, h: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
-    let named = [i for i in 0..c.layers.len() if c.layers[i].name != ""]
+priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, names: [str], mut looks: Vec<Look>, w: f64, h: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
+    let named = [i for i in 0..c.layers.len() if names[i] != ""]
     if named.len() == 0 || !(c.legend ?? (named.len() > 1)) { return 0.0 }
     let (size, line, left) = (style.label_size, style.legend_line, style.margin)
     let gap = if head > 0.0 { style.legend_top } else { 0.0 }
     let start = style.margin + head + gap
     let most = std.f64.floor(std.f64.min(h * style.legend_share, end - start) / line)
     let right = w - style.margin
-    // The place and name of each entry, and where it ends.
-    let entries: Vec<(f64, f64, str, f64)> = []
+    // The place, name, end and key width of each entry.
+    let entries: Vec<(f64, f64, str, f64, f64)> = []
     let (row, x) = (0.0f64, left)
     for i in named {
-        let key = key_width(looks[i], style) + style.legend_pad
-        let .Some((name, width)) = fitted(c.layers[i].name, right - left - key, size, false, measure) else { break }
+        let kw = entry_width(looks, i, style)
+        let key = kw + style.legend_pad
+        let .Some((name, width)) = fitted(names[i], right - left - key, size, false, measure) else { break }
         if x > left && x + key + width > right {
             row += 1.0
             x = left
         }
         if !(row < most) { break }
-        entries.push((x, row, move name, x + key + width))
+        entries.push((x, row, move name, x + key + width, kw))
         x += key + width + style.legend_gap
     }
     let more: str = ""
@@ -87,24 +133,42 @@ priv fn add_legend(mut out: Vec<redplot.Shape>, c: redplot.Chart, mut looks: Vec
     }
     for i in 0..entries.len() {
         let e = entries[i]
-        looks[named[i]].key = .Some(out.len())
-        add_key(mut out, e.0, start + (e.1 + 0.5) * line, looks[named[i]], style)
+        let y = start + (e.1 + 0.5) * line
+        for j in 0..looks.len() {
+            if looks[j].lead != named[i] { continue }
+            let from = out.len()
+            add_key(mut out, e.0, y, e.4, looks[j], style)
+            looks[j].key = from
+            looks[j].key_end = out.len()
+        }
     }
     // After all keys, as in `add_grid`.
     for i in 0..entries.len() {
         let e = entries[i]
-        out.push(Shape.text(e.0 + key_width(looks[named[i]], style) + style.legend_pad, start + (e.1 + 0.5) * line, e.2, size, style.muted))
+        out.push(Shape.text(e.0 + e.4 + style.legend_pad, start + (e.1 + 0.5) * line, e.2, size, style.muted))
     }
     if more != "" { out.push(Shape.text(x, start + (row + 0.5) * line, more, size, style.muted)) }
     gap + (row + 1.0) * line
 }
 
+priv fn entry_width(looks: [Look], lead: u64, style: redplot.Style) -> f64 {
+    let width = key_width(looks[lead], style)
+    for k in looks { if k.lead == lead { width = std.f64.max(width, key_width(k, style)) } }
+    width
+}
+
 priv fn key_width(look: Look, style: redplot.Style) -> f64 { if look.lines && !look.boxes { style.legend_key } else { style.legend_swatch } }
 
-priv fn add_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, look: Look, style: redplot.Style) {
-    let width = key_width(look, style)
+priv fn add_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, width: f64, look: Look, style: redplot.Style) {
     if look.boxes || !(look.lines || look.points) {
-        out.push(Shape.rect(x, y - width / 2.0, width, width, look.ink))
+        let size = style.legend_swatch
+        out.push(Shape.rect(x + (width - size) / 2.0, y - size / 2.0, size, size, look.ink))
+        return
+    }
+    if look.band {
+        let half = style.legend_swatch / 2.0
+        out.push(Shape.rect(x, y - half, width, 2.0 * half, Rgba { a: style.area_opacity, ..look.ink }))
+        for edge in [y - half, y + half] { out.push(.Path { pts: [Pt { x, y: edge }, Pt { x: x + width, y: edge }], ink: look.ink, width: style.band_line, dash: look.dash.clone() }) }
         return
     }
     if look.lines { out.push(.Path { pts: [Pt { x, y }, Pt { x: x + width, y }], ink: look.ink, width: style.line_width, dash: look.dash.clone() }) }

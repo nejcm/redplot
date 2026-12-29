@@ -51,6 +51,11 @@ test "a series too long for dashes is drawn solid with a warning, also in the le
         let expected: Vec<str> = if solid { ["Waves: drawn solid, because it is too long for dashes"] } else { [] }
         assert s.warnings == expected
     }
+    let waves: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 2).to_f64() } for i in 0u64..100]
+    let band = prepared(redplot.new().range_band(waves, { r => r.x }, { r => r.y }, { r => r.y + 1.0 }, name: "Band", dash: .Dashed).legend(true).margins(top: .Some(43.0)))
+    let band_dashes: Vec<Vec<f64>> = []
+    for shape in band.shapes { if shape is .Path { dash, .. } { band_dashes.push(dash.clone()) } }
+    assert band_dashes == [[], [], [], []] && band.warnings == ["Band: drawn solid, because it is too long for dashes"]
 }
 
 test "each scatter layer gets a marker of its own, with or without rows, unless the caller chooses it" {
@@ -195,4 +200,22 @@ test "numbers in words have six digits, never lose their whole part, and a compu
     }
     let high = prepared(redplot.new().line([Dot { x: 0.0, y: 1000.00012 }, Dot { x: 1.0, y: 1000.0009 }], { r => r.x }, { r => r.y }))
     assert high.description().ends_with("y axis: 1000.0000 to 1000.0010.")
+}
+
+struct BandRow { x: f64, group: str, low: f64, mid: f64, high: f64 }
+
+test "bands and lines from one table with by share colours and legend entries, and count dashes apart" {
+    let rows: Vec<BandRow> = [
+        BandRow { x: 0.0, group: "A", low: 1.0, mid: 2.0, high: 3.0 }, BandRow { x: 1.0, group: "A", low: 2.0, mid: 3.0, high: 4.0 },
+        BandRow { x: 0.0, group: "B", low: 4.0, mid: 5.0, high: 6.0 }, BandRow { x: 1.0, group: "B", low: 5.0, mid: 6.0, high: 7.0 },
+    ]
+    let c = redplot.new()
+        .range_band(rows, { r => r.x }, { r => r.low }, { r => r.high }, by: { r => r.group.clone() })
+        .line(rows, { r => r.x }, { r => r.mid }, by: { r => r.group.clone() })
+    let (solid, dashed): (Vec<f64>, Vec<f64>) = ([], [6.0, 4.0])
+    assert line_dashes(c) == [solid.clone(), solid.clone(), dashed.clone(), dashed.clone(), solid, dashed]
+    let inks: Vec<redplot.Rgba> = []
+    for shape in prepared(c.clone().legend(false)).shapes { if shape is .Path { ink, .. } { inks.push(ink) } }
+    assert inks == [BLUE, BLUE, ORANGE, ORANGE, BLUE, ORANGE]
+    assert [e.0.clone() for e in legend_of(c, 400.0, 320.0).0] == ["A", "B"]
 }

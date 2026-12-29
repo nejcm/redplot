@@ -34,11 +34,12 @@ The scene, which is the chart laid out in pixels, lists everything that redplot 
 
 For a live chart, the same list is in `live.scene().warnings`.
 
-Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
+Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
 
 | Warning | What to do |
 |---|---|
 | `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing. In a stack, a sum can be too large as well |
+| `skipped 2 below zero` | Bubble sizes cannot be negative; filter them out or return `.None` |
 | `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x |
 | `skipped 1 without a partner at the same x on the other edge` | In a custom area, give both edges the same x values |
 | `drawn vertically, like the first layer` | Put `horizontal: true` on the first layer |
@@ -50,6 +51,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `margins
 | `place ignored, because the layer has no bars or areas` | Leave `place` out for lines and dots |
 | `place ignored, because areas cannot be grouped` | Use `.Stacked`, or bars |
 | `place ignored, because range bars do not stack` | Use `.Grouped`, or leave `place` out |
+| `place ignored, because range bands overlap` | Leave `place` out for range bands |
 | `place ignored, because its bars do not start at zero`, `because its bars have their own width`, or another reason | Leave `place` out of this [custom layer](./custom-layers#place) |
 | `stacked like the first stacked layer` | Use `.Stacked` or `.Percent` for all layers, not both |
 | `drawn solid, because it is too long for dashes` | Nothing, or set `dash: .Solid` |
@@ -58,6 +60,9 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `margins
 | `min ignored, because the axis has categories`, or `max` | Leave it out |
 | `min ignored, because it is NaN, infinite or too large`, or `max` | Give an ordinary number |
 | `ticks ignored, because the axis has categories` | Leave `ticks` out |
+| `ignored, because the chart has no colours or sizes` | Leave `z_axis` out when no layer uses sizes |
+| `ticks ignored, because colours and sizes have no ticks` | Leave `ticks` out of `z_axis` |
+| `min ignored, because sizes start at zero` | Leave `min` out of `z_axis` for bubbles |
 | `format ignored, because the axis has no numbers`, or `prefix` or `suffix` | Leave it out on a category or time axis |
 | `utc_offset ignored, because the axis has no times` | Return a `Timestamp` as x |
 | `utc_offset ignored, because it is more than a day` | Give it in seconds |

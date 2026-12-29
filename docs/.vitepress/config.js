@@ -28,7 +28,8 @@ export default defineConfig({
         text: 'Charts',
         items: [
           page('Overview', '/charts/'), page('Bar', '/charts/bar'), page('Horizontal bar', '/charts/horizontal-bar'), page('Range bar', '/charts/range-bar'),
-          page('Line', '/charts/line'), page('Area', '/charts/area'), page('Scatter', '/charts/scatter'), page('Histogram', '/charts/histogram'),
+          page('Line', '/charts/line'), page('Area', '/charts/area'), page('Range band', '/charts/range-band'),
+          page('Scatter', '/charts/scatter'), page('Bubble', '/charts/bubble'), page('Histogram', '/charts/histogram'),
           page('Combined', '/charts/combined'),
         ],
       },

@@ -36,11 +36,23 @@ A line filled down to zero, for amounts. Several can be [stacked](./area#stacked
 
 <Chart name="area" alt="A filled area of signups per week" />
 
+## [Range band](./range-band)
+
+The space between two values, alone or around a line, such as a forecast with its uncertainty.
+
+<Chart name="range-band" alt="A blue range band around a forecast line over ten months" />
+
 ## [Scatter](./scatter)
 
 A dot for each row, to show how two numbers relate.
 
 <Chart name="scatter" alt="Dots of trip time by distance, for bus and bicycle" />
+
+## [Bubble](./bubble)
+
+A scatter chart whose circles show a third number by their area.
+
+<Chart name="bubble" alt="Circles of income against life expectancy for Asia, Europe and Africa, sized by population" />
 
 ## [Histogram](./histogram)
 
