@@ -161,7 +161,7 @@ scripts/blood pkg fetch
 scripts/blood check && scripts/blood test
 ```
 
-- `scripts/snapshots.sh` compares the pictures and hover tables in `gallery/` with new ones, checks the documentation site's hover script against the library, and `--accept` replaces `gallery/`.
+- `scripts/snapshots.sh` compares the pictures and hover tables in `gallery/` with new ones, checks the documentation site's hover script against the library, and `--accept` replaces `gallery/`. It needs Node.
 - `scripts/check-maths.py` works out groups, stacks, shares, histograms, pies, bubbles, heatmaps and range bands again in Python and compares them with the charts.
 - `node docs/check-api.js` compares the API reference with the code.
 - `scripts/look.sh` puts every chart, SVG and live, on one page. On Linux, run `scripts/install-wgpu.sh` first.
