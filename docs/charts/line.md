@@ -40,3 +40,4 @@ With `step: true` a value holds until the next x, then jumps to the next value. 
 - The y axis does not have to include zero. Set `min: .Some(0.0)` on [the y axis](../guides/axes#titles-ends-and-ticks) if it should.
 - Every line gets its own dash, so that colour is not the only difference. The patterns repeat after four lines.
 - A long line is drawn with fewer points, but keeps its highest and lowest ones. The tooltip still finds every row.
+- To mark a threshold, a range or an event across the chart, see [Reference lines](../guides/reference-lines).

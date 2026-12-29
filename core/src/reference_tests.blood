@@ -1,0 +1,113 @@
+namespace redplot
+
+test "a reference line widens the axis and draws over the bars, and a band draws under the grid" {
+    let base = redplot.new().bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+    let s = prepared(base.clone().y_line(100.0, label: "Goal").y_band(50.0, 20.0, label: "Usual"))
+    assert texts(s.shapes, .Right) == ["0", "20", "40", "60", "80", "100"]
+
+    let band = s.shapes.find_index({ sh => sh is .Area { .. } }) ?? 99
+    let grid = s.shapes.find_index({ sh => sh is .Rect { fill, .. } && fill == light().grid }) ?? 0
+    let last_bar: u64 = 0
+    let line_at: u64 = 0
+    for i in 0..s.shapes.len() {
+        if s.shapes[i] is .Rect { fill, .. } && fill == BLUE { last_bar = i }
+        if s.shapes[i] is .Path { ink, .. } && ink == light().text { line_at = i }
+    }
+    assert band < grid && line_at > last_bar
+    assert s.shapes[line_at] is .Path { pts, width, dash, .. } && pts == [Pt { x: 40.0, y: 12.0 }, Pt { x: 412.0, y: 12.0 }] && width == 1.5 && dash == [6.0, 4.0]
+    assert s.shapes[line_at - 1] is .Path { ink, width, .. } && ink == light().background && width == 4.5
+
+    // Swapped band ends draw the same shape and keep the caller's order in the description.
+    let same = prepared(base.clone().y_line(100.0, label: "Goal").y_band(20.0, 50.0, label: "Usual"))
+    assert s.shapes[band] == same.shapes[band]
+    assert s.description().ends_with("Marked: Goal 100, Usual 50 to 20.")
+    assert same.description().ends_with("Marked: Goal 100, Usual 20 to 50.")
+
+    // Reference lines do not appear in the tooltip or legend.
+    assert s.hover(picked(s, 160.0, 12.0)) is .Some(tip) && tip.text == "Feb: Revenue 80"
+    assert texts(s.shapes, .Left) == ["Goal", "Usual"]
+
+    let styled = prepared(base.y_line(50.0, color: .Some(GREEN), dash: .Dotted).y_band(10.0, 20.0, color: .Some(GREEN)))
+    assert styled.shapes.any({ sh => sh is .Path { ink, dash, .. } && ink == GREEN && dash == [2.0, 3.0] })
+    assert styled.shapes.any({ sh => sh is .Area { fill, .. } && fill == Rgba { a: 0.15, ..GREEN } })
+}
+
+test "x_line sits in the middle of a category and x_band covers whole categories, upright and horizontal" {
+    let base = redplot.new().bar(sales(), { r => r.month.clone() }, { r => r.revenue })
+    let up = prepared(base.clone().x_line("Mar", label: "New").x_band("Jan", "Feb", label: "Early"))
+    assert up.shapes[0] is .Area { upper, lower, .. }
+        && upper == [Pt { x: 40.0, y: 30.0 }, Pt { x: 40.0, y: 212.0 }]
+        && lower == [Pt { x: 240.0, y: 30.0 }, Pt { x: 240.0, y: 212.0 }]
+    let (up_lines, _) = drawn(up, light().text)
+    assert up_lines == [[Pt { x: 290.0, y: 30.0 }, Pt { x: 290.0, y: 212.0 }]]
+    assert up.description().ends_with("Marked: New Mar, Early Jan to Feb.")
+
+    let flat = prepared(redplot.new().bar(sales(), { r => r.month.clone() }, { r => r.revenue }, horizontal: true)
+        .x_line("Mar", label: "New").x_band("Jan", "Feb", label: "Early"))
+    assert flat.shapes[0] is .Area { upper, lower, .. }
+        && upper == [Pt { x: 40.0, y: 12.0 }, Pt { x: 412.0, y: 12.0 }]
+        && lower == [Pt { x: 40.0, y: 112.0 }, Pt { x: 412.0, y: 112.0 }]
+    let (flat_lines, _) = drawn(flat, light().text)
+    assert flat_lines == [[Pt { x: 40.0, y: 137.0 }, Pt { x: 412.0, y: 137.0 }]]
+    assert texts(flat.shapes, .Left) == ["New", "Early"]
+}
+
+test "reference lines follow time zones and 100% shares, and an empty chart shows none" {
+    let t0 = std.time.Timestamp { ns: 1772690400 * 1000000000 }
+    let t1 = std.time.Timestamp { ns: 1772712000 * 1000000000 }
+    let timed = prepared(redplot.new().line([(t0, 10.0f64), (t1, 20.0)], { r => r.0 }, { r => r.1 }).x_axis(utc_offset: 2 * 3600).x_line(t0, label: "Start"))
+    let (lines, _) = drawn(timed, light().text)
+    assert lines == [[Pt { x: 40.0, y: 30.0 }, Pt { x: 40.0, y: 212.0 }]]
+    assert timed.description().ends_with("Marked: Start Mar 5, 2026, 08:00.")
+
+    // A non-midnight reference on a calendar-day axis keeps its time in the description.
+    let d0 = std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(5u8) }
+    let d1 = std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(7u8) }
+    let noon = std.time.Timestamp { ns: 1772798400 * 1000000000 }
+    let midday = prepared(redplot.new().line([(d0, 10.0f64), (d1, 20.0)], { r => r.0 }, { r => r.1 }).x_line(noon, label: "Noon"))
+    assert midday.description().ends_with("Marked: Noon Mar 6, 2026, 12:00.")
+
+    let pct = prepared(redplot.new().legend(false)
+        .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "A", place: .Percent)
+        .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "B", place: .Percent)
+        .y_line(0.5, label: "Half"))
+    let (pct_lines, _) = drawn(pct, light().text)
+    assert pct_lines == [[Pt { x: 40.0, y: 112.0 }, Pt { x: 412.0, y: 112.0 }]]
+    assert pct.description().ends_with("Marked: Half 50%.")
+
+    let none: Vec<Dot> = []
+    let empty = prepared(redplot.new().line(none, { r => r.x }, { r => r.y }).y_line(10.0, label: "Goal"))
+    assert texts(empty.shapes, .Center) == ["No data"] && empty.shapes.len() == 1 && empty.warnings == []
+}
+
+test "colliding reference labels keep the first with a warning, and both stay in the description" {
+    let s = prepared(slope().y_line(20.0, label: "One").y_line(21.0, label: "Two"))
+    assert texts(s.shapes, .Left) == ["One"]
+    assert drawn(s, light().text).0.len() == 2
+    assert s.warnings == ["y_line \"Two\": label left out, because there is no room for it"]
+    assert s.description().ends_with("Marked: One 20, Two 21.")
+
+    // A top label at the right edge is moved left so it stays inside the chart.
+    let edge = slope().x_line(8.0f64, label: "End").scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    let end_x = [x for sh in edge.shapes if sh is .Text { x, text, .. } && text == "End"]
+    assert end_x.len() == 1 && end_x[0] + redplot.estimate("End", 11.0, false) / 2.0 <= 452.0 - 12.0 + 1e-6
+
+    let wide_x = prepared(slope().x_line(12.0f64))
+    assert texts(wide_x.shapes, .Center) == ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+}
+
+test "long reference labels are cut and widen the right margin, and fixed margins never draw a bare ellipsis" {
+    let cut = slope().y_line(25.0, label: LONG).scene(400.0, 243.0, redplot.light(), redplot.estimate)
+    let labels = texts(cut.shapes, .Left)
+    assert labels.len() == 1 && labels[0].ends_with("…") && labels[0] != "…"
+    let right = drawn(cut, light().text).0[0][1].x
+    assert std.f64.abs(right - (400.0 - 12.0 - redplot.estimate(labels[0], 11.0, false) - 8.0)) < 1e-6
+    assert cut.warnings == []
+
+    // Right margin 2 leaves no room; right margin 39 has 19 px left, which fits only "…" (18.15 px) and not "G…" (24.2 px).
+    for margin in [2.0f64, 39.0] {
+        let tight = slope().y_line(25.0, label: "Goal").margins(right: .Some(margin)).scene(400.0, 243.0, redplot.light(), redplot.estimate)
+        assert texts(tight.shapes, .Left) == []
+        assert tight.warnings == ["y_line \"Goal\": label left out, because there is no room for it"]
+    }
+}

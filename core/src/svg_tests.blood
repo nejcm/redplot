@@ -94,3 +94,15 @@ test "a chart of any size gives an SVG with a usable size" {
         assert !svg.contains("\"NaN") && !svg.contains("inf") && !svg.contains("\"-0\"")
     }
 }
+
+test "resize replaces width and height with width 100% and keeps the rest of the SVG" {
+    let fixed = two_bars().svg(640.0, 360.0, redplot.light())
+    let fluid = two_bars().svg(640.0, 360.0, redplot.light(), resize: true)
+    let prefix = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" viewBox=\"0 0 640 360\""
+    assert fluid.starts_with(prefix)
+    let fixed_tail = fixed.split_once("viewBox=")?.after
+    let fluid_tail = fluid.split_once("viewBox=")?.after
+    assert fluid_tail == fixed_tail
+    let scene = two_bars().scene(640.0, 360.0, redplot.light(), redplot.estimate)
+    assert scene.svg(resize: true) == fluid
+}

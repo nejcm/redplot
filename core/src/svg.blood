@@ -3,15 +3,20 @@ namespace redplot
 // Larger sizes and coordinates only print long numbers that renderers cannot use.
 priv const FAR: f64 = 1e7
 
+/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it.
+pub struct SvgOpts { resize: bool = false }
+
 /// `Chart.scene` with estimated text widths, as SVG text.
-pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style) -> str { c.scene(w, h, style, redplot.estimate).svg() }
+pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str { c.scene(w, h, style, redplot.estimate).svg(resize: o.resize) }
 
 /// The scene as a complete SVG document. A shape with a NaN or infinite number is left out, and a path is broken at such a point.
-pub fn Scene.svg(s: redplot.Scene) -> str {
+pub fn Scene.svg(s: redplot.Scene, o: redplot.SvgOpts = .{}) -> str {
     let (w, h) = (side(s.w), side(s.h))
     let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\""
-    add_number(mut out, "width", w)
-    add_number(mut out, "height", h)
+    if o.resize { out.push(" width=\"100%\"") } else {
+        add_number(mut out, "width", w)
+        add_number(mut out, "height", h)
+    }
     out.push(" viewBox=\"0 0 ")
     push_number(mut out, w)
     out.push(" ")

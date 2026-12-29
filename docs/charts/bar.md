@@ -71,3 +71,4 @@ With `place: .Percent`, every bar is a stack of the same height, and each part s
 - Categories appear in the order in which they first occur.
 - Without `place`, two bar layers overlap, and only colour tells them apart.
 - With numbers or dates as x, bars are as wide as the smallest gap between two of them allows.
+- To mark a goal, a range or an event across the chart, see [Reference lines](../guides/reference-lines).

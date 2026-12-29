@@ -195,9 +195,10 @@ pub struct Chart {
     priv z_axis: redplot.Axis
     priv margins: redplot.Margins
     priv legend: Option<bool>
+    priv references: Vec<Reference>
 }
 
-pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, z_axis: Axis {}, margins: Margins {}, legend: .None } }
+pub fn new() -> redplot.Chart { Chart { layers: [], title: "", description: "", x_axis: Axis {}, y_axis: Axis {}, z_axis: Axis {}, margins: Margins {}, legend: .None, references: [] } }
 
 /// Draws a title at the top left. It is also the title of the SVG.
 pub fn Chart.title(move c: redplot.Chart, text: str) -> redplot.Chart {
@@ -238,6 +239,35 @@ pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart {
 /// Fixes the space around the plot area. Labels that do not fit in it are cut off, and a legend shows only the rows that fit.
 pub fn Chart.margins(move c: redplot.Chart, o: redplot.Margins = .{}) -> redplot.Chart {
     c.margins = o.clone()
+    move c
+}
+
+/// `dash` is `Dashed` unless set. A band ignores it.
+pub struct ReferenceOpts { label: str = "", color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Dashed }
+
+priv struct Reference { on_y: bool, from: redplot.Pos, to: Option<redplot.Pos>, o: redplot.ReferenceOpts }
+
+/// Draws a line across the chart at a value of the y axis, such as a goal. It widens the axis, has no tooltip, and is not in the legend.
+pub fn Chart.y_line(move c: redplot.Chart, at: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+    c.references.push(Reference { on_y: true, from: Pos.num(at), to: .None, o: o.clone() })
+    move c
+}
+
+/// Shades the space between two values of the y axis. Otherwise like `y_line`.
+pub fn Chart.y_band(move c: redplot.Chart, from: f64, to: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+    c.references.push(Reference { on_y: true, from: Pos.num(from), to: .Some(Pos.num(to)), o: o.clone() })
+    move c
+}
+
+/// Draws a line at a number, a time or a category of the x axis. A category that no row has is ignored with a warning.
+pub fn Chart.x_line<X: redplot.AxisValue>(move c: redplot.Chart, at: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+    c.references.push(Reference { on_y: false, from: at.axis_pos(), to: .None, o: o.clone() })
+    move c
+}
+
+/// Shades the space between two places on the x axis, categories included. Otherwise like `x_line`.
+pub fn Chart.x_band<X: redplot.AxisValue>(move c: redplot.Chart, from: X, to: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+    c.references.push(Reference { on_y: false, from: from.axis_pos(), to: .Some(to.axis_pos()), o: o.clone() })
     move c
 }
 

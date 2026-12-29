@@ -40,6 +40,14 @@ Open `chart.svg` in a browser. What the parts do:
 - The x value is text here, so the axis has categories. A number or a date gives [another kind of axis](./guides/axes).
 - `redplot.light()` is the look. There is also `redplot.dark()`, and [your own colours](./guides/themes).
 
+### SVGs that resize with the page
+
+Pass `resize: true` to make the picture as wide as its container on a page while keeping its proportions:
+
+<<< ../demo/src/docs.blood#svg-resize
+
+This writes `width="100%"` with no `height` and keeps the `viewBox`. Text grows and shrinks with the picture (a chart laid out at 640 px and shown at 390 px has text of about 7 px), so pick `w` near the width most readers see and set a `max-width` in your page's CSS.
+
 ## Your first live chart
 
 On **macOS** you need the Xcode Command Line Tools, 16.3 or newer.

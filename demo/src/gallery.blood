@@ -428,6 +428,17 @@ fn box_plot_grouped() -> redplot.Chart {
 }
 // #endregion box-plot-grouped
 
+// #region reference-lines
+fn reference_lines() -> redplot.Chart {
+    redplot.new()
+        .bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .y_line(700.0, label: "Goal")
+        .y_band(400.0, 500.0, label: "Usual")
+        .x_line("Mar", label: "New shop")
+        .title("Monthly revenue")
+}
+// #endregion reference-lines
+
 const WIDTH: f64 = 640.0
 const HEIGHT: f64 = 320.0
 
@@ -439,6 +450,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
         ("pie", pie()), ("donut", donut()), ("box-plot", box_plot()), ("box-plot-grouped", box_plot_grouped()),
+        ("reference-lines", reference_lines()),
     ]
 }
 

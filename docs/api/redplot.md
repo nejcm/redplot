@@ -305,6 +305,54 @@ pub struct Margins {
 
 The options of `margins`, in pixels. A side left out fits its labels.
 
+### Chart.y_line
+
+```blood
+pub fn Chart.y_line(move c: redplot.Chart, at: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+```
+
+Draws a line across the chart at a value of the y axis, such as a goal. It widens the axis, has no tooltip, and is not in the legend. See [Reference lines](../guides/reference-lines).
+
+### Chart.y_band
+
+```blood
+pub fn Chart.y_band(move c: redplot.Chart, from: f64, to: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+```
+
+Shades the space between two values of the y axis. Otherwise like `y_line`.
+
+### Chart.x_line
+
+```blood
+pub fn Chart.x_line<X: redplot.AxisValue>(move c: redplot.Chart, at: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+```
+
+Draws a line at a number, a time or a category of the x axis. A category that no row has is ignored with a warning.
+
+### Chart.x_band
+
+```blood
+pub fn Chart.x_band<X: redplot.AxisValue>(move c: redplot.Chart, from: X, to: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+```
+
+Shades the space between two places on the x axis, categories included. Otherwise like `x_line`.
+
+### ReferenceOpts
+
+```blood
+pub struct ReferenceOpts {
+    label: str = "",
+    color: Option<redplot.Rgba> = .None,
+    dash: redplot.Dash = .Dashed,
+}
+```
+
+The options of `y_line`, `y_band`, `x_line` and `x_band`.
+
+- `label`: a text outside the plot beside the line or band.
+- `color`: replaces the default colour (text colour for lines, muted for bands).
+- `dash`: line pattern, `Dashed` unless set. Ignored by bands.
+
 ## Values
 
 ### AxisValue
@@ -344,7 +392,7 @@ The types that y and z can have. `.None`, NaN and infinite values leave a gap, a
 ### Chart.svg
 
 ```blood
-pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style) -> str
+pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str
 ```
 
 Gives the chart as the text of an SVG file, `w` by `h` pixels.
@@ -352,10 +400,22 @@ Gives the chart as the text of an SVG file, `w` by `h` pixels.
 ### Scene.svg
 
 ```blood
-pub fn Scene.svg(s: redplot.Scene) -> str
+pub fn Scene.svg(s: redplot.Scene, o: redplot.SvgOpts = .{}) -> str
 ```
 
 Gives a prepared scene as SVG. Use it when you also want to read the scene's warnings.
+
+### SvgOpts
+
+```blood
+pub struct SvgOpts {
+    resize: bool = false,
+}
+```
+
+The options of `Chart.svg` and `Scene.svg`.
+
+- `resize`: with `true`, writes `width="100%"` with no `height` and keeps the `viewBox`, so the picture fills its container and its text grows and shrinks with it.
 
 ## Styles
 

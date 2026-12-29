@@ -60,7 +60,7 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
                 if t.bar is .Some((left, right)) { beside = std.f64.max(std.f64.max(left - to.x, to.x - right), 0.0) }
                 if p.ranged && !(gap <= r && t.bar is .None) { across = r + std.f64.max(std.f64.max(t.low - to.y, to.y - t.high), 0.0) }
                 front = on_bar && shared && held(t, to)
-                if has_boxes && !shared && t.boxed && gap == 0.0 { across = r / 2.0 }
+                if !shared && t.boxed && gap == 0.0 { across = r / 2.0 }
             } else if p.ranged && gap > r {
                 across += r
             }

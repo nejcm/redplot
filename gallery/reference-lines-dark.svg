@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Monthly revenue</title>
+<desc>Bar chart. Series: Revenue (8 rows). x axis: Jan to Aug, y axis: 0 to 1000. Marked: Goal 700, Usual 400 to 500, New shop Mar.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#0f172a"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Monthly revenue</text>
+<path d="M44.2 174.5L589.75 174.5L589.75 197.4L44.2 197.4Z" fill="#94a3b8" fill-opacity="0.15"/>
+<rect x="44.2" y="289" width="545.55" height="1" fill="#283042"/>
+<rect x="44.2" y="243" width="545.55" height="1" fill="#283042"/>
+<rect x="44.2" y="197" width="545.55" height="1" fill="#283042"/>
+<rect x="44.2" y="151" width="545.55" height="1" fill="#283042"/>
+<rect x="44.2" y="105" width="545.55" height="1" fill="#283042"/>
+<rect x="44.2" y="60" width="545.55" height="1" fill="#283042"/>
+<text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">0</text>
+<text x="36.2" y="247.05" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">200</text>
+<text x="36.2" y="201.25" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">400</text>
+<text x="36.2" y="155.45" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">600</text>
+<text x="36.2" y="109.65" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">800</text>
+<text x="36.2" y="63.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">1000</text>
+<rect x="48.61" y="192.82" width="59.37" height="96.18" fill="#60a5fa"/>
+<rect x="116.8" y="171.07" width="59.37" height="117.94" fill="#60a5fa"/>
+<rect x="185" y="179.08" width="59.37" height="109.92" fill="#60a5fa"/>
+<rect x="253.19" y="149.31" width="59.37" height="139.69" fill="#60a5fa"/>
+<rect x="321.38" y="120.69" width="59.37" height="168.32" fill="#60a5fa"/>
+<rect x="389.58" y="130.99" width="59.37" height="158.01" fill="#60a5fa"/>
+<rect x="457.77" y="101.22" width="59.37" height="187.78" fill="#60a5fa"/>
+<rect x="525.97" y="81.76" width="59.37" height="207.25" fill="#60a5fa"/>
+<path d="M44.2 128.7L589.75 128.7" fill="none" stroke-linejoin="round" stroke="#0f172a" stroke-width="4.5"/>
+<path d="M44.2 128.7L589.75 128.7" fill="none" stroke-linejoin="round" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M214.68 60L214.68 289" fill="none" stroke-linejoin="round" stroke="#0f172a" stroke-width="4.5"/>
+<path d="M214.68 60L214.68 289" fill="none" stroke-linejoin="round" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="78.3" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Jan</text>
+<text x="146.49" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Feb</text>
+<text x="214.68" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Mar</text>
+<text x="282.88" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Apr</text>
+<text x="351.07" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">May</text>
+<text x="419.27" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Jun</text>
+<text x="487.46" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Jul</text>
+<text x="555.65" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Aug</text>
+<text x="597.75" y="132.55" font-family="system-ui, sans-serif" font-size="11" fill="#e2e8f0">Goal</text>
+<text x="597.75" y="189.8" font-family="system-ui, sans-serif" font-size="11" fill="#e2e8f0">Usual</text>
+<text x="214.68" y="52.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#e2e8f0">New shop</text>
+</svg>

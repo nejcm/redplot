@@ -1,0 +1,165 @@
+namespace redplot
+
+priv fn ref_name(r: Reference) -> str {
+    match (r.on_y, r.to is .Some(_)) {
+        (true, false) => "y_line"
+        (true, true) => "y_band"
+        (false, false) => "x_line"
+        (false, true) => "x_band"
+    }
+}
+
+priv fn ref_label(r: Reference) -> str {
+    if r.o.label == "" { ref_name(r) } else { "${ref_name(r)} \"${r.o.label}\"" }
+}
+
+// The lines and bands that fit the axes, which grow to hold them.
+priv fn usable_references(c: redplot.Chart, mut e: Extent, round: bool, mut warnings: Vec<str>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..c.references.len() {
+        let r = c.references[i]
+        let kind = if r.on_y { e.y_kind } else { e.kind }
+        let to = r.to ?? r.from.clone()
+        let worst = std.num.max(x_fault(r.from, kind), x_fault(to, kind))
+        let why = if round {
+            "a pie has no axes"
+        } else if e.cells {
+            "a heatmap has no reference lines"
+        } else if worst == .Value {
+            "it is NaN, infinite or too large"
+        } else if worst != .Fine {
+            "it does not fit the ${match kind { .Number => "number", .Time => "time", .Category => "category" }} axis"
+        } else if (r.from is .Cat { name, .. } && e.names.index_of_str_opt(name) is .None) || (to is .Cat { name, .. } && e.names.index_of_str_opt(name) is .None) {
+            "no row has that category"
+        } else { "" }
+        if why != "" {
+            warnings.push("${ref_label(r)}: ignored, because $why")
+            continue
+        }
+        for v in [r.from.clone(), to.clone()] {
+            if place(v, e.shift) is .Some(n) { if r.on_y { e.y = grow(e.y, n) } else { e.x = grow(e.x, n) } }
+        }
+        out.push(i)
+    }
+    out
+}
+
+// Whether the label stands to the right of the plot, and not above it.
+priv fn ref_beside(r: Reference, flip: bool) -> bool { r.on_y != flip }
+
+// Both ends of a reference across the plot in pixels, the same for a line.
+priv fn ends_of(p: Plot, r: Reference) -> (f64, f64) {
+    let to = r.to ?? r.from.clone()
+    if r.on_y {
+        if r.from is .Num(a) && to is .Num(b) {
+            let (pa, pb) = (level_of(p, a), level_of(p, b))
+            return (std.f64.min(pa, pb), std.f64.max(pa, pb))
+        }
+        return (0.0, 0.0)
+    }
+    let (a, b) = (px_of(p, r.from) ?? 0.0, px_of(p, to) ?? 0.0)
+    // A band covers the whole width of its categories.
+    let half = if p.kind == .Category && r.to is .Some(_) { slot_of(p) / 2.0 } else { 0.0 }
+    (std.f64.min(a, b) - half, std.f64.max(a, b) + half)
+}
+
+priv fn ref_point(p: Plot, r: Reference, at: f64, last: bool) -> redplot.Pt {
+    let (corner, size) = (turn(p, p.left, p.top), turn(p, p.w, p.h))
+    if r.on_y { turn(p, if last { corner.x + size.x } else { corner.x }, at) } else { turn(p, at, if last { corner.y + size.y } else { corner.y }) }
+}
+
+priv fn ref_ink(c: Option<redplot.Rgba>, fallback: redplot.Rgba, style: redplot.Style) -> redplot.Rgba {
+    if c is .Some(own) { mix(own, opacity(own), style.background) } else { fallback }
+}
+
+priv fn add_bands(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, refs: [u64], style: redplot.Style) {
+    for i in refs {
+        let r = c.references[i]
+        if r.to is .None { continue }
+        let (a, b) = ends_of(p, r)
+        let ink = ref_ink(r.o.color, style.muted, style)
+        out.push(Shape.area([ref_point(p, r, a, false), ref_point(p, r, a, true)], [ref_point(p, r, b, false), ref_point(p, r, b, true)], Rgba { a: style.reference_opacity, ..ink }))
+    }
+}
+
+priv fn add_lines(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, refs: [u64], over_boxes: bool, style: redplot.Style) {
+    for i in refs {
+        let r = c.references[i]
+        if r.to is .Some(_) { continue }
+        let at = ends_of(p, r).0
+        let pts: Vec<redplot.Pt> = [ref_point(p, r, at, false), ref_point(p, r, at, true)]
+        if over_boxes { out.push(Shape.path(pts.clone(), style.background, style.reference_width + 2.0 * style.halo)) }
+        out.push(.Path { pts: move pts, ink: ref_ink(r.o.color, style.text, style), width: style.reference_width, dash: pattern(style, r.o.dash) })
+    }
+}
+
+priv fn fitted_label(text: str, room: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> Option<(str, f64)> {
+    let .Some((shown, width)) = fitted(text, room, style.label_size, false, measure) else { return .None }
+    if shown == "…" && text != "…" { return .None }
+    .Some((move shown, width))
+}
+
+// The width of the labels to the right of the plot, and whether any stands above it.
+priv fn reference_room(c: redplot.Chart, refs: [u64], flip: bool, w: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> (f64, bool) {
+    let (side, above) = (0.0f64, false)
+    for i in refs {
+        let r = c.references[i]
+        if r.o.label == "" { continue }
+        if !ref_beside(r, flip) { above = true; continue }
+        if fitted_label(r.o.label, w * style.edge_share, style, measure) is .Some((_, width)) { side = std.f64.max(side, width) }
+    }
+    (side, above)
+}
+
+priv fn add_reference_labels(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, refs: [u64], w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) {
+    let (right, above): (Vec<(f64, f64)>, Vec<(f64, f64)>) = ([], [])
+    for i in refs {
+        let r = c.references[i]
+        if r.o.label == "" { continue }
+        let (a, b) = ends_of(p, r)
+        let middle = (a + b) / 2.0
+        let side = ref_beside(r, p.flip)
+        let room = if side { w - style.margin - (p.left + p.w + style.label_gap) } else { std.f64.min(w - style.margin - p.left, w * style.edge_share) }
+        let shown = fitted_label(r.o.label, room + SLACK, style, measure)
+        let (text, width) = shown ?? ("", 0.0)
+        let half = if side { style.label_line / 2.0 } else { width / 2.0 + style.label_gap / 2.0 }
+        let fits_y = if side { h >= style.label_line } else { p.top >= style.label_line + style.reference_gap }
+        if side && fits_y { middle = std.f64.max(std.f64.min(middle, h - half), half) }
+        if !side { middle = std.f64.max(std.f64.min(middle, w - style.margin - width / 2.0), p.left + width / 2.0) }
+        let list = if side { right.view_of() } else { above.view_of() }
+        let taken = list.any({ t => middle - half < t.1 - SLACK && middle + half > t.0 + SLACK })
+        if text == "" || !fits_y || taken {
+            warnings.push("${ref_label(r)}: label left out, because there is no room for it")
+            continue
+        }
+        if side {
+            right.push((middle - half, middle + half))
+            out.push(Shape.text(p.left + p.w + style.label_gap, middle, text, style.label_size, style.text))
+        } else {
+            above.push((middle - half, middle + half))
+            out.push(Shape.text(middle, p.top - style.label_line / 2.0 - style.reference_gap, text, style.label_size, style.text, align: .Center))
+        }
+    }
+}
+
+priv fn reference_words(p: Plot, c: redplot.Chart, refs: [u64]) -> str {
+    let out: str = ""
+    let noise = largest(p.y) * VALUE_NOISE
+    for i in refs {
+        let r = c.references[i]
+        out.push(if out == "" { ". Marked: " } else { ", " })
+        if r.o.label != "" { out.push("${r.o.label} ") }
+        let from = reference_text(p, r, r.from, noise)
+        out.push(if r.to is .Some(to) { "$from to ${reference_text(p, r, to, noise)}" } else { move from })
+    }
+    out
+}
+
+priv fn reference_text(p: Plot, r: Reference, at: redplot.Pos, noise: f64) -> str {
+    if r.on_y && at is .Num(v) { return written(brief(v, noise), p.y_format) }
+    if at is .Time(t) {
+        let local = micros(t) + p.shift
+        if !on_step(local, DAY) { return time_name(local, std.f64.min(p.detail, DAY / 2.0)) }
+    }
+    x_text(p, at, std.f64.INFINITY)
+}

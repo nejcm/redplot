@@ -167,6 +167,32 @@ fn own_theme(chart: redplot.Chart) -> str {
     svg
 }
 
+fn svg_resize(chart: redplot.Chart) -> str {
+    // #region svg-resize
+    let svg = chart.svg(640.0, 320.0, redplot.light(), resize: true)
+    // #endregion svg-resize
+    svg
+}
+
+fn reference_numbers(points: [Point]) -> redplot.Chart {
+    // #region reference-numbers
+    redplot.new()
+        .line(points, { r => r.x }, { r => r.y }, name: "Score")
+        .x_line(2.0f64, label: "Review")
+        .y_line(4.5, label: "Target")
+    // #endregion reference-numbers
+}
+
+fn reference_dates(rows: [Daily]) -> redplot.Chart {
+    let first = std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(2u8) }
+    let last = std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(3u8) }
+    // #region reference-dates
+    redplot.new()
+        .line(rows, { r => r.day }, { r => r.orders }, name: "Orders")
+        .x_band(first, last, label: "Holidays")
+    // #endregion reference-dates
+}
+
 // #region on
 struct State {
     live: redplot.ui.Live
@@ -267,8 +293,10 @@ test "the examples draw without a warning" {
         count_days(visits()), move numbers, move categories,
         described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), pie_custom(), clock()?, prices(), error_bar_chart(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
+        reference_numbers(points()), reference_dates(daily),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }
+    assert svg_resize(bar_color(sales())).contains("width=\"100%\"")
 }
 
 test "the days of the example are counted" {

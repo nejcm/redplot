@@ -105,6 +105,12 @@ test "grouped box plots share seats with grouped bars, pick by edge and bar cont
         .box_plot(box_rows("Mon", [10.0, 15.0, 20.0, 25.0, 30.0]), { r => r.day.clone() }, { r => r.value }, name: "Wait"))
     assert picked(over, 150.0, 112.0) == Selection { layer: 0, target: 0 }
     assert picked(over, 240.0, 112.0) == Selection { layer: 1, target: 0 }
+
+    let with_band = prepared(redplot.new().legend(false)
+        .range_band([Goal { label: "Mon", value: 40.0 }], { r => r.label.clone() }, { _r => 0.0f64 }, { r => r.value }, name: "Band")
+        .box_plot(box_rows("Mon", [10.0, 15.0, 20.0, 25.0, 30.0]), { r => r.day.clone() }, { r => r.value }, name: "Wait"))
+    // 2 px right of the box's edge, inside the band's vertical span.
+    assert picked(with_band, 266.0, 112.0) == Selection { layer: 1, target: 0 }
 }
 
 test "arrow keys step from box to box and reach outliers across the axis" {

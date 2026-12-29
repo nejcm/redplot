@@ -36,7 +36,7 @@ export default defineConfig({
       {
         text: 'Guides',
         items: [
-          page('Axes and dates', '/guides/axes'), page('Missing data and warnings', '/guides/missing-data'), page('Themes', '/guides/themes'),
+          page('Axes and dates', '/guides/axes'), page('Reference lines', '/guides/reference-lines'), page('Missing data and warnings', '/guides/missing-data'), page('Themes', '/guides/themes'),
           page('Tooltips and clicks', '/guides/tooltips-and-clicks'), page('Keyboard', '/guides/keyboard'), page('Custom layers', '/guides/custom-layers'),
         ],
       },

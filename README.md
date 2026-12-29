@@ -15,6 +15,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 - Bars, horizontal bars, lines, areas, scatter dots and bubbles, which can share one chart.
 - Bars side by side, stacked or as shares of 100%, and stacked areas.
 - Step lines, histograms, box plots, heatmaps, pies and donuts, range bands, and bars between two values, which also make waterfalls.
+- Reference lines and shaded bands with labels, and SVGs that resize with the page.
 - Number, category and time axes, chosen by the type of your x values.
 - Light, dark, or matched to your app's theme.
 - The core package has no dependencies and no access to files, network or anything else outside.
@@ -75,7 +76,7 @@ blood build charts.main -o chart
 ```
 <!-- #endregion svg -->
 
-Each layer takes its own records, a function for x and a function for y. Range bars and range bands take two for y, bubbles and heatmaps also take a value for size or colour, pies take a name and a value, and a histogram takes one for the value it counts. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name, and `place: .Stacked` or `place: .Grouped` puts their bars on top of each other or side by side. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k.
+Each layer takes its own records, a function for x and a function for y. Range bars and range bands take two for y, bubbles and heatmaps also take a value for size or colour, pies take a name and a value, and a histogram takes one for the value it counts. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name, and `place: .Stacked` or `place: .Grouped` puts their bars on top of each other or side by side. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k. Pass `resize: true` to `.svg(...)` for a picture that fills the width of its place on a page.
 
 ## Show it live
 

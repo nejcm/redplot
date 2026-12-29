@@ -34,7 +34,7 @@ The scene, which is the chart laid out in pixels, lists everything that redplot 
 
 For a live chart, the same list is in `live.scene().warnings`.
 
-Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `pie`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
+Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `y_line`, `y_band`, `x_line`, `x_band`, `pie`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
 
 | Warning | What to do |
 |---|---|
@@ -67,7 +67,12 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `ticks ignored, because colours and sizes have no ticks` | Leave `ticks` out of `z_axis` |
 | `min ignored, because sizes start at zero` | Leave `min` out of `z_axis` for bubbles |
 | `min ignored, because a pie shows shares`, or `max` | Leave `min` and `max` out of `z_axis` for pies |
-| `ignored, because a pie has no axes` | Leave `x_axis` and `y_axis` out for pies |
+| `ignored, because a pie has no axes` | Leave `x_axis`, `y_axis` and reference lines out for pies |
+| `ignored, because a heatmap has no reference lines` | Leave reference lines and bands out for heatmaps |
+| `ignored, because it is NaN, infinite or too large` | Give the reference line or band an ordinary value |
+| `ignored, because it does not fit the category axis`, or `number` or `time` | Pass a value of the same kind as the axis |
+| `ignored, because no row has that category` | Use a category name that appears in the data |
+| `label left out, because there is no room for it` | Shorten the label, widen the right margin, or space reference lines further apart |
 | `hole ignored, because it is not at least 0 and below 1` | Give `hole` a number from 0 up to, but not including, 1 |
 | `left out, because a pie shares its chart with no other type`, or `because a pie needs a chart of its own` | Put the pie in a chart of its own |
 | `format ignored, because the axis has no numbers`, or `prefix` or `suffix` | Leave it out on a category or time axis |
