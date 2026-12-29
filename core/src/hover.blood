@@ -192,7 +192,7 @@ pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
 priv fn value_text(p: Plot, own: Series, j: u64, noise: f64) -> str {
     let value = own.spots[j].value
     let (share, from): (Option<f64>, Option<f64>) = if own.placed.get_view(j) is .Some(t) { (t.share, t.from) } else { (.None, .None) }
-    if from is .Some(start) { return "${written(brief(start, noise), p.y_format)} to ${written(brief(value, noise), p.y_format)}" }
+    if from is .Some(start) { return span(written(brief(start, noise), p.y_format), written(brief(value, noise), p.y_format)) }
     let .Some(share) = share else { return written(brief(value, noise), p.y_format) }
     "${written(brief(value, if std.f64.abs(share) < VALUE_NOISE { std.f64.INFINITY } else { 0.0 }), p.part_format)} (${share_text(share)})"
 }

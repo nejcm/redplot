@@ -411,9 +411,9 @@ priv fn log_refused(c: redplot.Chart, ways: [Way], kind: Kind, on_y: bool) -> st
         for m in c.layers[i].marks {
             if !on_y && m is .Cell { .. } { return "cells have a width along it" }
             if !on_y && m is .Box { .. } | .Quartiles { .. } { return "bars and boxes have a width along it" }
-            if on_y && m is .Box { y0, .. } {
+            if on_y && m is .Box { y0, y1, .. } {
                 if y0 == Pos.num(0.0) { zero_box = true }
-                if y0 is .Num(n) && usable(n) && n > 0.0 { lifted_box = true }
+                if x_fault(y0, .Log) == .Fine && x_fault(y1, .Log) == .Fine { lifted_box = true }
             }
             if on_y && m is .Area { lower, both, .. } && !both && lower.any({ at => at.y == Pos.num(0.0) }) { return "areas start at zero" }
         }
@@ -482,14 +482,18 @@ priv fn fixed(from: Option<f64>, to: Option<f64>, size: f64, names: [str; 2], mu
 }
 
 // `at` holds shares of the axis, and `shown` the labels that have room. With `mixed`, each label only needs the room of its own width.
-priv struct Ticks { at: Vec<f64>, labels: Vec<str>, shown: Vec<u64> = [], mixed: bool = false }
+priv struct Ticks { at: Vec<f64>, labels: Vec<str>, shown: Vec<u64> = [], mixed: bool = false, powers: Vec<u64> = [] }
 
 priv fn ticks_of(r: Range, step: f64) -> Ticks {
     let at = ticks(r, step)
     Ticks { labels: tick_labels(at, step), at: [part(r, v) for v in at] }
 }
 
-priv fn log_labels(r: Range, at: [f64], o: redplot.Axis) -> Ticks { formatted(Ticks { labels: [number(v) for v in at], at: [part(r, v) for v in at] }, o) }
+priv fn power_of_ten(v: f64) -> bool { (std.num.parse_f64("1e${std.f64.round(std.f64.log10(v)).to_i64()}") ?? 0.0) == v }
+
+priv fn log_labels(r: Range, at: [f64], o: redplot.Axis) -> Ticks {
+    formatted(Ticks { labels: [number(v) for v in at], at: [part(r, v) for v in at], powers: [i for i in 0..at.len if power_of_ten(at[i])] }, o)
+}
 
 priv fn formatted(move t: Ticks, o: redplot.Axis) -> Ticks {
     // One long number gives the thousands of the whole axis a comma.
@@ -594,16 +598,26 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
     (move plot, move x_ticks, move y_ticks, move times)
 }
 
-// Labels never touch, and each is shown unless it would touch the last one shown.
-priv fn thin(mut t: Ticks, length: f64, widths: [f64], gap: f64) {
-    t.shown = []
-    for i in 0..t.at.len() {
-        if t.shown.len() > 0 {
-            let last = t.shown[t.shown.len() - 1]
-            if std.f64.abs(t.at[i] * length - t.at[last] * length) < (widths[i] + widths[last]) / 2.0 + gap - SLACK { continue }
+priv fn kept_labels(at: [f64], pick: [u64], length: f64, widths: [f64], gap: f64) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in pick {
+        if out.len() > 0 {
+            let last = out[out.len() - 1]
+            if std.f64.abs(at[i] * length - at[last] * length) < (widths[i] + widths[last]) / 2.0 + gap - SLACK { continue }
         }
-        t.shown.push(i)
+        out.push(i)
     }
+    out
+}
+
+// Labels never touch, and each is shown unless it would touch the last one shown. A log axis without room for all shows only its powers of ten, if two or more fit.
+priv fn thin(mut t: Ticks, length: f64, widths: [f64], gap: f64) {
+    let all = kept_labels(t.at, [i for i in 0..t.at.len()], length, widths, gap)
+    if all.len() < t.at.len() && t.powers.len() >= 2 {
+        let major = kept_labels(t.at, t.powers, length, widths, gap)
+        if major.len() >= 2 { t.shown = move major; return }
+    }
+    t.shown = move all
 }
 
 // What surrounds the plot: `head` is the height of the titles above it.

@@ -31,6 +31,6 @@ A waterfall shows how an amount grows and shrinks from step to step. Each bar st
 ## Good to know
 
 - The y axis does not have to include zero. Set `min: .Some(0.0)` on [the y axis](../guides/axes#titles-ends-and-ticks) if it should.
-- The tooltip shows both values in the order you give them, as in `10 to 40`. If every bar of a layer starts at zero, it shows only the other end.
+- The tooltip shows both values in the order you give them, as in `10 to 40`, or one if they are equal. If every bar of a layer starts at zero, it shows only the other end.
 - A row without one of its two values has no bar.
 - Several rows at the same x keep a bar each. Nothing is added up.

@@ -150,6 +150,7 @@ test "layers that cannot use a log axis stay linear with a warning, and allowed 
         (redplot.new().legend(false).bubble(pts, { r => r.x }, { r => r.y }, { r => r.y }).z_axis(log: true), ["z_axis: log ignored, because colours and sizes have no log scale"], ["0", "20", "40", "60", "80", "100"]),
         (redplot.new().line(pts, { r => r.x }, { r => r.y }).bar(pts, { r => r.x }, { r => r.y }).y_axis(log: true), ["y_axis: log ignored, because bars start at zero"], ["0", "20", "40", "60", "80", "100"]),
         (redplot.new().range_bar([("A", 0.0f64, 20.0f64), ("B", -5.0, 50.0)], { r => r.0.clone() }, { r => r.1 }, { r => r.2 }).y_axis(log: true), ["y_axis: log ignored, because bars start at zero"], ["-10", "0", "10", "20", "30", "40", "50"]),
+        (redplot.new().range_bar([("A", 0.0f64, 20.0f64), ("B", 50.0, 0.0)], { r => r.0.clone() }, { r => r.1 }, { r => r.2 }).y_axis(log: true), ["y_axis: log ignored, because bars start at zero"], ["0", "10", "20", "30", "40", "50"]),
     ]
     for (c, want_warn, want_y) in refused {
         let s = prepared(c)
@@ -219,4 +220,27 @@ test "values from 1e-9 to 1e9 keep their tooltip and reference text on a log axi
 
     let cut = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(log: true, min: .Some(1e-4)))
     assert cut.warnings == ["y_axis: min ignored, because there are values below it"]
+}
+
+test "a log axis keeps powers of ten when 1-2-5 labels do not all fit, and falls back if fewer than two fit" {
+    let rows: Vec<Dot> = [Dot { x: 2.0, y: 1.0 }, Dot { x: 65000.0, y: 2.0 }]
+    let c = redplot.new().legend(false).scatter(rows, { r => r.x }, { r => r.y }).x_axis(log: true)
+    assert texts(c.scene(640.0, 320.0, redplot.light(), redplot.estimate).shapes, .Center) == ["10", "100", "1,000", "10,000"]
+    assert texts(c.scene(1200.0, 320.0, redplot.light(), redplot.estimate).shapes, .Center) == ["2", "5", "10", "20", "50", "100", "200", "500", "1,000", "2,000", "5,000", "10,000", "20,000", "50,000"]
+
+    let wide_x: Vec<Dot> = [Dot { x: 650.0, y: 1.0 }, Dot { x: 6.5e14, y: 2.0 }]
+    let small = redplot.new().legend(false).scatter(wide_x, { r => r.x }, { r => r.y }).x_axis(log: true).scene(320.0, 320.0, redplot.light(), redplot.estimate)
+    assert texts(small.shapes, .Center) == ["1,000", "10,000,000,000"]
+    let prefixed = redplot.new().legend(false).scatter(rows, { r => r.x }, { r => r.y }).x_axis(log: true, prefix: "US dollars ").scene(360.0, 320.0, redplot.light(), redplot.estimate)
+    assert texts(prefixed.shapes, .Center) == ["US dollars 10", "US dollars 1,000"]
+
+    // Only one power of ten fits (10, not 100), so it falls back to thinning the full 1-2-5 set.
+    let two_decades: Vec<Dot> = [Dot { x: 2.0, y: 1.0 }, Dot { x: 200.0, y: 2.0 }]
+    let fallback = redplot.new().legend(false).scatter(two_decades, { r => r.x }, { r => r.y }).x_axis(log: true, prefix: "US dollars ").scene(240.0, 320.0, redplot.light(), redplot.estimate)
+    assert texts(fallback.shapes, .Center) == ["US dollars 2", "US dollars 50"]
+
+    let flat_rows: Vec<Dot> = [Dot { x: 1.0, y: 2.0 }, Dot { x: 2.0, y: 2000.0 }]
+    let flat = redplot.new().legend(false).scatter(flat_rows, { r => r.x }, { r => r.y }, horizontal: true).y_axis(log: true).scene(360.0, 320.0, redplot.light(), redplot.estimate)
+    assert texts(flat.shapes, .Center) == ["10", "100", "1000"]
+    assert flat.description() == "Horizontal scatter chart. Series: Layer 1 (2 rows). x axis, logarithmic: 2 to 2000, y axis: 1 to 2."
 }

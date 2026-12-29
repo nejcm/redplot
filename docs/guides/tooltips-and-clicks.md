@@ -12,7 +12,7 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 
 - Bars, lines and areas: the tooltip lists all of their values at the same x.
 - Parts of [100%](../charts/bar#shares-of-100): it adds the share, as in `40 (25%)`.
-- [Range bars](../charts/range-bar) and [range bands](../charts/range-band): it shows both ends, as in `10 to 40`, or only the upper end if every value starts at zero.
+- [Range bars](../charts/range-bar) and [range bands](../charts/range-band): it shows both ends, as in `10 to 40`, one value if they are equal, or only the upper end if every value starts at zero.
 - [Histograms](../charts/histogram): it shows the edges of the bin and the number of rows in it.
 - [Box plots](../charts/box-plot): it shows the box's five numbers from upper whisker to lower whisker, or the single value for an outlier.
 - Scatter: it shows the dot nearest to the pointer.

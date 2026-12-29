@@ -17,6 +17,7 @@
 - `Chart.svg` and `Scene.svg` take an optional `SvgOpts` (`resize: false` by default). Existing calls keep the same output.
 - Numbers from five digits on now get commas between thousands (`12,345`), while four-digit numbers stay together so years read `2026`; on an x or y axis where any label has a comma, four-digit labels get one too.
 - Donut charts now show the total of the drawn slices in the hole, with `z_axis`'s title below it when both fit.
+- The tooltip of a range bar or range band with two equal ends shows the value once, `5` instead of `5 to 5`.
 
 ## 0.3.0 (not released yet)
 

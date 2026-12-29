@@ -157,6 +157,11 @@ test "custom layers without boxes keep their pick and arrow-key behaviour, and T
     let dots = prepared(redplot.new().add(redplot.layer("", .Nearest, move dot_marks, move dot_targets)))
     assert dots.step(.Some(Selection { layer: 0, target: 0 }), .Right) == .Some(Selection { layer: 0, target: 1 })
     assert dots.hover(Selection { layer: 0, target: 0 }) is .Some(tip) && tip.text == "A: Good 5"
+
+    let shared = prepared(redplot.new()
+        .line([Goal { label: "A", value: 10.0 }], { r => r.label.clone() }, { r => r.value }, name: "Line")
+        .add(redplot.layer("Own", .SharedX, [Mark.point(on("A", 5.0))], [Target.new(on("A", 5.0), 0).values([("High", 8.0)])])))
+    assert shared.hover(Selection { layer: 0, target: 0 }) is .Some(both) && both.text == "A: Line 10, Own 5"
 }
 
 test "custom quartiles widen the axis for unordered values, format Target.box ranges, and count plain targets" {
