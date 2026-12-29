@@ -165,7 +165,7 @@ The options of `bar`, `range_bar`, `line`, `area`, `range_band`, `scatter` and `
 - `by`: a function that names the series of a row. Every name becomes a layer of its own, in the order in which the names first appear. Rows with an empty name belong to `name`. It cannot use variables from outside. See [One table, many series](../charts/combined#one-table-many-series).
 - `place`: how bars or areas share the chart with those of other layers. Lines, range bands, scatter and bubble layers ignore it with a warning, and range bars do so unless it is `.Grouped`.
 - `step`: draws lines and the edges of areas and range bands as [steps](../charts/line#steps). Bars, scatter and bubble layers ignore it with a warning.
-- `horizontal`: runs x down the left side. The first layer decides for the whole chart.
+- `horizontal`: runs x down the left side. The first layer decides for the whole chart, and a heatmap makes it vertical.
 - `color`: replaces the colour from the style.
 - `dash`: how lines and the edges of areas and range bands are broken up. Bars, scatter and bubble layers ignore it with a warning.
 - `marker`: the shape of dots and bubbles. Bars ignore it with a warning.
@@ -574,7 +574,7 @@ Sets the shape of the layer's dots, also of a lone value in a line or an area. A
 pub fn Layer.horizontal(move l: redplot.Layer) -> redplot.Layer
 ```
 
-Runs the x values down the left side, if this is the chart's first layer.
+Runs the x values down the left side, if this is the chart's first layer and no layer is a heatmap.
 
 ### Layer.warn
 
@@ -816,7 +816,7 @@ Makes a solid line.
 pub fn Shape.area(move upper: Vec<redplot.Pt>, move lower: Vec<redplot.Pt>, fill: redplot.Rgba) -> redplot.Shape
 ```
 
-Makes a filled band between two edges with the same number of points. The nth points of both must have the same x, or the same y in a horizontal chart, and they must run one way.
+Makes a filled band between two edges with the same number of points. The nth points of both must have the same x, or the same y in a horizontal chart, and they must run one way. Only the slices of a pie, which redplot makes itself, do neither.
 
 ### Shape.text
 

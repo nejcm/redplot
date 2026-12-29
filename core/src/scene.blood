@@ -20,7 +20,7 @@ pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot
 /// A solid line. The `dash` of a `Path` holds the lengths to draw and to leave out in turn.
 pub fn Shape.path(move pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64) -> redplot.Shape { .Path { pts: move pts, ink, width, dash: [] } }
 
-/// The band between two edges with the same number of points. The nth points of both must share their x, or their y in a horizontal chart, and run one way.
+/// The band between two edges with the same number of points. The nth points of both must share their x, or their y in a horizontal chart, and run one way. Only redplot's own pie slices do neither.
 pub fn Shape.area(move upper: Vec<redplot.Pt>, move lower: Vec<redplot.Pt>, fill: redplot.Rgba) -> redplot.Shape { .Area { upper: move upper, lower: move lower, fill } }
 
 pub struct TextOpts { bold: bool = false, align: redplot.Align = .Left }
@@ -37,7 +37,7 @@ priv struct Spot { target: u64, px: redplot.Pt, along: f64, x: redplot.Pos, valu
 // `bar` holds the ends of a bar's column along the x axis, and `low` and `high` those of the part across it.
 // `from` is the start of a bar that the tooltip names, and `ends` are those of a `Target.box` along the x axis.
 priv struct Placed { share: Option<f64>, rows: Vec<u64>, bar: Option<(f64, f64)>, low: f64, high: f64, from: Option<f64>, ends: Option<(redplot.Pos, redplot.Pos)>, radius: f64 = 0.0, z: Option<f64> = .None, line: str = "", ink: Option<redplot.Rgba> = .None }
-// `placed` has an entry for each spot of a layer that is grouped, stacked or has a `Target.box`, and none for other layers.
+// `placed` has an entry for each spot of a layer that is grouped, stacked or has a `Target.box`, a `Target.z` or slices, and none for other layers.
 priv struct Series { name: str, pick: redplot.Pick, ink: redplot.Rgba, spots: Vec<Spot>, placed: Vec<Placed> }
 
 /// A prepared chart in pixels. Build it once with `Chart.scene`, then draw and hover without rebuilding.

@@ -147,7 +147,7 @@ pub fn Layer.marker(move l: redplot.Layer, m: redplot.Marker) -> redplot.Layer {
     move l
 }
 
-/// Runs the x values down the left side and the y values to the right. The chart's first layer decides for all of them.
+/// Runs the x values down the left side and the y values to the right. The chart's first layer decides for all of them, and a heatmap makes the chart vertical.
 pub fn Layer.horizontal(move l: redplot.Layer) -> redplot.Layer {
     l.horizontal = true
     move l
@@ -211,13 +211,13 @@ pub fn Chart.y_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Cha
     move c
 }
 
-/// Settings for the values that lie on neither axis: the colours of cells and the sizes of bubbles and slices.
+/// Settings for the values that lie on neither axis: the colours of cells and the sizes of bubbles and slices. A second call replaces all of the first one's settings.
 pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart {
     c.z_axis = o.clone()
     move c
 }
 
-/// Shows or hides the legend above the plot, which lists the layers that have a name. Without this call it is there when at least two have one.
+/// Shows or hides the legend above the plot, which lists the layers that have a name, and the line or strip that explains sizes or colours. Without this call the legend is there when at least two layers have a name, and the line or strip always.
 pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart {
     c.legend = .Some(show)
     move c

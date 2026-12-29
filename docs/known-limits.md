@@ -34,6 +34,7 @@
 - In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.
 - In a group or stack with little room, a series' name can be missing on the bars. Then only the order tells them apart without colour: it is the same in the legend, the tooltip, the group and the stack.
 - Dashes and markers repeat after four layers, and colours after six. In a pie, colours past the sixth slice repeat without the first one so neighbours never match.
+- Pie slices too small for a name can only be told apart without colour by hovering, or by their order: clockwise from the top, as in the legend.
 - A pie cannot share its chart with any other chart type.
 - A pie slice thinner than its separating outline disappears under it, while staying in the legend, tooltips and keyboard navigation.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.

@@ -48,6 +48,7 @@ test "arrow keys go around the circle, and nothing can be picked in the hole of 
     assert s.step(.None, .Left) == .Some(Selection { layer: 2, target: 0 })
     assert s.pick(226.0 + 54.0, 121.5) is .None && s.pick(226.0 + 56.0, 121.5) is .Some(_)
     assert s.description() == "Donut chart. A 2 (50%), B 1 (25%), C 1 (25%)."
+    assert prepared(pie_of(parts([("A", 2.0)]), .{ hole: 1.0 })).description() == "Pie chart. A 2 (100%)."
 }
 
 test "one slice has no outline and shows a legend only when asked, and all zero has no data" {

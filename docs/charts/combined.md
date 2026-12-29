@@ -12,7 +12,7 @@ This uses `Sale` and `sales()` from the [bar chart](./bar):
 
 - Each layer has its own records, and they may be of different types, such as `Sale` and `Goal` here.
 - Layers are drawn in the order you add them, so add the bars before the line.
-- The first layer decides the kind of the x axis and the direction. Rows with another kind of x, such as a number on a category axis, are skipped with a [warning](../guides/missing-data#warnings).
+- The first layer decides the kind of the x axis and the direction. Rows with another kind of x, such as a number on a category axis, are skipped with a [warning](../guides/missing-data#warnings). A chart with a [heatmap](./heatmap) is always vertical.
 - Categories match by their text: "Jan" in one layer and "Jan" in another are the same place.
 - The tooltip lists every bar, bin, line, area and range band with a value at the same x. That of a histogram bin is its middle.
 - Bars of different layers overlap, unless `place` puts them [side by side or on top of each other](./bar#side-by-side).
