@@ -38,7 +38,7 @@ The time before the app receives the event, and the time until the screen shows 
 ## Keeping charts fast
 
 - Keep the `redplot.ui.Live` in your app's state. It lays the chart out on `prepare`, `update`, `resize` and `restyle`, not on hover.
-- `highlight: true` is the exception: with more than one series, it lays the chart out again in every frame while a series is picked. In one run of 0.6.0 on the Mac above, highlighting two lines of 5,000 points each raised the encoded p95 from 6.3 to 10.3 ms. `scripts/bench.sh` has no two-line chart.
+- `highlight: true` is the exception: with more than one series, it lays the chart out again in every frame while a series is picked. In one run before the 0.6.0 release, on the Mac above, highlighting two lines of 5,000 points each raised the encoded p95 from 6.3 to 10.3 ms. `scripts/bench.sh` has no two-line chart.
 - Answer `Event.Resized` with `Live.resize`. Until then the chart is laid out again in every frame.
 - A line or area with many points per pixel is drawn with fewer: the first, lowest, highest and last of each pixel column. Tooltips still use all the data.
 - Charts are made for up to about 10,000 points; see [Known limits](./known-limits).

@@ -22,7 +22,7 @@ blood pkg lock
 ```
 
 ::: warning Before the first release
-The repository is not public yet and has no `v0.6.0` tag. Until then you need access to the repository, and `rev: "<full commit id>"` in place of `tag: "v0.6.0"`.
+You need access to the repository until it is public. There is no `v0.6.0` tag yet: until then, use `rev: "<full commit id>"` in place of `tag: "v0.6.0"`.
 :::
 
 If your app has a `workspace.blood`, put the `toolchain` line there instead.

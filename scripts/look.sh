@@ -1,8 +1,12 @@
 #!/bin/sh
 # Draws every chart as SVG and live, in memory and never in a window, and puts them on one page: build/look/index.html.
+# usage: scripts/look.sh [--against <commit>]   --against also draws that commit's charts, and exits 1 if a live picture differs from it
 set -eu
 cd "$(dirname "$0")/.."
 fail() { echo "look: $1" >&2; exit 1; }
+against=
+case "$#${1:-}" in 0) ;; 2--against) against=$2 ;; *) fail "usage: scripts/look.sh [--against <commit>]" ;; esac
+[ -z "$against" ] || git rev-parse -q --verify "$against^{commit}" > /dev/null || fail "there is no commit $against"
 
 version=$(sed -n 's/^ *toolchain: "\(.*\)".*/\1/p' workspace.blood)
 [ -x ".toolchain/toolchains/v$version/blood" ] || fail "Blood $version is missing; run scripts/install-blood.sh"
@@ -274,3 +278,19 @@ for file in $(sed -n 's/.*<img src="\([^"]*\)".*/\1/p' "$out/index.html" | sort 
   esac
 done
 echo "look: open $out/index.html"
+
+[ -n "$against" ] || exit 0
+# Both are drawn on this machine, since another graphics chip may paint differently.
+old=build/against
+rm -rf "$old"
+mkdir -p "$old"
+git archive "$against" | tar -x -C "$old"
+ln -s "$PWD/.toolchain" "$old/.toolchain"
+[ ! -d .wgpu ] || ln -s "$PWD/.wgpu" "$old/.wgpu"
+"$old/scripts/look.sh" > "$old/look.log" || fail "$against could not be drawn, see $old/look.log"
+differ=0
+for file in "$old"/build/look/*.png; do
+  cmp -s "$file" "$out/${file##*/}" || { echo "look: ${file##*/} differs"; differ=$((differ + 1)); }
+done
+[ "$differ" = 0 ] || fail "$differ live pictures differ from $against; compare $out with $old/build/look"
+echo "look: every live picture of $against is unchanged"

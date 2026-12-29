@@ -117,3 +117,8 @@ test "dark adds a class and a rule for each colour that changes, and works with 
     assert !both.contains("stroke")
     assert two_bars().svg(640.0, 360.0, redplot.light(), dark: .Some(redplot.light())) == two_bars().svg(640.0, 360.0, redplot.light())
 }
+
+test "dark takes nothing but the colours from its style" {
+    let other = redplot.Style { y_ticks: 20.0, margin: 40.0, font: "serif", ..redplot.dark() }
+    assert two_bars().svg(640.0, 360.0, redplot.light(), dark: .Some(other)) == two_bars().svg(640.0, 360.0, redplot.light(), dark: .Some(redplot.dark()))
+}
