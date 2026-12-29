@@ -408,6 +408,18 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     all.push(("bubble-narrow", bubble_narrow()))
     all.push(("no-name", no_names().title("No name and no axis titles")))
     all.push(("no-name-titles", no_names().x_axis(title: "Hour").y_axis(title: "Load").title("No name, but axis titles")))
+    let w = demo.gallery.north()
+    let empty: Vec<demo.gallery.SalesWeek> = []
+    all.push(("spark-line", redplot.new().line(w, { r => r.week }, { r => r.sales }, name: "Sales").title("Weekly sales").sparkline()))
+    all.push(("spark-goal", demo.gallery.sales_line(w)))
+    all.push(("spark-gap", redplot.new().line(w, { r => r.week }, { r => if r.week == 6 { Option.None } else { Option.Some(r.sales) } }).sparkline()))
+    all.push(("spark-two", redplot.new().line(w, { r => r.week }, { r => r.sales }, name: "Sales").line(w, { r => r.week }, { r => 90.0 - r.sales }, name: "Costs").sparkline()))
+    all.push(("spark-area", redplot.new().area(w, { r => r.week }, { r => r.sales }).sparkline()))
+    all.push(("spark-change", demo.gallery.changes(w)))
+    all.push(("spark-dots", redplot.new().scatter(w, { r => r.week }, { r => r.sales }).sparkline()))
+    all.push(("spark-pie", redplot.new().pie(w, { r => "${r.week / 5}" }, { r => r.sales }).sparkline()))
+    all.push(("spark-heat", redplot.new().heatmap(w, { r => r.week }, { _ => "Sales" }, { r => r.sales }).sparkline()))
+    all.push(("spark-empty", demo.gallery.sales_line(empty)))
     all.push(("error-grouped", error_grouped()))
     all.push(("error-grouped-horizontal", error_grouped_horizontal()))
     all.push(("error-lines", error_lines()))
@@ -417,9 +429,10 @@ fn charts() -> Vec<(str, redplot.Chart)> {
 }
 
 fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let width = if name == "bubble-narrow" { 260.0 } else { demo.gallery.WIDTH }
-    std.sys.Stdio.write_out("==> $name.svg\n${c.svg(width, demo.gallery.HEIGHT, redplot.light())}")?
-    std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(width, demo.gallery.HEIGHT, redplot.dark())}")?
+    let width = if name.starts_with("spark-") { 100.0 } else if name == "bubble-narrow" { 260.0 } else { demo.gallery.WIDTH }
+    let height = if name.starts_with("spark-") { 24.0 } else { demo.gallery.HEIGHT }
+    std.sys.Stdio.write_out("==> $name.svg\n${c.svg(width, height, redplot.light())}")?
+    std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(width, height, redplot.dark())}")?
 }
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { show(name, chart)? } }

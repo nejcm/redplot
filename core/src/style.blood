@@ -29,6 +29,7 @@ pub struct Style {
     priv background: redplot.Rgba
     priv text: redplot.Rgba
     priv muted: redplot.Rgba
+    priv bare_margin: f64
     priv margin: f64
     priv font: str
     priv bold_weight: f64
@@ -184,6 +185,7 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         background
         text
         muted
+        bare_margin: 4.0
         margin: 12.0
         font: "system-ui, sans-serif"
         bold_weight: 600.0

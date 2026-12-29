@@ -223,7 +223,8 @@ priv fn keeps(labels: [str], o: redplot.Axis) -> bool {
     })
 }
 
-priv fn rounded_out(r: Range, step: f64, ends: (Option<f64>, Option<f64>)) -> Range {
+priv fn rounded_out(r: Range, step: f64, ends: (Option<f64>, Option<f64>), tight: bool) -> Range {
+    if tight { return r }
     let n = nice(r, step)
     let set = Range { lo: ends.0 ?? n.lo, hi: ends.1 ?? n.hi }
     if wide(set, VALUE_NOISE) { set } else { n }

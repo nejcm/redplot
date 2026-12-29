@@ -4,6 +4,7 @@
 
 ### New
 
+- Turn any chart into a sparkline for a table or dashboard with `.sparkline()`.
 - Error bars on bars, grouped bars, lines, plain areas and dots. Give both ends with `error_bar: { r => .Some((r.low, r.high)) }`.
 
 ### Changed

@@ -68,6 +68,7 @@ priv struct Plot {
     // Whether every time is a midnight.
     days: bool = false
     flip: bool = false
+    bare: bool = false
     // How each axis writes its numbers.
     x_format: redplot.Axis = Axis {}
     y_format: redplot.Axis = Axis {}
@@ -592,9 +593,15 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
     let y_format = if e.ways.any({ w => w.place == .Percent }) { Axis { format: .Percent } } else { c.y_axis.clone() }
     let (y, y_step): (Range, f64) = if e.y_kind == .Category {
         (Range { lo: 0.0, hi: 1.0 }, 1.0)
+    } else if c.bare && e.y.lo == e.y.hi {
+        let v = e.y.lo
+        if e.y_kind == .Log && v / 2.0 > 0.0 { (log_range(v / 2.0, v * 2.0), 0.0) } else {
+            let pad = if v == 0.0 { 1.0 } else { std.f64.abs(v) }
+            (Range { lo: v - pad, hi: v + pad }, pad)
+        }
     } else if e.y_kind == .Log {
         let count = tick_count(c.y_axis, style.y_ticks)
-        let (nice_y, marks) = log_ticks(open(e.y, VALUE_NOISE), count, true)
+        let (nice_y, marks) = log_ticks(open(e.y, VALUE_NOISE), count, !c.bare)
         let set = log_range(y_ends.0 ?? nice_y.lo, y_ends.1 ?? nice_y.hi)
         if wide(set, VALUE_NOISE) {
             let kept = [v for v in marks if part(set, v) >= -SLACK && part(set, v) <= 1.0 + SLACK]
@@ -606,15 +613,15 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
         }
     } else {
         let y_range = open(e.y, VALUE_NOISE)
-        let step = fitting_step(axis_step(y_range, tick_count(c.y_axis, style.y_ticks)), y_format) { s => rounded_out(y_range, s, y_ends) }
-        (rounded_out(y_range, step, y_ends), step)
+        let step = fitting_step(axis_step(y_range, tick_count(c.y_axis, style.y_ticks)), y_format) { s => rounded_out(y_range, s, y_ends, c.bare) }
+        (rounded_out(y_range, step, y_ends, c.bare), step)
     }
 
     let count = e.bars.len()
     // Another layer's values beyond the bars would have no labels if only the bars had ticks.
     let covered = count > 0 && e.x.lo >= e.bars[0] - bar_room / 2.0 && e.x.hi <= e.bars[count - 1] + bar_room / 2.0
     let x_count = tick_count(c.x_axis, style.x_ticks)
-    let plot = Plot { y, y_kind: e.y_kind, y_names: std.mem.take(mut e.y_names), z: e.z, z_format: c.z_axis.clone(), kind: e.kind, shift: e.shift, days: e.days, flip: flipped(c), x_format: c.x_axis.clone(), y_format: y_format.clone(), band_padding: style.band_padding, bar_room, stops: std.mem.take(mut e.stops), seats: e.seats, ranged: e.ways.any({ w => stacks(w) || w.ranged }), part_format: c.y_axis.clone(), numbers: c.numbers.clone(), dates: dates.clone() }
+    let plot = Plot { y, y_kind: e.y_kind, y_names: std.mem.take(mut e.y_names), z: e.z, z_format: c.z_axis.clone(), kind: e.kind, shift: e.shift, days: e.days, flip: flipped(c), bare: c.bare, x_format: c.x_axis.clone(), y_format: y_format.clone(), band_padding: style.band_padding, bar_room, stops: std.mem.take(mut e.stops), seats: e.seats, ranged: e.ways.any({ w => stacks(w) || w.ranged }), part_format: c.y_axis.clone(), numbers: c.numbers.clone(), dates: dates.clone() }
     let times = marked_times([])
     let x_ticks = match e.kind {
         .Category => {
@@ -1241,7 +1248,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     if c.marks_ignored { warnings.push("numbers ignored, because the marks must be two different single characters and no digit or minus") }
     let shapes: Vec<redplot.Shape> = []
     let head: f64 = 0.0
-    if c.title != "" {
+    if !c.bare && c.title != "" {
         head = style.title_size
         shapes.push(Shape.text(style.margin, style.margin + style.title_size / 2.0, c.title, style.title_size, style.text, bold: style.title_bold))
     }
@@ -1268,6 +1275,12 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     let (above, below): (str, str) = if round { ("", "") } else if flip { (c.x_axis.title.clone(), c.y_axis.title.clone()) } else { (c.y_axis.title.clone(), c.x_axis.title.clone()) }
     let (left, right) = fixed(c.margins.left, c.margins.right, w, ["left", "right"], mut warnings)
     let (top, bottom) = fixed(c.margins.top, c.margins.bottom, h, ["top", "bottom"], mut warnings)
+    if c.bare {
+        left = .Some(left ?? style.bare_margin)
+        right = .Some(right ?? style.bare_margin)
+        top = .Some(top ?? style.bare_margin)
+        bottom = .Some(bottom ?? style.bare_margin)
+    }
     let drawn_slices: Vec<bool> = if round { [e.lanes[i].parts.any({ t => t.value > 0.0 }) for i in 0..c.layers.len()] } else { [] }
     let looks = looks_of(c, style, drawn_slices)
     let (ref_side, ref_above) = reference_room(c, refs, flip, w, style, measure)
@@ -1276,14 +1289,15 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     // The plot's topmost label reaches half a line above it.
     let legend_end = if top is .Some(v) { v - above_room - style.label_line / 2.0 } else { h - under_room(below, bottom, style) - style.legend_plot - above_room - style.title_gap }
     let names = if round { [slice_name(c, e, i, orig) for i in 0..c.layers.len()] } else { [if looks[i].lead == i { c.layers[i].name.clone() } else { "" } for i in 0..c.layers.len()] }
-    head += add_legend(mut shapes, c, names, mut looks, w, h, head, legend_end, style, measure, mut warnings)
-    if e.cells && !round && z_own.lo <= z_own.hi && (c.legend ?? true) { head += add_colour_scale(mut shapes, c, e.z, w, head, legend_end, style, measure, mut warnings) }
+    if !c.bare { head += add_legend(mut shapes, c, names, mut looks, w, h, head, legend_end, style, measure, mut warnings) }
+    if !c.bare && e.cells && !round && z_own.lo <= z_own.hi && (c.legend ?? true) { head += add_colour_scale(mut shapes, c, e.z, w, head, legend_end, style, measure, mut warnings) }
     let names_end = head
     if head > 0.0 { head += style.title_gap }
     head += above_room
     if round {
-        let plot = Plot { round: .Some(round_in(margin_box(w, h, head, top, right, bottom, left, style))), part_format: c.z_axis.clone(), numbers: c.numbers.clone(), kind: .Category }
+        let plot = Plot { bare: c.bare, round: .Some(round_in(margin_box(w, h, head, top, right, bottom, left, style))), part_format: c.z_axis.clone(), numbers: c.numbers.clone(), kind: .Category }
         let (series, words) = add_slices(mut shapes, c, e, plot.round ?? Round {}, looks, style, measure, orig)
+        if c.bare { shapes.retain({ s => !(s is .Text { .. }) }) }
         let description = description(c, e.ways, words, orig)
         return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
     }
@@ -1292,7 +1306,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     let (plot, x, y, times) = choose_axes(mut e, c, y_ends, style, dates)
     plot.dot = style.bubble_least
     // Under a far larger `max` every circle is the smallest one, however large the chart is.
-    let sized = !e.cells && (c.legend ?? true) && z_own.hi > 0.0 && style.bubble_radius * std.f64.sqrt(round_below(z_own.hi) / e.z.hi) > style.bubble_least
+    let sized = !c.bare && !e.cells && (c.legend ?? true) && z_own.hi > 0.0 && style.bubble_radius * std.f64.sqrt(round_below(z_own.hi) / e.z.hi) > style.bubble_least
     let sizes_top = names_end + if names_end > 0.0 { style.legend_top } else { 0.0 }
     let sizes: Option<Sizes> = .None
     let (row, most) = (sized, circle)
@@ -1323,7 +1337,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     }
     if sizes is .Some(s) { add_sizes(mut shapes, s, style.margin + sizes_top + s.height / 2.0, style) } else if sized { warnings.push("legend: sizes left out, because there is no room for them") }
     add_bands(mut shapes, plot, c, refs, style)
-    add_grid(mut shapes, plot, y, style)
+    if !c.bare { add_grid(mut shapes, plot, y, style) }
     let series: Vec<Series> = []
     let kept = kept_points(plot, e.ways, e.lanes)
     let first = first_area(e.ways)
@@ -1360,19 +1374,27 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
         series.push(Series { name: l.name.clone(), pick: l.pick, look: looks[i].clone(), spots: move spots, placed: move placed, errors: e.errors[i].clone() })
     }
     add_lines(mut shapes, plot, c, refs, looks.any({ l => l.boxes }), style)
-    add_names(mut shapes, plot, c, e.ways, e.lanes, e.errors, looks, style, measure)
-    add_x_labels(mut shapes, plot, x, style)
-    add_axis_titles(mut shapes, plot, frame, style, measure)
-    add_reference_labels(mut shapes, plot, c, refs, w, h, style, measure, mut warnings)
-    if x.alike { warnings.push("x_axis: labels left out, because date_format writes them like the one before") }
-    for (t, name) in [(x.uncut, "x_axis"), (y.uncut, "y_axis"), (sizes is .Some(s) && s.uncut, "z_axis")] { if t { warnings.push("$name: labels have more decimals than asked, because rounded ones would stand at the wrong place") } }
+    if c.bare {
+        shapes.retain({ s => !(s is .Text { .. }) })
+    } else {
+        add_names(mut shapes, plot, c, e.ways, e.lanes, e.errors, looks, style, measure)
+        add_x_labels(mut shapes, plot, x, style)
+        add_axis_titles(mut shapes, plot, frame, style, measure)
+        add_reference_labels(mut shapes, plot, c, refs, w, h, style, measure, mut warnings)
+        if x.alike { warnings.push("x_axis: labels left out, because date_format writes them like the one before") }
+        for (t, name) in [(x.uncut, "x_axis"), (y.uncut, "y_axis"), (sizes is .Some(s) && s.uncut, "z_axis")] { if t { warnings.push("$name: labels have more decimals than asked, because rounded ones would stand at the wrong place") } }
+    }
     let x_say = if x.uncut { Axis { decimals: .None, ..c.x_axis.clone() } } else { c.x_axis.clone() }
     let across = match plot.kind {
         .Category => span(x.labels[0], x.labels[x.labels.len() - 1])
         .Number | .Log => span(said(seen.lo, x_noise(plot), x_say, c.numbers, plot.x_from), said(seen.hi, x_noise(plot), x_say, c.numbers, plot.x_from))
         .Time => span(time_name(micros(seen.lo) + plot.shift, plot.detail, plot.dates), time_name(micros(seen.hi) + plot.shift, plot.detail, plot.dates))
     }
-    let up = span(y.labels[0], y.labels[y.labels.len() - 1])
+    let up = if c.bare && plot.y_kind != .Category {
+        let format = Axis { decimals: .None, ..plot.y_format.clone() }
+        let gap = z_gap(e.y)
+        span(said(e.y.lo, y_noise(plot), format, c.numbers, plot.y_from, gap), said(e.y.hi, y_noise(plot), format, c.numbers, plot.y_from, gap))
+    } else { span(y.labels[0], y.labels[y.labels.len() - 1]) }
     let z_words: str = if z_own.lo <= z_own.hi {
         let z_noise = largest(z_own) * VALUE_NOISE
         let gap = z_gap(z_own)

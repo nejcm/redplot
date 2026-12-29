@@ -313,6 +313,14 @@ pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart
 
 Shows or hides the legend, the example circles of a bubble chart and the colour strip of a heatmap. Without this call the legend is there when at least two layers have a name, and the circles or colour strip are always shown if they fit.
 
+### Chart.sparkline
+
+```blood
+pub fn Chart.sparkline(move c: redplot.Chart) -> redplot.Chart
+```
+
+Draws a [sparkline](../guides/sparklines) with 4 pixels of space on each side unless you set `margins`. Keeps marks and references, hides axes, text and legend even after `legend(true)`, and leaves the y range unrounded. An empty chart says “No data”. The selection keeps its text but has no tooltip box.
+
 ### Chart.margins
 
 ```blood

@@ -1,0 +1,39 @@
+namespace redplot
+
+fn spark_sales() -> redplot.Chart {
+    let rows = [(1u64, 31.0f64), (2, 45.0), (3, 58.0)]
+    redplot.new().line(rows, { r => r.0 }, { r => r.1 }, name: "Sales").sparkline()
+}
+
+test "a sparkline keeps the goal and the words for screen readers" {
+    let c = spark_sales().title("Weekly sales").legend(true).y_line(50.0, label: "Goal").y_axis(decimals: .Some(0))
+    let s = c.scene(100.0, 24.0, redplot.light(), redplot.estimate)
+    assert s.warnings == []
+    assert s.shapes.len() == 2 && s.shapes.all({ sh => sh is .Path { .. } })
+    assert s.shapes[0] is .Path { pts, .. } && (pts[0].x, pts[0].y, pts[2].x, pts[2].y) == (4.0, 20.0, 96.0, 4.0)
+    assert s.svg().contains("<title>Weekly sales</title>") && s.description().contains("y axis: 31 to 58")
+    assert c.describe("Up by 27").svg(100.0, 24.0, redplot.dark()).contains("<desc>Up by 27</desc>")
+}
+
+test "a sparkline marks the pick without a tooltip box and keeps its words" {
+    let s = spark_sales().scene(100.0, 24.0, redplot.dark(), redplot.estimate)
+    let left = picked(s, 4.0, 20.0)
+    let right = picked(s, 96.0, 4.0)
+    assert s.rows(right) == [2u64]
+    assert s.hover(left) is .Some(a) && a.text == "1: Sales 31" && a.under.len() == 1 && a.over.len() == 1 && a.over[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (0.0, 16.0, 8.0, 8.0)
+    assert s.hover(right) is .Some(b) && b.text == "3: Sales 58" && b.over.len() == 1 && b.over[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (92.0, 0.0, 8.0, 8.0)
+    let pie = pie_of(parts([("A", 3.0), ("B", 1.0)])).sparkline().scene(100.0, 24.0, redplot.light(), redplot.estimate)
+    assert pie.hover(picked(pie, 54.0, 12.0)) is .Some(p) && p.text == "A: 3 (75%)" && p.over.len() > 0 && p.over.all({ sh => sh is .Path { .. } })
+}
+
+test "a sparkline needs no ticks or minimum height and centres flat lines" {
+    let rows = [(1u64, 1.1f64), (2, 1.9)]
+    let c = redplot.new().line(rows, { r => r.0 }, { r => r.1 }).y_axis(ticks: 1).sparkline()
+    assert c.scene(100.0, 24.0, redplot.light(), redplot.estimate).description().contains("y axis: 1.1 to 1.9")
+    assert c.scene(0.0, 0.0, redplot.light(), redplot.estimate).warnings == []
+    assert c.scene(100.0, 6.0, redplot.light(), redplot.estimate).warnings == []
+    let log = c.y_axis(log: true).scene(100.0, 24.0, redplot.light(), redplot.estimate)
+    assert log.shapes[0] is .Path { pts, .. } && (pts[0].y, pts[1].y) == (20.0, 4.0)
+    let flat = redplot.new().line(rows, { r => r.0 }, { _ => 0.0f64 }).sparkline().scene(100.0, 24.0, redplot.light(), redplot.estimate)
+    assert flat.shapes[0] is .Path { pts, .. } && (pts[0].y, pts[1].y) == (12.0, 12.0)
+}

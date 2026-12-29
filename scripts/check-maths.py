@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts, their error bars, dates, numbers and example circles again from their rows, and compares it with the SVG. Exits 1 on any difference.
+"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts, sparklines, their error bars, dates, numbers and example circles again from their rows, and compares it with the SVG. Exits 1 on any difference.
 
 The rules come from docs/charts and docs/guides, never from the library's code: a mistake copied from there would go unseen.
 """
@@ -26,6 +26,7 @@ errors = []
 counts = {
     "bars": 0,
     "error bars": 0,
+    "sparkline points": 0,
     "area corners": 0,
     "bins": 0,
     "slices": 0,
@@ -966,9 +967,38 @@ def check_error(lines, svg, kind, across):
         expect(all(close(a, b) for a, b in zip(actual, expected)), f"error bar {actual}, expected {expected}")
 
 
+def check_spark(lines, svg, kind):
+    expect(ET.fromstring(svg).find(".//{*}text") is None, "sparkline has text")
+    values = [float(line.split("\t")[1]) for line in lines]
+    bars = kind == "bars"
+    scale = log10 if kind == "log" else float
+    ends = values + ([0] if bars else [])
+    low, high = scale(min(ends)), scale(max(ends))
+    pixel = lambda v: 20 - 16 * (scale(v) - low) / (high - low)
+    drawn = read(svg, False, False)[3]
+    if bars:
+        points = []
+        for tag, _, (xs, ys), *_ in drawn:
+            expect(tag == "rect", "expected a bar")
+            base, tip = sorted(ys, key=lambda y: abs(y - pixel(0)))
+            expect(close(base, pixel(0)), f"bar starts at {base}, expected {pixel(0)}")
+            points.append((sum(xs) / 2, tip))
+    else:
+        expect(len(drawn) == 1 and drawn[0][0] == "path", "expected one line")
+        points = drawn[0][2]
+    expect(len(points) == len(values), f"{len(points)} points, expected {len(values)}")
+    for i, ((x, y), value) in enumerate(zip(points, values)):
+        along = (i + 0.5) / len(values) if bars else i / (len(values) - 1)
+        at = 4 + 92 * along
+        expect(close(x, at) and close(y, pixel(value)), f"{value} at {x}, {y}, expected {at}, {pixel(value)}")
+        counts["sparkline points"] += 1
+
+
 def check(lines, svg):
     words = case.split()
     mark = words[0]
+    if mark == "spark":
+        return check_spark(lines, svg, words[1])
     if mark == "error":
         return check_error(lines, svg, words[1], words[2] == "horizontal")
     if mark == "pie":

@@ -267,6 +267,12 @@ fn prices() -> redplot.Chart {
     // #endregion candle-use
 }
 
+// #region spark-value
+fn picked_value(live: redplot.ui.Live, sel: redplot.Selection) -> str {
+    if live.scene().hover(sel) is .Some(h) { h.text.clone() } else { "" }
+}
+// #endregion spark-value
+
 fn error_bar_chart() -> redplot.Chart { demo.gallery.error_bars() }
 
 test "the examples draw without a warning" {

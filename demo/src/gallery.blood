@@ -529,10 +529,43 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     ]
 }
 
-/// Prints every gallery chart and its hover table, and one chart as a single file for light and dark. `scripts/snapshots.sh` splits the output into files.
+// #region sparkline
+struct SalesWeek { week: u64, sales: f64, change: f64 }
+
+fn sales_line(rows: [SalesWeek]) -> redplot.Chart {
+    redplot.new()
+        .line(rows, { r => r.week }, { r => r.sales }, name: "Sales")
+        .y_line(50.0, label: "Goal")
+        .y_axis(min: .Some(30.0), max: .Some(60.0))
+        .sparkline()
+}
+
+fn small_svg(chart: redplot.Chart) -> str {
+    chart.svg(100.0, 24.0, redplot.light(), dark: .Some(redplot.dark()))
+}
+// #endregion sparkline
+
+fn weeks(values: [f64]) -> Vec<SalesWeek> {
+    [SalesWeek { week: i + 1, sales: values[i], change: if i == 0 { 0.0 } else { values[i] - values[i - 1] } } for i in 0..values.len()]
+}
+
+fn north() -> Vec<SalesWeek> { weeks([31.0, 34.0, 33.0, 38.0, 42.0, 40.0, 45.0, 44.0, 51.0, 49.0, 55.0, 58.0]) }
+
+fn changes(rows: [SalesWeek]) -> redplot.Chart {
+    redplot.new().bar(rows, { r => r.week }, { r => r.change }, name: "Change")
+        .y_axis(min: .Some(-8.0), max: .Some(8.0)).sparkline()
+}
+
+/// Prints the charts, hover tables and adaptive SVGs for `scripts/snapshots.sh`.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     for (name, s) in demo.hover.scenes() {
         std.sys.Stdio.write_out("==> $name.svg\n${s.svg()}==> $name.json\n${demo.hover.table_json(s)}")?
     }
     std.sys.Stdio.write_out("==> bar-line-auto.svg\n${bar_line().svg(WIDTH, HEIGHT, redplot.light(), dark: .Some(redplot.dark()))}")?
+    let south = weeks([57.0, 54.0, 56.0, 52.0, 47.0, 49.0, 43.0, 45.0, 41.0, 36.0, 38.0, 34.0])
+    let west = weeks([49.0, 45.0, 40.0, 34.0, 32.0, 33.0, 36.0, 39.0, 44.0, 46.0, 49.0, 52.0])
+    for (name, rows) in [("north", north()), ("south", move south), ("west", move west)] {
+        std.sys.Stdio.write_out("==> spark-$name-sales.svg\n${small_svg(sales_line(rows))}")?
+        std.sys.Stdio.write_out("==> spark-$name-change.svg\n${small_svg(changes(rows))}")?
+    }
 }
