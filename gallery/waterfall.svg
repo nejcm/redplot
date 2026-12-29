@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Cash in the bank</title>
+<desc>Bar chart. Series: Rises (4 rows), Falls (2 rows). x axis: Opening to May, y axis: $0 to $60k.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Cash in the bank</text>
+<rect x="12" y="36" width="8" height="8" fill="#2563eb"/>
+<rect x="72.25" y="36" width="8" height="8" fill="#f97316"/>
+<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Rises</text>
+<text x="86.25" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Falls</text>
+<rect x="44.2" y="289" width="583.8" height="1" fill="#e2e3e5"/>
+<rect x="44.2" y="251" width="583.8" height="1" fill="#e2e3e5"/>
+<rect x="44.2" y="214" width="583.8" height="1" fill="#e2e3e5"/>
+<rect x="44.2" y="176" width="583.8" height="1" fill="#e2e3e5"/>
+<rect x="44.2" y="139" width="583.8" height="1" fill="#e2e3e5"/>
+<rect x="44.2" y="101" width="583.8" height="1" fill="#e2e3e5"/>
+<rect x="44.2" y="64" width="583.8" height="1" fill="#e2e3e5"/>
+<text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$0</text>
+<text x="36.2" y="255.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$10k</text>
+<text x="36.2" y="217.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$20k</text>
+<text x="36.2" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$30k</text>
+<text x="36.2" y="142.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$40k</text>
+<text x="36.2" y="105.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$50k</text>
+<text x="36.2" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$60k</text>
+<rect x="50.07" y="131.5" width="85.57" height="157.5" fill="#2563eb"/>
+<rect x="147.37" y="80.87" width="85.57" height="50.63" fill="#2563eb"/>
+<rect x="341.97" y="76.38" width="85.57" height="35.25" fill="#2563eb"/>
+<rect x="536.56" y="133.38" width="85.57" height="22.88" fill="#2563eb"/>
+<rect x="244.66" y="80.87" width="85.57" height="30.75" fill="#f97316"/>
+<rect x="439.27" y="76.38" width="85.57" height="79.87" fill="#f97316"/>
+<text x="92.85" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Opening</text>
+<text x="190.15" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jan</text>
+<text x="287.45" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Feb</text>
+<text x="384.75" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mar</text>
+<text x="482.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Apr</text>
+<text x="579.35" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">May</text>
+</svg>

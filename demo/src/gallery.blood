@@ -208,6 +208,68 @@ fn area_stacked() -> redplot.Chart {
 }
 // #endregion area-stacked
 
+// #region line-step
+struct Tariff { hour: u64, price: f64 }
+
+fn line_step() -> redplot.Chart {
+    let tariffs: Vec<Tariff> = [
+        Tariff { hour: 0, price: 0.12 }, Tariff { hour: 6, price: 0.21 }, Tariff { hour: 9, price: 0.34 }, Tariff { hour: 12, price: 0.26 },
+        Tariff { hour: 17, price: 0.41 }, Tariff { hour: 21, price: 0.18 }, Tariff { hour: 24, price: 0.12 },
+    ]
+    redplot.new()
+        .line(tariffs, { r => r.hour }, { r => r.price }, name: "Electricity", step: true)
+        .title("Price of a kilowatt-hour through the day")
+        .x_axis(suffix: " h")
+        .y_axis(prefix: "$", min: .Some(0.0))
+}
+// #endregion line-step
+
+// #region histogram
+struct Ride { minutes: f64 }
+
+fn histogram() -> redplot.Chart {
+    let minutes: Vec<f64> = [
+        12.5, 18.0, 21.5, 23.0, 24.5, 26.0, 27.0, 27.5, 28.0, 29.5, 30.0, 31.0, 31.5, 32.0, 32.5, 33.0, 33.5, 34.0, 34.5, 35.0,
+        35.5, 36.0, 37.0, 38.0, 38.5, 39.0, 40.0, 41.5, 42.0, 43.5, 44.0, 46.0, 47.5, 49.0, 51.0, 53.5, 58.0, 71.0,
+    ]
+    let rides = [Ride { minutes: m } for m in minutes]
+    redplot.new()
+        .histogram(rides, { r => r.minutes }, name: "Rides", bin_width: 5.0)
+        .title("Rides by duration")
+        .x_axis(suffix: " min")
+}
+// #endregion histogram
+
+// #region bar-range
+struct Day { name: str, low: f64, high: f64 }
+
+fn bar_range() -> redplot.Chart {
+    let days: Vec<Day> = [
+        Day { name: "Mon", low: 11.0, high: 19.0 }, Day { name: "Tue", low: 12.5, high: 22.0 }, Day { name: "Wed", low: 14.0, high: 24.5 },
+        Day { name: "Thu", low: 13.0, high: 18.5 }, Day { name: "Fri", low: 9.5, high: 16.0 }, Day { name: "Sat", low: 8.0, high: 17.5 }, Day { name: "Sun", low: 10.0, high: 21.0 },
+    ]
+    redplot.new()
+        .range_bar(days, { r => r.name.clone() }, { r => r.low }, { r => r.high }, name: "Temperature")
+        .title("Lowest and highest temperature")
+        .y_axis(suffix: " °C")
+}
+// #endregion bar-range
+
+// #region waterfall
+struct Change { month: str, from: f64, to: f64 }
+
+fn waterfall() -> redplot.Chart {
+    let changes: Vec<Change> = [
+        Change { month: "Opening", from: 0.0, to: 42000.0 }, Change { month: "Jan", from: 42000.0, to: 55500.0 }, Change { month: "Feb", from: 55500.0, to: 47300.0 },
+        Change { month: "Mar", from: 47300.0, to: 56700.0 }, Change { month: "Apr", from: 56700.0, to: 35400.0 }, Change { month: "May", from: 35400.0, to: 41500.0 },
+    ]
+    redplot.new()
+        .range_bar(changes, { r => r.month.clone() }, { r => r.from }, { r => r.to }, by: { r => if r.to < r.from { "Falls" } else { "Rises" } })
+        .title("Cash in the bank")
+        .y_axis(prefix: "$", format: .Compact)
+}
+// #endregion waterfall
+
 fn empty() -> redplot.Chart {
     let none: Vec<Sale> = []
     redplot.new()
@@ -224,7 +286,8 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     [
         ("bar", bar()), ("bar-horizontal", bar_horizontal()), ("line", line()), ("area", area()), ("bar-line", bar_line()),
         ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("many-series", many_series()),
-        ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()), ("empty", empty()),
+        ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()),
+        ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
     ]
 }
 

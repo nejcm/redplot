@@ -20,7 +20,7 @@ Options are labels after the functions, such as `name: "Revenue"`.
 
 <<< ../../demo/src/docs.blood#bar-color
 
-Bars have no lines or dots, so `dash` and `marker` are ignored with a [warning](../guides/missing-data#warnings).
+Bars have no lines or dots, so `step`, `dash` and `marker` are ignored with a [warning](../guides/missing-data#warnings).
 
 ## Side by side
 
@@ -67,7 +67,7 @@ With `place: .Percent`, every bar is a stack of the same height, and each part s
 
 ## Good to know
 
-- The y axis always includes zero.
+- The y axis always includes zero. For bars that start elsewhere, see [Range bar](./range-bar).
 - Categories appear in the order in which they first occur.
 - Without `place`, two bar layers overlap, and only colour tells them apart.
 - With numbers or dates as x, bars are as wide as the smallest gap between two of them allows.

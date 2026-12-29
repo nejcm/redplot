@@ -128,6 +128,7 @@ test "the axis of 100% covers only the sides that have values, and rows that can
     // Each: January's rows of A and of B, the axis, and the tooltip.
     let cases: Vec<(Vec<f64>, Vec<f64>, Vec<str>, str)> = [
         ([10.0], [-90.0], both.clone(), "Jan: A 10 (10%), B -90 (-90%)"),
+        ([-1.0], [1000.0], both.clone(), "Jan: A -1 (-0.1%), B 1000 (99.9%)"),
         ([-10.0], [-30.0], down.clone(), "Jan: A -10 (-25%), B -30 (-75%)"),
         ([0.0], [0.0], up.clone(), "Jan: A 0 (0%), B 0 (0%)"),
         ([0.1, 0.2, -0.3], [0.0], up.clone(), "Jan: A 0 (0%), B 0 (0%)"),
@@ -190,10 +191,32 @@ test "a stacked area has a point wherever any area of the stack has one, and neg
     assert heights == [([112.0, 112.0, 212.0], [212.0, 212.0, 212.0]), ([12.0, 112.0, 12.0], [112.0, 112.0, 212.0])]
     assert [p.x for p in bands(s)[1].0] == [40.0, 240.0, 440.0]
     assert s.hover(picked(s, 440.0, 100.0)) is .Some(tip) && tip.text == "3: B 40"
+    assert s.rows(picked(s, 440.0, 100.0)) == [0]
 
     let signs = two_areas([Dot { x: 1.0, y: 20.0 }, Dot { x: 2.0, y: -20.0 }], [Dot { x: 1.0, y: 20.0 }, Dot { x: 2.0, y: -20.0 }])
     let heights = [([p.y for p in upper], [p.y for p in lower]) for (upper, lower) in bands(signs)]
     assert heights == [([62.0, 162.0], [112.0, 112.0]), ([12.0, 212.0], [62.0, 162.0])]
+}
+
+fn stepped_areas(a: bool, b: bool) -> redplot.Scene {
+    let rows: Vec<Dot> = [Dot { x: 1.0, y: 10.0 }, Dot { x: 2.0, y: 20.0 }]
+    prepared(redplot.new().legend(false).margins(left: .Some(40.0), right: .Some(12.0))
+        .area(rows, { r => r.x }, { r => r.y }, name: "A", place: .Stacked, step: a, color: .Some(BLUE))
+        .area(rows, { r => r.x }, { r => r.y }, name: "B", place: .Stacked, step: b, color: .Some(BLUE)))
+}
+
+test "the first area decides whether a stack has steps, which neighbours share, and all fills lie below the lines" {
+    let s = stepped_areas(true, false)
+    let edge: Vec<redplot.Pt> = [Pt { x: 40.0, y: 162.0 }, Pt { x: 440.0, y: 162.0 }, Pt { x: 440.0, y: 112.0 }]
+    let found = bands(s)
+    assert found[0].0 == edge && found[1].1 == edge
+    assert found[1].0 == [Pt { x: 40.0, y: 112.0 }, Pt { x: 440.0, y: 112.0 }, Pt { x: 440.0, y: 12.0 }]
+    assert drawn(s, BLUE).0 == [edge, found[1].0.clone()]
+    assert s.warnings.len() == 0
+    assert [shape is .Area { .. } for shape in s.shapes if shape is .Area { .. } | .Path { .. }] == [true, true, false, false]
+    let plain = stepped_areas(false, true)
+    assert plain.warnings == ["B: step ignored, because the first area of the stack has none"]
+    assert plain.shapes == stepped_areas(false, false).shapes
 }
 
 fn jagged(step: u64) -> Vec<Dot> { [Dot { x: i.to_f64(), y: (i * step % 1000).to_f64() } for i in 0u64..10000] }
@@ -221,7 +244,7 @@ test "the pointer picks the part under it, the bar whose column holds it, and a 
     // Each: x and y, and the layer and target there.
     let stacked: Vec<(f64, f64, u64, u64)> = [
         (100.0, 114.0, 0, 0), (100.0, 108.0, 1, 0), (100.0, 14.0, 1, 0), (340.0, 20.0, 1, 1), (340.0, 200.0, 0, 1),
-        (140.0, 160.0, 2, 0), (140.0, 165.0, 0, 0),
+        (140.0, 160.0, 2, 0), (140.0, 165.0, 0, 0), (100.0, 162.0, 0, 0),
     ]
     for (x, y, layer, target) in stacked { assert (x, y, picked(stack, x, y)) == (x, y, Selection { layer, target }) }
     let grouped: Vec<(f64, f64, u64, u64)> = [(130.0, 13.0, 0, 0), (150.0, 13.0, 1, 0), (150.0, 210.0, 1, 0), (350.0, 63.0, 1, 1), (330.0, 163.0, 0, 1), (430.0, 63.0, 1, 1)]
@@ -259,11 +282,15 @@ test "a series' name is written once, on its first bar with room, beside a group
     for l in mut flat.layers { l.horizontal = true }
     let narrow: Vec<Dot> = [Dot { x: i.to_f64(), y: if i == 0 { 40.0 } else { 2.0 } } for i in 0u64..16]
     let thin = redplot.new().legend(false).bar(narrow, { r => r.x }, { r => r.y }, name: "Plan", place: .Grouped).bar(narrow, { r => r.x }, { r => r.y }, name: "Actual", place: .Grouped)
+    let falls = redplot.new().legend(false)
+        .range_bar([40.0f64], { _v => "Jan" }, { _v => 0.0f64 }, { v => v }, name: "Plan", place: .Grouped)
+        .range_bar([38.0f64], { _v => "Jan" }, { _v => 40.0f64 }, { v => v }, name: "Actual", place: .Grouped)
     // A name is 20 px wide and 14 px high, and keeps 4 px to either side of a bar.
     let cases: Vec<(redplot.Chart, Vec<(str, f64, f64, redplot.Rgba)>)> = [
         (named_pair(.Grouped, 40.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 112.0, dark)]),
         (named_pair(.Grouped, 2.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 195.0, text)]),
         (named_pair(.Grouped, -2.0, 40.0), [("Plan", 100.0, 92.0, white), ("Actual", 180.0, 187.0, text)]),
+        (move falls, [("Plan", 160.0, 112.0, white), ("Actual", 320.0, 29.0, text)]),
         (move flat, [("Plan", 239.0, 42.0, white), ("Actual", 74.0, 82.0, text)]),
         (named_pair(.Stacked, 2.0, 40.0), [("Plan", 140.0, 162.0, white), ("Actual", 340.0, 61.0, dark)]),
         (named_pair(.Stacked, 2.0, 2.0), [("Plan", 140.0, 132.0, white)]),

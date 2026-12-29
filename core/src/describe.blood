@@ -7,7 +7,8 @@ priv fn description(c: redplot.Chart, ways: [Way], shown: str) -> str {
     if c.description != "" { return c.description.clone() }
     let out = heading(c, ways)
     for i in 0..c.layers.len() {
-        let rows = c.layers[i].targets.len()
+        let rows: u64 = 0
+        for t in c.layers[i].targets { rows += if t.bounds is .Some(b) { b.view().rows.len() } else { 1 } }
         out.push(if i == 0 { ". Series: " } else { ", " })
         out.push(layer_name(c, i))
         if rows > 0 { out.push(if rows == 1 { " (1 row)" } else { " ($rows rows)" }) }
@@ -31,7 +32,7 @@ priv fn heading(c: redplot.Chart, ways: [Way]) -> str {
         if i > 0 { out.push(if i == last { " and " } else { ", " }) }
         out.push(kinds[i])
     }
-    out.push(" chart")
+    if kinds[last] != "histogram" { out.push(" chart") }
     "${out[0..1].upper()}${out[1..out.len]}"
 }
 
@@ -40,12 +41,15 @@ priv fn kind_name(l: redplot.Layer) -> Option<str> {
     for m in l.marks {
         if m is .Path { pts } && pts.len() == 0 { continue }
         if m is .Area { upper, lower } && std.num.min(upper.len(), lower.len()) == 0 { continue }
-        let own: str = match m { .Box { .. } => "bar", .Path { .. } => "line", .Area { .. } => "area", .Point { .. } => "scatter" }
+        let own: str = match m { .Box { x0, x1, y0, .. } => if bins(x0, x1, y0) { "histogram" } else { "bar" }, .Path { .. } => "line", .Area { .. } => "area", .Point { .. } => "scatter" }
         if kind != "" && kind != own { return .None }
         kind = move own
     }
     if kind == "" { .None } else { .Some(move kind) }
 }
+
+// A bar's two x are equal on a number axis, and may both be NaN.
+priv fn bins(x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos) -> bool { x0 is .Num(n) && usable(n) && x0 != x1 && y0 == Pos.num(0.0) }
 
 priv fn span(from: str, to: str) -> str { if from == to { from.clone() } else { "$from to $to" } }
 

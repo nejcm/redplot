@@ -21,5 +21,5 @@ Add `horizontal: true` to a bar layer. The x values then run down the left side,
 - x and y keep their meaning: x is still the topic and y the number of tickets. So `x_axis` sets the axis on the left, and `y_axis` the one at the bottom.
 - The first layer decides the direction, and later layers follow it. A horizontal layer added to a vertical chart is drawn vertically, with a [warning](../guides/missing-data#warnings).
 - The bars of a group run downwards in the order of the layers, and those of a stack to the right.
-- Lines, areas and dots take `horizontal: true` as well.
+- Range bars, histograms, lines, areas and dots take `horizontal: true` as well.
 - Names on the left take at most half of the chart's width. The start of a longer one is cut off.

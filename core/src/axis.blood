@@ -81,10 +81,11 @@ priv fn bar_label(v: f64, slot: f64) -> str {
     number(rounded(v, std.f64.max(digits, 3.0)))
 }
 
-// Six significant digits, but the whole part is never cut, so 1234567 and 1234568 stay apart. As in `bar_label`, a long fraction below `noise` is a computed zero.
-priv fn brief(v: f64, noise: f64) -> str {
+// Six significant digits, but the whole part is never cut, so 1234567 and 1234568 stay apart, and neither are numbers that are `gap` apart. As in `bar_label`, a long fraction below `noise` is a computed zero.
+priv fn brief(v: f64, noise: f64, gap: f64 = std.f64.INFINITY) -> str {
     if std.f64.abs(v) < noise && rounded(v, 11.0) != v { return "0" }
-    number(rounded(v, std.f64.min(std.f64.max(magnitude(v), 5.0), 17.0)) + 0.0)
+    let digits = std.f64.max(std.f64.max(magnitude(v), 5.0), magnitude(v) - magnitude(gap) + 3.0)
+    number(rounded(v, std.f64.min(digits, 17.0)) + 0.0)
 }
 
 priv fn magnitude(v: f64) -> f64 { std.f64.floor(std.f64.log10(std.f64.abs(v))) }

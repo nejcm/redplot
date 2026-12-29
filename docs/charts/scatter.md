@@ -16,7 +16,7 @@
 | `marker` | `.Circle`, `.Square`, `.Ring` (hollow circle) or `.Frame` (hollow square) | `.Auto`: a shape no earlier scatter layer has, the first one circles |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
-Dots have no lines, so `dash` is ignored with a [warning](../guides/missing-data#warnings).
+Dots have no lines, so `step` and `dash` are ignored with a [warning](../guides/missing-data#warnings).
 
 <<< ../../demo/src/docs.blood#scatter-marker
 

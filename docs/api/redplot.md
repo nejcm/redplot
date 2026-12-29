@@ -35,6 +35,15 @@ pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(
 
 Adds a bar from zero to y for each row. See [Bar](../charts/bar).
 
+### Chart.range_bar
+
+```blood
+pub fn Chart.range_bar<T, X: redplot.AxisValue, Y: redplot.Value>(
+    move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+```
+
+Adds a bar from one value to another for each row. See [Range bar](../charts/range-bar).
+
 ### Chart.line
 
 ```blood
@@ -62,6 +71,31 @@ pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(
 
 Adds a dot for each row. See [Scatter](../charts/scatter).
 
+### Chart.histogram
+
+```blood
+pub fn Chart.histogram<T, Y: redplot.Value>(
+    move c: redplot.Chart, rows: [T], value: T -> Y, o: redplot.HistogramOpts = .{}) -> redplot.Chart
+```
+
+Counts the rows whose value falls into each of a series of equal bins. See [Histogram](../charts/histogram).
+
+### HistogramOpts
+
+```blood
+pub struct HistogramOpts {
+    name: str = "",
+    bin_width: f64 = 0.0,
+    horizontal: bool = false,
+    color: Option<redplot.Rgba> = .None,
+}
+```
+
+The options of `histogram`.
+
+- `name`, `horizontal`, `color`: as in [`Opts`](#opts).
+- `bin_width`: how much of the axis one bin covers. Every edge is a multiple of it. 0 leaves it to the chart.
+
 ### Opts
 
 ```blood
@@ -69,6 +103,7 @@ pub struct Opts<T> {
     name: str = "",
     by: fn(T) -> str = unnamed(),
     place: redplot.Place = .Overlaid,
+    step: bool = false,
     horizontal: bool = false,
     color: Option<redplot.Rgba> = .None,
     dash: redplot.Dash = .Auto,
@@ -76,11 +111,12 @@ pub struct Opts<T> {
 }
 ```
 
-The options of `bar`, `line`, `area` and `scatter`.
+The options of `bar`, `range_bar`, `line`, `area` and `scatter`.
 
 - `name`: the series' name in the legend, the tooltip and the description.
 - `by`: a function that names the series of a row. Every name becomes a layer of its own, in the order in which the names first appear. Rows with an empty name belong to `name`. It cannot use variables from outside. See [One table, many series](../charts/combined#one-table-many-series).
-- `place`: how bars or areas share the chart with those of other layers. Lines and scatter layers ignore it with a warning.
+- `place`: how bars or areas share the chart with those of other layers. Lines and scatter layers ignore it with a warning, and range bars do so unless it is `.Grouped`.
+- `step`: draws lines and the edges of areas as [steps](../charts/line#steps). Bars and scatter layers ignore it with a warning.
 - `horizontal`: runs x down the left side. The first layer decides for the whole chart.
 - `color`: replaces the colour from the style.
 - `dash`: how lines and the edges of areas are broken up. Bars and scatter layers ignore it with a warning.
@@ -365,7 +401,7 @@ One selected value: the layer, counted from 0, and the place in that layer. Use 
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64>
 ```
 
-Gives the numbers of the selected rows in the records you gave to the layer: several when they share one part of a group or stack. It is empty when the selection no longer exists.
+Gives the numbers of the selected rows in the records you gave to the layer: several when they share a bin, or one part of a group or stack. It is empty when the selection no longer exists.
 
 ### Scene.pick
 
@@ -460,6 +496,14 @@ pub fn Layer.dash(move l: redplot.Layer, d: redplot.Dash) -> redplot.Layer
 
 Sets the pattern of the layer's lines and area edges. A layer without any ignores it with a warning.
 
+### Layer.step
+
+```blood
+pub fn Layer.step(move l: redplot.Layer) -> redplot.Layer
+```
+
+Draws the layer's lines and area edges as steps: a value holds until the next x, or between categories until halfway to the next one. A layer without any ignores it with a warning.
+
 ### Layer.marker
 
 ```blood
@@ -476,6 +520,14 @@ pub fn Layer.horizontal(move l: redplot.Layer) -> redplot.Layer
 
 Runs the x values down the left side, if this is the chart's first layer.
 
+### Layer.warn
+
+```blood
+pub fn Layer.warn(move l: redplot.Layer, text: str) -> redplot.Layer
+```
+
+Adds a text to `Scene.warnings`, after the layer's name.
+
 ### Pick
 
 ```blood
@@ -487,10 +539,10 @@ How the pointer finds targets: by x only, or by the distance in both directions.
 ### Target
 
 ```blood
-pub struct Target { at: redplot.At, row: u64 }
+pub struct Target { at: redplot.At, row: u64, priv ... }
 ```
 
-A place that can be selected, and the number of its row in your records.
+A place that can be selected, and the number of its row in your records. Make it with the functions below.
 
 ### Target.new
 
@@ -498,7 +550,16 @@ A place that can be selected, and the number of its row in your records.
 pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target
 ```
 
-Makes a target.
+Makes a target at one point.
+
+### Target.box
+
+```blood
+pub fn Target.box(
+    move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos, move rows: Vec<u64>) -> redplot.Target
+```
+
+Makes a target that covers a box and stands for any number of rows. See [Targets](../guides/custom-layers#targets).
 
 ### Mark
 

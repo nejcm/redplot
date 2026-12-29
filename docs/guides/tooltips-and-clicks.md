@@ -12,6 +12,8 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 
 - Bars, lines and areas: the tooltip lists all of their values at the same x.
 - Parts of [100%](../charts/bar#shares-of-100): it adds the share, as in `40 (25%)`.
+- [Range bars](../charts/range-bar): it shows both ends, as in `10 to 40`.
+- [Histograms](../charts/histogram): it shows the edges of the bin and the number of rows in it.
 - Scatter: it shows the dot nearest to the pointer.
 - Numbers have at most six significant digits, but whole parts are never shortened. They follow the [number format](./axes#numbers) of their axis.
 
@@ -21,7 +23,7 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 
 With [`by`](../charts/combined#one-table-many-series), every name is a layer and counts in `sel.layer`. The row numbers are still those of your one table.
 
-One part of a [group or stack](../charts/bar#groups-and-stacks) can hold several rows. The tooltip then shows their sum, and `rows` gives all of their numbers, so go through the list instead of taking the first.
+One part of a [group or stack](../charts/bar#groups-and-stacks) can hold several rows. The tooltip then shows their sum, and `rows` gives all of their numbers, so go through the list instead of taking the first. The same goes for a bin of a [histogram](../charts/histogram), whose rows are all those it counts.
 
 ::: tip
 For something outside the chart, such as a "Details" button, keep the selection from `.Click`. The one from `.Hover` is cleared when the pointer or the keyboard leaves the chart.

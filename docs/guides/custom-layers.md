@@ -43,19 +43,27 @@ A mark is one thing to draw:
 
 A target is a place that can be selected, together with the number of its row. Add one for each row, also for rows without a value, with `Pos.missing()` as their y. Then a selection stays on the same row when the data changes.
 
+`Target.new(at, row)` is a target at one point. `Target.box(x0, x1, y0, y1, rows)` covers a box and can stand for several rows, as a bin of a histogram does. Its dot is halfway between `x0` and `x1`, at `y1`. The tooltip gives both ends along x if they are different numbers or times, and both along y if any target of the layer starts away from zero.
+
 `Pick` says how the pointer finds targets: `.SharedX` by x only, as bars and lines do, or `.Nearest` in both directions, as dots do.
 
 ## Place
 
 `.place(.Grouped)`, `.Stacked` or `.Percent` puts the layer beside or on top of the [other bars or areas](../charts/bar#groups-and-stacks). It works for two kinds of layers:
 
-- boxes from y 0, over a whole category (`shift` from -0.5 to 0.5), or with the same number or time as `x0` and `x1`
+- boxes over a whole category (`shift` from -0.5 to 0.5), or with the same number or time as `x0` and `x1`
 - areas whose lower edge is 0, which cannot be grouped
+
+Boxes that start away from 0 can be grouped, but not stacked. Each of them needs a `Target.box` with the same ends.
 
 All of the layer's marks must be of one kind. Any other layer is drawn as it is, with a [warning](./missing-data#warnings). The values come from the marks, and the row numbers from the targets with a value at the same x.
 
 ## Look
 
-`color`, `dash`, `marker` and `horizontal` change a finished layer. Without a dash of its own, a layer with lines takes the next free pattern. Candlesticks call `.dash(.Solid)` to avoid that.
+`color`, `dash`, `marker`, `step` and `horizontal` change a finished layer. `step` turns lines and the edges of areas into [steps](../charts/line#steps). Without a dash of its own, a layer with lines takes the next free pattern. Candlesticks call `.dash(.Solid)` to avoid that.
+
+## Warnings
+
+`.warn("skipped 2 without a price")` adds a text to the scene's [warnings](./missing-data#warnings), after the layer's name. Use it for data your layer leaves out.
 
 All functions are in the [API reference](../api/redplot#custom-layers).

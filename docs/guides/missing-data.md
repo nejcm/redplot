@@ -44,8 +44,12 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `margins
 | `drawn vertically, like the first layer` | Put `horizontal: true` on the first layer |
 | `dash ignored, because the layer has no lines` | Leave `dash` out |
 | `marker ignored, because the layer has no dots` | Leave `marker` out |
+| `step ignored, because the layer has no lines` | Leave `step` out |
+| `step ignored, because the first area of the stack has none` | Put `step: true` on the first area, or on none |
+| `bin_width ignored, because it is not a positive number`, `because it makes more than 10000 bins`, or `because it is too small or too large for the values` | Give one that suits the values, or leave it out |
 | `place ignored, because the layer has no bars or areas` | Leave `place` out for lines and dots |
 | `place ignored, because areas cannot be grouped` | Use `.Stacked`, or bars |
+| `place ignored, because range bars do not stack` | Use `.Grouped`, or leave `place` out |
 | `place ignored, because its bars do not start at zero`, `because its bars have their own width`, or another reason | Leave `place` out of this [custom layer](./custom-layers#place) |
 | `stacked like the first stacked layer` | Use `.Stacked` or `.Percent` for all layers, not both |
 | `drawn solid, because it is too long for dashes` | Nothing, or set `dash: .Solid` |

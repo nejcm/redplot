@@ -5,10 +5,16 @@ struct Sale { month: str, revenue: f64 }
 struct Point { x: f64, y: f64 }
 struct Load { at: std.time.Timestamp, percent: f64 }
 struct Ride { km: f64, share: Option<f64> }
+struct Visit { day: std.time.Date }
 struct Year { year: u64, revenue: f64 }
 
 fn sales() -> Vec<Sale> { [Sale { month: "Jan", revenue: 420.0 }, Sale { month: "Feb", revenue: 515.0 }, Sale { month: "Mar", revenue: 480.0 }] }
 fn points() -> Vec<Point> { [Point { x: 1.0, y: 3.0 }, Point { x: 2.0, y: 5.0 }, Point { x: 3.0, y: 4.0 }] }
+
+fn visits() -> Vec<Visit> {
+    let first = std.time.days_from_civil(std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(5u8) })
+    [Visit { day: std.time.civil_from_days(first + d) } for d in [0i64, 1, 0]]
+}
 
 fn bar_color(sales: [Sale]) -> redplot.Chart {
     // #region bar-color
@@ -37,6 +43,18 @@ fn area_line(used: [Point], limit: [Point]) -> redplot.Chart {
         .area(used, { r => r.x }, { r => r.y }, name: "Used")
         .line(limit, { r => r.x }, { r => r.y }, name: "Limit", dash: .Dashed)
     // #endregion area-line
+}
+
+fn area_step(stock: [Point]) -> redplot.Chart {
+    // #region area-step
+    redplot.new().area(stock, { r => r.x }, { r => r.y }, name: "In stock", step: true)
+    // #endregion area-step
+}
+
+fn count_days(visits: [Visit]) -> redplot.Chart {
+    // #region count-days
+    redplot.new().bar(visits, { r => r.day }, { _r => 1u64 }, name: "Visits", place: .Grouped)
+    // #endregion count-days
 }
 
 fn years(rows: [Year]) -> (redplot.Chart, redplot.Chart) {
@@ -165,11 +183,17 @@ fn prices() -> redplot.Chart {
 test "the examples draw without a warning" {
     let (numbers, categories) = years([Year { year: 2024, revenue: 3.0 }, Year { year: 2025, revenue: 4.0 }])
     let charts: Vec<redplot.Chart> = [
-        bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), move numbers, move categories,
+        bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), area_step(points()),
+        count_days(visits()), move numbers, move categories,
         described(axis_settings(points())), clock()?, prices(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }
+}
+
+test "the days of the example are counted" {
+    let s = count_days(visits()).scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    assert s.rows(redplot.Selection { layer: 0, target: 0 }) == [0, 2]
 }
 
 test "a click finds the row, and new data and a new theme reach the chart" {

@@ -14,7 +14,7 @@ This uses `Sale` and `sales()` from the [bar chart](./bar):
 - Layers are drawn in the order you add them, so add the bars before the line.
 - The first layer decides the kind of the x axis and the direction. Rows with another kind of x, such as a number on a category axis, are skipped with a [warning](../guides/missing-data#warnings).
 - Categories match by their text: "Jan" in one layer and "Jan" in another are the same place.
-- The tooltip lists every bar, line and area with a value at the same x.
+- The tooltip lists every bar, bin, line and area with a value at the same x. That of a histogram bin is its middle.
 - Bars of different layers overlap, unless `place` puts them [side by side or on top of each other](./bar#side-by-side).
 - There is one y axis for all layers.
 
@@ -30,7 +30,8 @@ If one column says which series a row belongs to, name it with `by`. Each name b
 - `name` is for the rows whose name is empty.
 - The other options apply to every series, so leave `color`, `dash` and `marker` out unless all should look the same.
 - `by` cannot use variables from outside, unlike the functions for x and y. Put what it needs into the record.
-- `by` works on bars, lines, areas and dots. Together with `place` it gives [grouped and stacked bars](./bar#stacked).
+- Categories stay in the order of the table, whichever series they belong to.
+- `by` works on bars, range bars, lines, areas and dots. Together with `place` it gives [grouped and stacked bars](./bar#stacked).
 
 ## Legend
 

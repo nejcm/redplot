@@ -1,16 +1,28 @@
 namespace redplot
 
-// How a layer is placed in the end, and why it is not as it asked.
-priv struct Way { place: redplot.Place = .Overlaid, area: bool = false, ignored: str = "" }
+// How a layer is placed in the end, whether any of its bars starts away from zero, and why it is not placed as it asked.
+priv struct Way { place: redplot.Place = .Overlaid, area: bool = false, ranged: bool = false, ignored: str = "" }
 
 // All rows of a placed layer at one x, as a bar or as a point of an area. `stop` counts the chart's x values along the axis, and `from` and `to` lie on the y axis. `lost` is what adding the rows rounded away, and `size` their sum without signs.
 priv struct Part { stop: u64, value: f64 = 0.0, lost: f64 = 0.0, size: f64 = 0.0, share: Option<f64> = .None, from: f64 = 0.0, to: f64 = 0.0, rows: Vec<u64> = [], target: Option<u64> = .None }
 
-// The parts of a placed layer along the x axis, and its place in the group of bars.
-priv struct Lane { seat: u64 = 0, parts: Vec<Part> = [] }
+// The parts of a placed layer along the x axis, and its place in the group of bars. With `ranged`, every bar is a part of its own.
+priv struct Lane { seat: u64 = 0, ranged: bool = false, parts: Vec<Part> = [] }
+
+priv fn starts_away(l: redplot.Layer) -> bool { l.targets.any({ t => t.bounds is .Some(b) && b.view().from is .Num(n) && lifts(n) }) }
+
+priv fn lifts(n: f64) -> bool { usable(n) && n != 0.0 }
+
+priv fn target_fault(t: redplot.Target, kind: Kind) -> Fault {
+    let at = fault(t.at.x, t.at.y, kind)
+    if t.bounds is .Some(b) { std.num.max(at, std.num.max(fault(b.view().x0, b.view().from, kind), x_fault(b.view().x1, kind))) } else { at }
+}
+
+priv fn rows_of(t: redplot.Target) -> Vec<u64> { if t.bounds is .Some(b) { b.view().rows.clone() } else { [t.row] } }
 
 priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
-    if l.place == .Overlaid { return Way {} }
+    let away = starts_away(l)
+    if l.place == .Overlaid { return Way { ranged: away } }
     let (bars, areas, others, narrow, lifted) = (false, false, false, false, false)
     for m in l.marks {
         match m {
@@ -18,11 +30,11 @@ priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
                 bars = true
                 if !x_fits(x0, x1, kind) { continue }
                 narrow = narrow || !(match (x0, x1) { (.Cat { name: a, shift: from }, .Cat { name: b, shift: to }) => a == b && from == -0.5 && to == 0.5, _ => x0 == x1 })
-                lifted = lifted || (y0 is .Num(n) && n != 0.0)
+                lifted = lifted || (y0 is .Num(n) && lifts(n))
             }
             .Area { upper, lower } => {
                 areas = true
-                for i in 0..std.num.min(upper.len(), lower.len()) { lifted = lifted || (upper[i].x == lower[i].x && x_fits(upper[i].x, lower[i].x, kind) && lower[i].y is .Num(n) && n != 0.0) }
+                for i in 0..std.num.min(upper.len(), lower.len()) { lifted = lifted || (upper[i].x == lower[i].x && x_fits(upper[i].x, lower[i].x, kind) && lower[i].y is .Num(n) && lifts(n)) }
             }
             .Path { .. } | .Point { .. } => { others = true }
         }
@@ -37,12 +49,12 @@ priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
         "areas cannot be grouped"
     } else if narrow {
         "its bars have their own width"
-    } else if lifted {
+    } else if lifted && l.place != .Grouped {
         "its ${if areas { "areas" } else { "bars" }} do not start at zero"
     } else {
-        return Way { place: l.place, area: areas }
+        return Way { place: l.place, area: areas, ranged: away || lifted }
     }
-    Way { ignored: "place ignored, because $ignored" }
+    Way { ranged: away, ignored: "place ignored, because $ignored" }
 }
 
 priv fn ways_of(c: redplot.Chart, kind: Kind) -> Vec<Way> {
@@ -119,10 +131,10 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
         }
     }
     for j in 0..l.targets.len() {
-        if fault(l.targets[j].at.x, l.targets[j].at.y, e.kind) != .Fine { continue }
+        if target_fault(l.targets[j], e.kind) != .Fine { continue }
         let .Some(stop) = stop_of(e, l.targets[j].at.x) else { continue }
         let .Some(k) = index[stop] else { continue }
-        parts[k].rows.push(l.targets[j].row)
+        parts[k].rows.append_move(rows_of(l.targets[j]))
         if parts[k].target is .None { parts[k].target = .Some(j) }
     }
     for t in mut parts {
@@ -131,6 +143,28 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
         // Rows such as 0.1, 0.2 and -0.3 are rounded themselves, each by at most a quarter of this limit.
         if std.f64.abs(t.value) < t.size * 2.0 * std.f64.EPSILON { t.value = 0.0 }
     }
+    move parts
+}
+
+// Bars between two values, which are not summed. The nth target at an x belongs to the nth bar there.
+priv fn ranges(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>) -> Vec<Part> {
+    let parts: Vec<Part> = []
+    for m in l.marks {
+        if m is .Box { x0, x1, y0, y1 } && std.num.max(fault(x0, y0, e.kind), fault(x1, y1, e.kind)) == .Fine && stop_of(e, x0) is .Some(stop) && y0 is .Num(from) && y1 is .Num(to) {
+            parts.push(Part { stop, value: to, from, to })
+        }
+    }
+    parts.sort_by_key { t => t.stop }
+    for k in 0..parts.len() { if index[parts[k].stop] is .None { index[parts[k].stop] = .Some(k) } }
+    for j in 0..l.targets.len() {
+        if target_fault(l.targets[j], e.kind) != .Fine { continue }
+        let .Some(stop) = stop_of(e, l.targets[j].at.x) else { continue }
+        let .Some(k) = index[stop] else { continue }
+        parts[k].rows = rows_of(l.targets[j])
+        parts[k].target = .Some(j)
+        index[stop] = if k + 1 < parts.len() && parts[k + 1].stop == stop { .Some(k + 1) } else { .None }
+    }
+    for t in parts { index[t.stop] = .None }
     move parts
 }
 
@@ -159,7 +193,8 @@ priv fn arrange(mut e: Extent, c: redplot.Chart, mut skips: Vec<Skips>) {
     let stack_seat: Option<u64> = .None
     for i in 0..c.layers.len() {
         if e.ways[i].place == .Overlaid { continue }
-        let parts = gather(e, c.layers[i], mut index, mut edges)
+        e.lanes[i].ranged = e.ways[i].place == .Grouped && (e.ways[i].ranged || c.layers[i].targets.any({ t => t.bounds is .Some(_) }))
+        let parts = if e.lanes[i].ranged { ranges(e, c.layers[i], mut index) } else { gather(e, c.layers[i], mut index, mut edges) }
         let before = parts.len()
         parts.retain({ t => usable(t.value) })
         skips[i].bad_value += before - parts.len()

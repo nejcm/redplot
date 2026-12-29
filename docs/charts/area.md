@@ -16,6 +16,7 @@
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `dash` | How the line along the values is broken up: `.Solid`, `.Dashed`, `.Dotted` or `.DashDot` | `.Auto`: a pattern no earlier layer has, the first one solid |
 | `marker` | The shape of a lone dot, which is a value with a gap on both sides | a circle |
+| `step` | [Steps](#steps) instead of slanted edges | `false` |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
 <<< ../../demo/src/docs.blood#area-line
@@ -32,6 +33,14 @@ With `place: .Stacked` on each layer, every area starts at the upper edge of the
 - A missing value counts as zero, so a stacked area has no gaps. The same goes for an x that only another layer has.
 - Points are connected along the axis, whatever the order of the rows, and several rows of one series at the same x are added up.
 - If values change between positive and negative, use stacked bars. Areas can overlap where they cross zero.
+
+## Steps
+
+With `step: true` a value holds until the next x, as in a [stepped line](./line#steps):
+
+<<< ../../demo/src/docs.blood#area-step
+
+In a stack, the first area decides for all of them, because they share their edges. A later area that asks for steps by itself gets a [warning](../guides/missing-data#warnings).
 
 ## Good to know
 

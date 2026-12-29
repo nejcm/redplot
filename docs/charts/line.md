@@ -15,9 +15,22 @@
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `dash` | `.Solid`, `.Dashed`, `.Dotted` or `.DashDot` | `.Auto`: a pattern no earlier layer has, the first one solid |
 | `marker` | The shape of a lone dot, which is a value with a gap on both sides | a circle |
+| `step` | [Steps](#steps) instead of slanted lines | `false` |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
 <<< ../../demo/src/docs.blood#line-dash
+
+## Steps
+
+With `step: true` a value holds until the next x, then jumps to the next value. Use it for something that changes at once, such as a price or a setting:
+
+<Chart name="line-step" alt="A stepped line of the electricity price through the day" />
+
+<<< ../../demo/src/gallery.blood#line-step
+
+- Between categories, the change is halfway from one to the next.
+- A missing value ends the line at the last x that has one.
+- To hold the last value longer, add a row where it ends, like the one at 24 here.
 
 ## Good to know
 

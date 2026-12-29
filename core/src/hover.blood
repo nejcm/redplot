@@ -5,7 +5,7 @@ priv fn Scene.spot(s: redplot.Scene, sel: redplot.Selection) -> Option<u64> {
     s.series[sel.layer].spots.find_index({ t => t.target == sel.target })
 }
 
-/// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. On a category axis, `SharedX` layers only offer targets of the category under the pointer. At one x, the bar of a group whose column holds the pointer comes first, and the stacked part under the pointer, unless a line's or an area's point is right at it. Outside the plot area only a target right at the pointer counts.
+/// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. On a category axis, `SharedX` layers only offer targets of the category under the pointer. At one x, the bar of a group whose column holds the pointer comes first, and the stacked part or range bar under the pointer, unless a line's or an area's point is right at it. Outside the plot area only a target right at the pointer counts.
 pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> {
     let p = s.plot
     let r = s.style.dot_radius
@@ -35,8 +35,8 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
             let beside: f64 = 0.0
             if s.series[i].placed.get_view(j) is .Some(t) {
                 if t.bar is .Some((left, right)) { beside = std.f64.max(std.f64.max(left - to.x, to.x - right), 0.0) }
-                if p.stacked && !(gap <= r && t.bar is .None) { across = r + std.f64.max(std.f64.max(t.low - to.y, to.y - t.high), 0.0) }
-            } else if p.stacked && gap > r {
+                if p.ranged && !(gap <= r && t.bar is .None) { across = r + std.f64.max(std.f64.max(t.low - to.y, to.y - t.high), 0.0) }
+            } else if p.ranged && gap > r {
                 across += r
             }
             if dot || !shared { d = gap }
@@ -102,7 +102,7 @@ pub fn Scene.step(s: redplot.Scene, from: Option<redplot.Selection>, a: redplot.
     .Some(Selection { layer: found.1, target: found.2 })
 }
 
-/// The caller's row numbers behind a selection: several when they share one part of a group or stack, and none when it no longer exists.
+/// The caller's row numbers behind a selection: several when they share one bin or one part of a group or stack, and none when it no longer exists.
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
     let .Some(j) = s.spot(sel) else { return [] }
     if s.series[sel.layer].placed.get_view(j) is .Some(t) { t.rows.clone() } else { [s.series[sel.layer].spots[j].row] }
@@ -111,9 +111,21 @@ pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
 // `noise` belongs to the y axis, and a part of 100% has a value that is not on it.
 priv fn value_text(p: Plot, own: Series, j: u64, noise: f64) -> str {
     let value = own.spots[j].value
-    let share: Option<f64> = if own.placed.get_view(j) is .Some(t) { t.share } else { .None }
+    let (share, from): (Option<f64>, Option<f64>) = if own.placed.get_view(j) is .Some(t) { (t.share, t.from) } else { (.None, .None) }
+    if from is .Some(start) { return "${written(brief(start, noise), p.y_format)} to ${written(brief(value, noise), p.y_format)}" }
     let .Some(share) = share else { return written(brief(value, noise), p.y_format) }
     "${written(brief(value, if std.f64.abs(share) < VALUE_NOISE { std.f64.INFINITY } else { 0.0 }), p.part_format)} (${number(std.f64.round(share * 1000.0) / 10.0 + 0.0)}%)"
+}
+
+// Two ends of a bin that are `gap` apart must not look alike.
+priv fn x_text(p: Plot, x: redplot.Pos, gap: f64) -> str {
+    match x {
+        .Cat { name, .. } => name.clone()
+        .Num(n) => written(brief(n, x_noise(p), gap), p.x_format)
+        .Time(t) => time_name(micros(t) + p.shift, if p.days { DAY } else { std.f64.min(p.detail, DAY / 2.0) })
+        .Day(t) => time_name(micros(t), DAY)
+        .Missing => ""
+    }
 }
 
 /// What a selection adds to the chart: `under` is drawn behind it, `over` in front, and `text` says the picked values in words.
@@ -148,7 +160,12 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
             for j in 0..s.series[i].spots.len() { if s.series[i].spots[j].along == along { rows.push((i, value_text(s.plot, s.series[i], j, noise))) } }
         }
     }
-    let title = match picked.x { .Cat { name, .. } => name.clone(), .Num(n) => written(brief(n, x_noise(s.plot)), s.plot.x_format), .Time(t) => time_name(micros(t) + s.plot.shift, if s.plot.days { DAY } else { std.f64.min(s.plot.detail, DAY / 2.0) }), .Day(t) => time_name(micros(t), DAY), .Missing => "" }
+    let title = if s.series[sel.layer].placed.get_view(from) is .Some(t) && t.ends is .Some((x0, x1)) {
+        let gap = if x0 is .Num(a) && x1 is .Num(b) && a != b { std.f64.abs(b - a) } else { std.f64.INFINITY }
+        span(x_text(s.plot, x0, gap), x_text(s.plot, x1, gap))
+    } else {
+        x_text(s.plot, picked.x, std.f64.INFINITY)
+    }
 
     let text = "$title: "
     for i in 0..rows.len() {

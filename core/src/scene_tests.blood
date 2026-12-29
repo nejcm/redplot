@@ -515,6 +515,46 @@ test "a crowded band keeps the peaks and dips of both edges, in pairs" {
     assert [212.0 - p.y for p in drawn(s, BLUE).0[0]] == [150.0, 200.0, 140.0, 150.0, 160.0]
 }
 
+fn step_line(rows: [(f64, Option<f64>)], flat: bool) -> Vec<Vec<redplot.Pt>> {
+    drawn(prepared(redplot.new().line(rows, { r => r.0 }, { r => r.1 }, step: true, horizontal: flat)), BLUE).0
+}
+
+test "a step holds its value until the next x, or between categories until halfway, and ends at a gap" {
+    let rows: Vec<(f64, Option<f64>)> = [(0.0, .Some(10.0)), (1.0, .Some(30.0)), (2.0, .Some(20.0))]
+    assert step_line(rows, false) == [[Pt { x: 40.0, y: 212.0 }, Pt { x: 239.0, y: 212.0 }, Pt { x: 239.0, y: 12.0 }, Pt { x: 438.0, y: 12.0 }, Pt { x: 438.0, y: 112.0 }]]
+    assert step_line(rows, true) == [[Pt { x: 40.0, y: 12.0 }, Pt { x: 40.0, y: 112.0 }, Pt { x: 438.0, y: 112.0 }, Pt { x: 438.0, y: 212.0 }, Pt { x: 239.0, y: 212.0 }]]
+    let broken: Vec<(f64, Option<f64>)> = [(0.0, .Some(10.0)), (1.0, .Some(30.0)), (2.0, .None), (3.0, .Some(10.0)), (4.0, .Some(30.0))]
+    assert step_line(broken, false) == [
+        [Pt { x: 40.0, y: 212.0 }, Pt { x: 139.5, y: 212.0 }, Pt { x: 139.5, y: 12.0 }],
+        [Pt { x: 338.5, y: 212.0 }, Pt { x: 438.0, y: 212.0 }, Pt { x: 438.0, y: 12.0 }],
+    ]
+
+    let months: Vec<Goal> = [Goal { label: "Jan", value: 10.0 }, Goal { label: "Feb", value: 30.0 }, Goal { label: "Mar", value: 20.0 }, Goal { label: "Apr", value: 10.0 }]
+    let s = prepared(redplot.new().line(months, { r => r.label.clone() }, { r => r.value }, step: true))
+    assert drawn(s, BLUE).0 == [[
+        Pt { x: 90.0, y: 212.0 }, Pt { x: 140.0, y: 212.0 }, Pt { x: 140.0, y: 12.0 }, Pt { x: 240.0, y: 12.0 },
+        Pt { x: 240.0, y: 112.0 }, Pt { x: 340.0, y: 112.0 }, Pt { x: 340.0, y: 212.0 }, Pt { x: 390.0, y: 212.0 },
+    ]]
+    // Where the line turns back it still reaches its point.
+    let back: Vec<Goal> = [Goal { label: "Jan", value: 10.0 }, Goal { label: "Feb", value: 30.0 }, Goal { label: "Jan", value: 20.0 }]
+    let s = prepared(redplot.new().line(back, { r => r.label.clone() }, { r => r.value }, step: true))
+    assert drawn(s, BLUE).0[0].contains(Pt { x: 340.0, y: 12.0 })
+}
+
+test "both edges of a stepped area have the steps, and a long stepped line keeps its peak" {
+    let rows: Vec<Dot> = [Dot { x: 0.0, y: 10.0 }, Dot { x: 1.0, y: 20.0 }]
+    let s = prepared(redplot.new().area(rows, { r => r.x }, { r => r.y }, step: true))
+    let top: Vec<redplot.Pt> = [Pt { x: 40.0, y: 112.0 }, Pt { x: 438.0, y: 112.0 }, Pt { x: 438.0, y: 12.0 }]
+    assert bands(s) == [(top.clone(), [Pt { x: 40.0, y: 212.0 }, Pt { x: 438.0, y: 212.0 }, Pt { x: 438.0, y: 212.0 }])]
+    assert drawn(s, BLUE).0 == [top]
+
+    let peak = [Dot { x: i.to_f64(), y: if i == 4321 { 1.0 } else { 0.0 } } for i in 0u64..10000]
+    let long = drawn(prepared(redplot.new().line(peak, { r => r.x }, { r => r.y }, step: true)), BLUE).0[0].clone()
+    let plain = drawn(prepared(redplot.new().line(peak, { r => r.x }, { r => r.y })), BLUE).0[0].clone()
+    assert long.any({ p => p.y == 12.0 })
+    assert long.len() == 2 * plain.len() - 1
+}
+
 test "whole numbers work on both axes, and a layer can bring its own colour" {
     let red = Rgba { r: 200, g: 0, b: 0, a: 1.0 }
     let s = prepared(redplot.new().line(visits(), { r => r.week }, { r => r.count }, color: .Some(red)))
@@ -932,6 +972,16 @@ test "a setting that cannot be used is ignored with a warning" {
         "Layer 2: dash ignored, because the layer has no lines",
     ]
     assert set.shapes == plain.shapes
+    let steps = every_layer(.Auto, .Auto)
+    for l in mut steps.layers { l.step = true }
+    assert prepared(steps).warnings == ["Bars: step ignored, because the layer has no lines", "Layer 2: step ignored, because the layer has no lines"]
+
+    // Values such as 0.1 + 0.2 - 0.3 lie beyond an end only by a rounding error.
+    let near: Vec<Dot> = [Dot { x: -2.8e-17, y: -2.8e-17 }, Dot { x: 1.0, y: 20.000000000000004 }]
+    let s = prepared(redplot.new().bar(near, { r => r.x }, { r => r.y }).line(near, { r => r.x }, { r => r.y }).y_axis(min: .Some(0.0), max: .Some(20.0)))
+    assert s.warnings.len() == 0
+    assert texts(s.shapes, .Right) == ["0", "5", "10", "15", "20"]
+    assert prepared(redplot.new().line(near, { r => r.x }, { r => r.y }).x_axis(min: .Some(0.0))).warnings.len() == 0
 }
 
 test "fixed margins are kept, and the other sides still fit their labels" {

@@ -1,0 +1,138 @@
+namespace redplot
+
+struct Stay { month: str, shop: str, from: Option<f64>, to: Option<f64> }
+
+fn stay(month: str, shop: str, from: f64, to: f64) -> Stay { Stay { month: month.clone(), shop: shop.clone(), from: .Some(from), to: .Some(to) } }
+
+fn stays(rows: [Stay], place: redplot.Place) -> redplot.Chart {
+    redplot.new().legend(false).range_bar(rows, { r => r.month.clone() }, { r => r.from }, { r => r.to }, by: { r => r.shop.clone() }, place: place)
+}
+
+fn hovered(s: redplot.Scene, x: f64, y: f64) -> str { if s.hover(picked(s, x, y)) is .Some(tip) { tip.text.clone() } else { "" } }
+
+test "a range bar goes from one value to the other, up or down, on an axis without zero, and not where an end is missing" {
+    let rows: Vec<Stay> = [
+        stay("Jan", "Price", 1010.0, 1040.0), stay("Feb", "Price", 1030.0, 1020.0),
+        Stay { month: "Mar", shop: "Price", from: .None, to: .Some(1040.0) }, stay("Apr", "Price", 1010.0, std.f64.NAN),
+    ]
+    let s = prepared(stays(rows, .Overlaid))
+    let labels = texts(s.shapes, .Right)
+    assert labels[0] == "1010" && labels[labels.len() - 1] == "1040"
+    assert texts(s.shapes, .Center) == ["Jan", "Feb", "Mar", "Apr"]
+    assert boxes(s, BLUE) == [(46.0, 12.0, 88.0, 200.0), (146.0, 79.0, 88.0, 67.0)]
+    assert s.warnings == ["Price: skipped 1 with a NaN, infinite or too large value"]
+    assert s.description().starts_with("Bar chart. Series: Price (4 rows).")
+    assert hovered(s, 90.0, 100.0) == "Jan: Price 1010 to 1040"
+    assert hovered(s, 190.0, 100.0) == "Feb: Price 1030 to 1020"
+    assert s.rows(picked(s, 190.0, 100.0)) == [1]
+    // The dot sits on the second value.
+    assert s.hover(picked(s, 190.0, 100.0)) is .Some(tip) && tip.over[0] is .Rect { y, h, .. } && std.f64.round(y + h / 2.0) == 145.0
+    assert s.pick(290.0, 100.0) is .None && s.pick(390.0, 100.0) is .None
+}
+
+test "grouped range bars stand side by side, and repeated rows stay bars of their own" {
+    let rows: Vec<Stay> = [stay("Jan", "North", 10.0, 30.0), stay("Jan", "South", 20.0, 50.0), stay("Jan", "North", 40.0, 50.0), stay("Feb", "South", 10.0, 20.0)]
+    let s = prepared(stays(rows, .Grouped))
+    assert boxes(s, BLUE) == [(61.0, 112.0, 78.0, 100.0), (61.0, 12.0, 78.0, 50.0)]
+    assert boxes(s, light().palette[1]) == [(141.0, 12.0, 78.0, 150.0), (341.0, 162.0, 78.0, 50.0)]
+    assert s.warnings.len() == 0
+    assert s.description().starts_with("Grouped bar chart.")
+    assert s.rows(picked(s, 100.0, 200.0)) == [0] && s.rows(picked(s, 100.0, 60.0)) == [2] && s.rows(picked(s, 180.0, 100.0)) == [1]
+    assert hovered(s, 100.0, 200.0) == "Jan: North 10 to 30, North 40 to 50, South 20 to 50"
+    let zero = prepared(stays([stay("Jan", "North", 0.0, 30.0), stay("Jan", "North", 0.0, 50.0)], .Grouped))
+    assert [b.3 for b in boxes(zero, BLUE)] == [120.0, 200.0]
+}
+
+test "a waterfall keeps the order of its table, reads from start to end also at zero, and does not stack" {
+    let rows: Vec<Stay> = [stay("Open", "Rises", 0.0, 40.0), stay("Jan", "Falls", 40.0, 30.0), stay("Feb", "Rises", 30.0, 50.0)]
+    let s = prepared(stays(rows, .Overlaid))
+    assert texts(s.shapes, .Center) == ["Open", "Jan", "Feb"]
+    assert [hovered(s, x, 100.0) for x in [100.0f64, 240.0, 380.0]] == ["Open: Rises 0 to 40", "Jan: Falls 40 to 30", "Feb: Rises 30 to 50"]
+    let stacked = prepared(stays(rows, .Stacked))
+    assert stacked.warnings == ["Rises: place ignored, because range bars do not stack", "Falls: place ignored, because range bars do not stack"]
+    assert stacked.shapes == s.shapes
+}
+
+test "a start that is not a number does not count as one away from zero" {
+    let s = prepared(stays([stay("Jan", "A", 0.0, 20.0), stay("Feb", "A", std.f64.NAN, 10.0)], .Overlaid))
+    assert hovered(s, 140.0, 100.0) == "Jan: A 20"
+    let bars = [Mark.box(Pos.cat("Jan", -0.5), Pos.cat("Jan", 0.5), Pos.num(low), Pos.num(9.0)) for low in [0.0f64, std.f64.NAN]]
+    let area = Mark.area([on("Jan", 9.0), on("Feb", 9.0)], [on("Jan", 0.0), on("Feb", std.f64.NAN)])
+    let layers: Vec<Vec<redplot.Mark>> = [move bars, [move area]]
+    for marks in move layers {
+        let own = prepared(redplot.new().add(redplot.layer("Own", .SharedX, move marks, []).place(.Stacked)))
+        assert own.warnings == ["Own: skipped 1 with a NaN, infinite or too large value"]
+    }
+}
+
+test "the pointer picks the range bar it is in before one that ends nearer" {
+    let s = prepared(stays([stay("Jan", "A", 40.0, 10.0), stay("Jan", "B", 45.0, 50.0)], .Overlaid))
+    assert picked(s, 240.0, 70.0) == Selection { layer: 0, target: 0 }
+    assert picked(s, 240.0, 20.0) == Selection { layer: 1, target: 0 }
+}
+
+test "a histogram counts each usable row once, and a bin gives all its rows" {
+    let rows: Vec<Option<f64>> = [.Some(30.0), .Some(20.0), .Some(-0.5), .None, .Some(std.f64.NAN), .Some(29.9), .Some(39.0), .Some(31.0)]
+    let s = prepared(redplot.new().histogram(rows, { v => v }, bin_width: 10.0))
+    assert boxes(s, BLUE) == [(41.0, 145.0, 78.0, 67.0), (280.0, 79.0, 78.0, 133.0), (359.0, 12.0, 78.0, 200.0)]
+    assert s.warnings == ["Layer 1: skipped 1 with a NaN, infinite or too large value"]
+    assert s.description().starts_with("Histogram. Series: Layer 1 (6 rows). x axis: -10 to 40,")
+    // Each: a place on the x axis, the nearest bin's text and its rows. No bin is at 200.
+    let cases: Vec<(f64, str, Vec<u64>)> = [(60.0, "-10 to 0: 1", [2]), (200.0, "20 to 30: 2", [1, 5]), (420.0, "30 to 40: 3", [0, 6, 7])]
+    for (x, text, found) in cases {
+        assert hovered(s, x, 200.0) == text
+        assert s.rows(picked(s, x, 200.0)) == found
+    }
+    assert s.step(.Some(Selection { layer: 0, target: 0 }), .Right) == .Some(Selection { layer: 0, target: 1 })
+}
+
+// Every bin of a histogram with its count, and the warnings.
+fn bins_of(values: [f64], width: f64) -> (Vec<str>, Vec<str>) {
+    let s = prepared(redplot.new().histogram(values, { v => v }, bin_width: width))
+    let out: Vec<str> = []
+    for j in 0..s.series.len() { for t in s.series[j].spots { if s.hover(Selection { layer: j, target: t.target }) is .Some(tip) { out.push(tip.text.clone()) } } }
+    (move out, s.warnings.clone())
+}
+
+test "bins are half-open multiples of their width, which is a round one of at least 1 for whole numbers unless given" {
+    let cases: Vec<(Vec<f64>, f64, Vec<str>)> = [
+        ([0.1, 0.2, 0.3, 0.1 + 0.2, 0.35], 0.1, ["0.1 to 0.2: 1", "0.2 to 0.3: 1", "0.3 to 0.4: 3"]),
+        ([123456780.1], 0.1, ["123456780.1 to 123456780.2: 1"]),
+        ([1000001.0, 1000004.0], 2.5, ["1000000 to 1000002.5: 1", "1000002.5 to 1000005: 1"]),
+        ([0.0, 0.25, 0.5, 1.0], 0.0, ["0 to 0.5: 2", "0.5 to 1: 1", "1 to 1.5: 1"]),
+        ([0.0, 0.0, 0.0, 1.0], 0.0, ["0 to 1: 3", "1 to 2: 1"]),
+        ([2.5, 2.5], 0.0, ["2 to 3: 2"]),
+        ([0.0, 9999.0], 1.0, ["0 to 1: 1", "9999 to 10000: 1"]),
+        ([], 0.0, []),
+    ]
+    for (values, width, want) in cases { assert bins_of(values, width) == (want.clone(), Vec<str>.new()) }
+    let (sign, many) = ("Layer 1: bin_width ignored, because it is not a positive number", "Layer 1: bin_width ignored, because it makes more than 10000 bins")
+    for (width, warning) in [(-1.0f64, sign.clone()), (std.f64.NAN, sign.clone()), (std.f64.INFINITY, sign.clone()), (0.0001, many)] {
+        assert bins_of([0.0, 0.25, 0.5, 1.0, 2.0], width) == (["0 to 0.5: 2", "0.5 to 1: 1", "1 to 1.5: 1", "2 to 2.5: 1"], [warning.clone()])
+    }
+}
+
+test "every usable row is in a bin with a width, however large the values are or unfit the width" {
+    let unfit: Vec<str> = ["Layer 1: bin_width ignored, because it is too small or too large for the values"]
+    let cases: Vec<(Vec<f64>, f64, Vec<Vec<u64>>, Vec<str>)> = [
+        ([1e300], 0.0, [[0]], []), ([-1e300], 0.0, [[0]], []), ([-1e300, 1e300], 0.0, [[0], [1]], []), ([9.5e299, 1e300, 0.0], 0.0, [[2], [0, 1]], []),
+        ([1.0, 2.0], 1e305, [[0], [1]], unfit.clone()), ([1e300], 1e299, [[0]], unfit.clone()),
+        ([1.0, 1.0], 1e-20, [[0, 1]], unfit.clone()), ([1e16, 1e16 + 10.0], 1.0, [[0, 1]], unfit.clone()), ([1e16, 1e16 + 10.0], 2.0, [[0, 1]], unfit.clone()),
+    ]
+    for (values, width, bins, warnings) in cases {
+        let s = prepared(redplot.new().histogram(values, { v => v }, bin_width: width, color: .Some(BLUE)))
+        assert [s.rows(Selection { layer: 0, target: j }) for j in 0..bins.len()] == bins
+        assert [b.2 > 1.0 && b.3 > 1.0 for b in boxes(s, BLUE)] == [true for _b in bins]
+        assert s.warnings == warnings
+        assert s.description().starts_with("Histogram.")
+    }
+}
+
+test "a histogram is named as one, alone or beside a line" {
+    let line: Vec<Dot> = [Dot { x: 1.0, y: 2.0 }]
+    let c = redplot.new().histogram([1.0f64, 2.0], { v => v }, horizontal: true)
+    assert prepared(c.clone()).description().starts_with("Horizontal histogram. ")
+    assert prepared(c.line(line, { r => r.x }, { r => r.y })).description().starts_with("Horizontal histogram and line chart. ")
+    let bars: Vec<Dot> = [Dot { x: 1.0, y: 2.0 }, Dot { x: std.f64.NAN, y: 2.0 }]
+    assert prepared(redplot.new().bar(bars, { r => r.x }, { r => r.y })).description().starts_with("Bar chart. ")
+}

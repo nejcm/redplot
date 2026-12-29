@@ -2,7 +2,6 @@
 
 ## Not available yet
 
-- Step lines, histograms
 - Pie and donut charts, heatmaps, bubbles, range bands
 - A second y axis
 - Zoom, selecting a range, clickable legends, animation
@@ -29,7 +28,7 @@
 
 ## Look
 
-- Bars that overlap differ only by colour.
+- Bars and histograms that overlap differ only by colour.
 - In a group or stack with little room, a series' name can be missing on the bars. Then only the order tells them apart without colour: it is the same in the legend, the tooltip, the group and the stack.
 - Dashes and markers repeat after four layers, and colours after six.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.

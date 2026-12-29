@@ -63,9 +63,26 @@ pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } 
 /// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, or by distance in both directions. Experimental until 1.0.
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest }
 
-/// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with `Target.new`.
-pub struct Target { at: redplot.At, row: u64 }
+/// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with the functions below.
+pub struct Target { at: redplot.At, row: u64, priv bounds: Option<Box<Bounds>> = .None }
 pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at: move at, row } }
+/// A target that covers a box and stands for any number of rows, for a bar between two values or a bin. Its dot is halfway between `x0` and `x1` at `y1`. The tooltip gives both ends along x, and both along y if any target of the layer starts away from zero.
+pub fn Target.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos, move rows: Vec<u64>) -> redplot.Target {
+    Target { at: At.new(halfway(x0, x1), move y1), row: 0, bounds: .Some(Box.new(Bounds { x0: move x0, x1: move x1, from: move y0, rows: move rows })) }
+}
+
+// Apart from `Target`, so that a plain one stays small.
+priv struct Bounds { x0: redplot.Pos, x1: redplot.Pos, from: redplot.Pos, rows: Vec<u64> }
+
+priv fn halfway(a: redplot.Pos, b: redplot.Pos) -> redplot.Pos {
+    match (a, b) {
+        (.Num(m), .Num(n)) => .Num((m + n) / 2.0)
+        (.Time(m), .Time(n)) => .Time((m + n) / 2.0)
+        (.Day(m), .Day(n)) => .Day((m + n) / 2.0)
+        (.Cat { name, shift: m }, .Cat { name: other, shift: n }) if name == other => Pos.cat(name, (m + n) / 2.0)
+        _ => a.clone()
+    }
+}
 
 /// One series of marks and what can be selected in it. Experimental until 1.0: build it with `redplot.layer` and the functions below.
 pub struct Layer {
@@ -76,16 +93,20 @@ pub struct Layer {
     priv dash: redplot.Dash
     priv marker: redplot.Marker
     priv horizontal: bool
+    priv step: bool
+    priv warnings: Vec<str>
+    // Categories that come first on the axis, in this order.
+    priv order: Vec<str>
     priv marks: Vec<redplot.Mark>
     priv targets: Vec<redplot.Target>
 }
 
 /// Builds a layer for `Chart.add`.
 pub fn layer(name: str, pick: redplot.Pick, move marks: Vec<redplot.Mark>, move targets: Vec<redplot.Target>) -> redplot.Layer {
-    Layer { name: name.clone(), place: .Overlaid, pick, color: .None, dash: .Auto, marker: .Auto, horizontal: false, marks: move marks, targets: move targets }
+    Layer { name: name.clone(), place: .Overlaid, pick, color: .None, dash: .Auto, marker: .Auto, horizontal: false, step: false, warnings: [], order: [], marks: move marks, targets: move targets }
 }
 
-/// Puts the layer's bars or areas beside or on top of those of other layers. Only bars and areas that start at zero can be placed, and only bars can be grouped; any other layer is drawn as it is, with a warning. The first stacked layer decides whether all of them are shares of 100%.
+/// Puts the layer's bars or areas beside or on top of those of other layers. Only bars can be grouped, and only bars and areas that start at zero can be stacked; any other layer is drawn as it is, with a warning. The first stacked layer decides whether all of them are shares of 100%.
 pub fn Layer.place(move l: redplot.Layer, p: redplot.Place) -> redplot.Layer {
     l.place = p
     move l
@@ -112,6 +133,18 @@ pub fn Layer.marker(move l: redplot.Layer, m: redplot.Marker) -> redplot.Layer {
 /// Runs the x values down the left side and the y values to the right. The chart's first layer decides for all of them.
 pub fn Layer.horizontal(move l: redplot.Layer) -> redplot.Layer {
     l.horizontal = true
+    move l
+}
+
+/// Draws the layer's lines and area edges as steps: a value holds until the next x, or between categories until halfway to the next one. The first area of a stack decides for all of them. A layer that has marks but no lines ignores it with a warning.
+pub fn Layer.step(move l: redplot.Layer) -> redplot.Layer {
+    l.step = true
+    move l
+}
+
+/// Adds a text to `Scene.warnings`, after the layer's name.
+pub fn Layer.warn(move l: redplot.Layer, text: str) -> redplot.Layer {
+    l.warnings.push(text.clone())
     move l
 }
 
@@ -178,8 +211,8 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
     move c
 }
 
-/// `by` names the series of a row, and every name becomes a layer of its own, in the order in which they first appear. A row whose name is empty belongs to `name`. `by` cannot use variables from outside. `place`, `horizontal`, `dash` and `marker` work as they do on `Layer`: lines and dots ignore `place` with a warning, bars ignore `dash` and `marker` with a warning, and scatter layers ignore `dash` with one.
-pub struct Opts<T> { name: str = "", by: fn(T) -> str = unnamed(), place: redplot.Place = .Overlaid, horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
+/// `by` names the series of a row, and every name becomes a layer of its own, in the order in which they first appear. A row whose name is empty belongs to `name`. `by` cannot use variables from outside. `place`, `step`, `horizontal`, `dash` and `marker` work as they do on `Layer`: lines and dots ignore `place` with a warning, bars ignore `step`, `dash` and `marker` with a warning, and scatter layers ignore `step` and `dash` with one.
+pub struct Opts<T> { name: str = "", by: fn(T) -> str = unnamed(), place: redplot.Place = .Overlaid, step: bool = false, horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
 
 priv fn unnamed<T: ?Discard>() -> fn(T) -> str { { _row => "" } }
 // Blood refuses `.{}` as the default of a generic struct.
@@ -190,6 +223,90 @@ pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Char
     c.add_each(layers_of(rows, x, y, .SharedX, o) { pts =>
         [Mark.box(shifted(at.x, -0.5), shifted(at.x, 0.5), Pos.num(0.0), at.y.clone()) for at in pts]
     })
+}
+
+/// Adds a bar from one value to another for each row. Range bars can be grouped but not stacked, and the y axis need not include zero.
+pub fn Chart.range_bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, to, .SharedX, o) { _pts => [] }
+    for l in mut layers {
+        for t in mut l.targets {
+            let (left, right, start) = (shifted(t.at.x, -0.5), shifted(t.at.x, 0.5), y_pos(from(rows[t.row])))
+            l.marks.push(Mark.box(left.clone(), right.clone(), start.clone(), t.at.y.clone()))
+            t = Target.box(move left, move right, move start, t.at.y.clone(), [t.row])
+        }
+        if l.place is .Stacked | .Percent {
+            l.place = .Overlaid
+            l.warnings.push("place ignored, because range bars do not stack")
+        }
+    }
+    c.add_each(move layers)
+}
+
+pub struct HistogramOpts { name: str = "", bin_width: f64 = 0.0, horizontal: bool = false, color: Option<redplot.Rgba> = .None }
+
+priv const MOST_BINS: f64 = 10000.0
+
+/// Counts the rows whose value falls into each of a series of equal bins. A bin includes its lower edge but not its upper one, and every edge is a multiple of `bin_width`. Without a `bin_width`, or with one that cannot be used, the chart picks a round one.
+pub fn Chart.histogram<T, Y: redplot.Value>(move c: redplot.Chart, rows: [T], value: T -> Y, o: redplot.HistogramOpts = .{}) -> redplot.Chart {
+    let marks: Vec<redplot.Mark> = []
+    let values: Vec<(f64, u64)> = []
+    for i in 0..rows.len {
+        let .Some(v) = value(rows[i]).value() else { continue }
+        // An unusable bin, so that the row is counted among the skipped ones.
+        if usable(v) { values.push((v, i)) } else { marks.push(Mark.box(Pos.num(0.0), Pos.num(v), Pos.num(0.0), Pos.num(0.0))) }
+    }
+    let (width, ignored) = bin_width(values, o.bin_width)
+    let binned = [(bin_of(v, width), i) for (v, i) in values]
+    binned.sort()
+    let targets: Vec<redplot.Target> = []
+    let start: u64 = 0
+    for end in 1..binned.len() + 1 {
+        if end < binned.len() && binned[end].0 == binned[start].0 { continue }
+        if start == binned.len() { break }
+        let (left, right) = (Pos.num(binned[start].0 * width), Pos.num((binned[start].0 + 1.0) * width))
+        let count = Pos.num((end - start).to_f64())
+        marks.push(Mark.box(left.clone(), right.clone(), Pos.num(0.0), count.clone()))
+        targets.push(Target.box(move left, move right, Pos.num(0.0), move count, [i for (_bin, i) in binned[start..end]]))
+        start = end
+    }
+    let l = redplot.layer(o.name, .SharedX, move marks, move targets)
+    if ignored != "" { l = l.warn("bin_width ignored, because $ignored") }
+    if o.color is .Some(ink) { l = l.color(ink) }
+    if o.horizontal { l = l.horizontal() }
+    c.add(move l)
+}
+
+// The width of the bins, and why it is not the one asked for.
+priv fn bin_width(values: [(f64, u64)], asked: f64) -> (f64, str) {
+    let seen = if values.len == 0 { Range { lo: 0.0, hi: 0.0 } } else { Range {} }
+    let whole = true
+    for (v, _i) in values {
+        seen = grow(seen, v)
+        whole = whole && v == std.f64.floor(v)
+    }
+    let ignored: str = ""
+    if asked != 0.0 {
+        if !(asked > 0.0 && std.f64.is_finite(asked)) {
+            ignored = "it is not a positive number"
+            // Room for two bins, so that rounding cannot take the last edge past `LIMIT`.
+        } else if !(asked > std.f64.max(largest(seen) * PLACE_NOISE, TINY) && usable(largest(seen) + 2.0 * asked)) {
+            ignored = "it is too small or too large for the values"
+        } else if bin_of(seen.hi, asked) - bin_of(seen.lo, asked) >= MOST_BINS {
+            ignored = "it makes more than ${MOST_BINS.to_u64()} bins"
+        } else {
+            return (asked, "")
+        }
+    }
+    // Beside one very large value, a bin of 1 would have no width.
+    if !wide(seen, VALUE_NOISE) { return (tick_step(Range { lo: 0.0, hi: std.f64.max(largest(seen) * VALUE_NOISE, 1.0) }, 1.0), move ignored) }
+    let width = tick_step(seen, std.f64.ceil(std.f64.log2(values.len.to_f64())) + 1.0)
+    (if whole { std.f64.max(width, 1.0) } else { width }, move ignored)
+}
+
+// Dividing leaves 0.3 just below the third edge of bins 0.1 wide. The last bin below `LIMIT` includes it, as no usable edge lies beyond.
+priv fn bin_of(v: f64, width: f64) -> f64 {
+    let at = v / width
+    std.f64.min(std.f64.floor(at + std.f64.max(SLACK, std.f64.abs(at) * 2.0 * std.f64.EPSILON)), std.f64.round(LIMIT / width) - 1.0)
 }
 
 /// Adds one line through the rows, in the order given, broken where a value is missing.
@@ -217,6 +334,7 @@ priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> 
     let names: Map<str, u64> = Map.new()
     let pts: Vec<Vec<redplot.At>> = []
     let targets: Vec<Vec<redplot.Target>> = []
+    let places: Map<str, u64> = Map.new()
     let name_of = o.by
     for i in 0..rows.len {
         let own = name_of(rows[i])
@@ -226,8 +344,8 @@ priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> 
             targets.push([])
         }
         let at_x = x(rows[i]).axis_pos()
-        let at_y = match y(rows[i]).value() { .Some(v) => Pos.num(v), .None => Pos.missing() }
-        let at = At.new(move at_x, move at_y)
+        if at_x is .Cat { name, .. } { let _ = places.ensure_str(name, 0) }
+        let at = At.new(move at_x, y_pos(y(rows[i])))
         targets[k].push(Target.new(at.clone(), i))
         pts[k].push(move at)
     }
@@ -242,10 +360,15 @@ priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> 
         let l = redplot.layer(name, pick, marks_of(pts[k]), std.mem.take(mut targets[k])).place(o.place).dash(o.dash).marker(o.marker)
         if o.color is .Some(ink) { l = l.color(ink) }
         if o.horizontal { l = l.horizontal() }
+        if o.step { l = l.step() }
         out.push(move l)
     }
+    // The axis keeps the order of the table, even where the first series lacks a category.
+    if out.len() > 1 { out[0].order = [n.clone() for n in places.keys_view()] }
     out
 }
+
+priv fn y_pos<Y: redplot.Value>(v: Y) -> redplot.Pos { match v.value() { .Some(n) => Pos.num(n), .None => Pos.missing() } }
 
 priv fn shifted(p: redplot.Pos, shift: f64) -> redplot.Pos {
     match p {

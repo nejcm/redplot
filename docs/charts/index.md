@@ -18,9 +18,15 @@ The same bars on their side, with room for long names.
 
 <Chart name="bar-horizontal" alt="Horizontal bars of support tickets by topic" />
 
+## [Range bar](./range-bar)
+
+Bars between two values, such as the lowest and the highest. They also make a [waterfall](./range-bar#waterfall).
+
+<Chart name="bar-range" alt="Bars from the lowest to the highest temperature of each day of a week" />
+
 ## [Line](./line)
 
-Shows how values change along x.
+Shows how values change along x. It can also go in [steps](./line#steps).
 
 <Chart name="line" alt="Two lines, visitors and members per day" />
 
@@ -35,6 +41,12 @@ A line filled down to zero, for amounts. Several can be [stacked](./area#stacked
 A dot for each row, to show how two numbers relate.
 
 <Chart name="scatter" alt="Dots of trip time by distance, for bus and bicycle" />
+
+## [Histogram](./histogram)
+
+Counts how many rows fall into each range of values.
+
+<Chart name="histogram" alt="A histogram of rides by duration, most of them between 30 and 40 minutes" />
 
 ## [Combined](./combined)
 
