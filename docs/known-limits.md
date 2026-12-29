@@ -2,7 +2,6 @@
 
 ## Not available yet
 
-- Pie and donut charts
 - A second y axis
 - Zoom, selecting a range, clickable legends, animation
 - PNG files
@@ -34,7 +33,9 @@
 - Bars and histograms that overlap differ only by colour.
 - In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.
 - In a group or stack with little room, a series' name can be missing on the bars. Then only the order tells them apart without colour: it is the same in the legend, the tooltip, the group and the stack.
-- Dashes and markers repeat after four layers, and colours after six.
+- Dashes and markers repeat after four layers, and colours after six. In a pie, colours past the sixth slice repeat without the first one so neighbours never match.
+- A pie cannot share its chart with any other chart type.
+- A pie slice thinner than its separating outline disappears under it, while staying in the legend, tooltips and keyboard navigation.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
 - A title wider than the chart is cut off.
 - SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. In live charts, emoji get a little too little space.

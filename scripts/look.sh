@@ -26,11 +26,12 @@ all=$(sed -n 's/^==> \(.*\)-dark\.svg$/\1/p' build/look.txt)
 
 # Files are named <chart>-<theme>-<scale>[-hover, -keys or -app].png; -app has the colours of Blood's own theme. Tab gives the chart the focus, then come three presses of the right arrow.
 shoot() {
+  if [ "$1" = donut ]; then at="390 150"; else at="300 150"; fi
   {
     echo "open 640 320 $2 $1"
     for theme in light dark; do
       f=$out/$1-$theme-$2
-      printf '%s\n' "theme $theme" "shot $f-app.png" "style $theme" "shot $f.png" "move 300 150" "shot $f-hover.png" "move -5 -5" \
+      printf '%s\n' "theme $theme" "shot $f-app.png" "style $theme" "shot $f.png" "move $at" "shot $f-hover.png" "move -5 -5" \
         "key 9" "key 63235" "key 63235" "key 63235" "shot $f-keys.png" "key 27"
     done
   } | build/shots

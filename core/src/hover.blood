@@ -5,10 +5,11 @@ priv fn Scene.spot(s: redplot.Scene, sel: redplot.Selection) -> Option<u64> {
     s.series[sel.layer].spots.find_index({ t => t.target == sel.target })
 }
 
-/// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. For `Inside` layers, a cell or box containing the pointer wins, later layers on top. On a category axis, `SharedX` layers only offer targets of the category under the pointer. At one x, the bar of a group whose column holds the pointer comes first, and the stacked part or range bar under the pointer, unless a line's or an area's point is right at it. Outside the plot area only a target right at the pointer counts.
+/// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. For `Inside` layers, a cell, slice or box containing the pointer wins, later layers on top. On a category axis, `SharedX` layers only offer targets of the category under the pointer. At one x, the bar of a group whose column holds the pointer comes first, and the stacked part or range bar under the pointer, unless a line's or an area's point is right at it. Outside the plot area only a target right at the pointer counts.
 pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> {
     let p = s.plot
     let r = s.style.dot_radius
+    if p.round is .Some(round) { return slice_at(s, round, x, y) }
     if !(x >= p.left - r && x <= p.left + p.w + r && y >= p.top - r && y <= p.top + p.h + r) { return .None }
     let inside = x >= p.left && x <= p.left + p.w && y >= p.top && y <= p.top + p.h
     let to = turn(p, x, y)
@@ -118,11 +119,22 @@ priv fn Scene.grid_step(s: redplot.Scene, from: Option<redplot.Pt>, a: redplot.A
 // Grows upwards, or to the right in a horizontal chart.
 priv fn outward(p: Plot, turned: redplot.Pt) -> f64 { if p.flip { turned.y } else { -turned.y } }
 
+// The next slice along the circle, which has no end.
+priv fn Scene.turned(s: redplot.Scene, from: Option<redplot.Selection>, ahead: bool) -> Option<redplot.Selection> {
+    let all: Vec<redplot.Selection> = []
+    for i in 0..s.series.len() { for t in s.series[i].spots { all.push(Selection { layer: i, target: t.target }) } }
+    if all.len() == 0 { return .None }
+    let here: Option<u64> = if from is .Some(sel) { all.find_index({ o => o == sel }) } else { .None }
+    let .Some(i) = here else { return .Some(all[if ahead { 0 } else { all.len() - 1 }]) }
+    .Some(all[(i + if ahead { 1 } else { all.len() - 1 }) % all.len()])
+}
+
 /// An arrow key, for `Scene.step`.
 @derive(Copy, Eq, Show) pub enum Arrow { Left, Right, Up, Down }
 
-/// The selection after an arrow key. Along the x axis it moves to the next target of the same layer. Across it, it moves to the nearest target of any layer that lies further that way at the same x, or at the closest x of a layer without a value there. On a grid, arrows stay in the same row or column across all `Inside` layers. Without a selection, or with one that no longer exists, it starts at an end of the first layer. At an end it stays.
+/// The selection after an arrow key. Along the x axis it moves to the next target of the same layer. Across it, it moves to the nearest target of any layer that lies further that way at the same x, or at the closest x of a layer without a value there. On a grid, arrows stay in the same row or column across all `Inside` layers. On a pie, arrows go round the slices. Without a selection, or with one that no longer exists, it starts at an end of the first layer. At an end it stays.
 pub fn Scene.step(s: redplot.Scene, from: Option<redplot.Selection>, a: redplot.Arrow) -> Option<redplot.Selection> {
+    if s.plot.round is .Some(_) { return s.turned(from, a is .Right | .Down) }
     let ahead = match a { .Right => true, .Left => false, .Up => !s.plot.flip, .Down => s.plot.flip }
     let along = (a is .Left | .Right) != s.plot.flip
     let .Some(sel) = from else { return s.end(ahead) }
@@ -161,7 +173,7 @@ priv fn value_text(p: Plot, own: Series, j: u64, noise: f64) -> str {
     let (share, from): (Option<f64>, Option<f64>) = if own.placed.get_view(j) is .Some(t) { (t.share, t.from) } else { (.None, .None) }
     if from is .Some(start) { return "${written(brief(start, noise), p.y_format)} to ${written(brief(value, noise), p.y_format)}" }
     let .Some(share) = share else { return written(brief(value, noise), p.y_format) }
-    "${written(brief(value, if std.f64.abs(share) < VALUE_NOISE { std.f64.INFINITY } else { 0.0 }), p.part_format)} (${number(std.f64.round(share * 1000.0) / 10.0 + 0.0)}%)"
+    "${written(brief(value, if std.f64.abs(share) < VALUE_NOISE { std.f64.INFINITY } else { 0.0 }), p.part_format)} (${share_text(share)})"
 }
 
 // Two ends of a bin that are `gap` apart must not look alike.
@@ -196,7 +208,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     }
     let r = st.picked_radius
     let over: Vec<redplot.Shape> = if inside && own is .Some(t) {
-        [Shape.path(cell_edge(s.plot, t), st.text, st.picked_line)]
+        if s.plot.round is .Some(round) { slice_edges(round, t, st.text, st.picked_line) } else { [Shape.path(cell_edge(s.plot, t), st.text, st.picked_line)] }
     } else if own is .Some(t) && t.radius > 0.0 {
         let r = t.radius + st.picked_line
         [Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, Rgba { a: 0.0, ..st.background }, radius: r, border: st.picked_line, border_ink: .Some(st.text))]
@@ -246,7 +258,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     }
     let w = inner + 2.0 * st.tip_pad_x
     let h = (rows.len() + 1).to_f64() * st.tip_line + 2.0 * st.tip_pad_y
-    let away = st.tip_offset + (if own is .Some(t) { if inside && !s.plot.flip && t.bar is .Some((left, right)) { (right - left) / 2.0 } else { t.radius } } else { 0.0 })
+    let away = st.tip_offset + (if own is .Some(t) { if s.plot.round is .None && inside && !s.plot.flip && t.bar is .Some((left, right)) { (right - left) / 2.0 } else { t.radius } } else { 0.0 })
     let right = at.x + away
     let x = if right + w <= s.w { right } else { std.f64.max(at.x - away - w, 0.0) }
     let y = std.f64.max(std.f64.min(at.y - h / 2.0, s.h - h), 0.0)

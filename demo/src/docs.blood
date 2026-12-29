@@ -101,6 +101,16 @@ fn heatmap_dates(rows: [Daily]) -> redplot.Chart {
     // #endregion heatmap-dates
 }
 
+fn pie_custom() -> redplot.Chart {
+    // #region pie-custom
+    let green = redplot.Rgba { r: 22, g: 163, b: 74 }
+    let grey = redplot.Rgba { r: 148, g: 163, b: 184 }
+    redplot.new()
+        .add(redplot.layer("Done", .Inside, [redplot.Mark.slice(redplot.Pos.num(40.0))], [redplot.Target.new(redplot.At.new(redplot.Pos.cat("Done", 0.0), redplot.Pos.num(40.0)), 0)]).color(green))
+        .add(redplot.layer("Left", .Inside, [redplot.Mark.slice(redplot.Pos.num(60.0))], [redplot.Target.new(redplot.At.new(redplot.Pos.cat("Left", 0.0), redplot.Pos.num(60.0)), 1)]).color(grey))
+    // #endregion pie-custom
+}
+
 fn number_formats(rides: [Ride]) -> redplot.Chart {
     // #region number-formats
     redplot.new()
@@ -214,7 +224,7 @@ test "the examples draw without a warning" {
     let charts: Vec<redplot.Chart> = [
         bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), area_step(points()),
         count_days(visits()), move numbers, move categories,
-        described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), clock()?, prices(),
+        described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), pie_custom(), clock()?, prices(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }

@@ -1,7 +1,7 @@
 namespace redplot
 
 // How a layer is placed in the end, whether any of its bars starts away from zero, and why it is not placed as it asked.
-priv struct Way { place: redplot.Place = .Overlaid, area: bool = false, ranged: bool = false, ignored: str = "" }
+priv struct Way { place: redplot.Place = .Overlaid, area: bool = false, ranged: bool = false, round: bool = false, ignored: str = "" }
 
 // All rows of a placed layer at one x, as a bar or as a point of an area. `stop` counts the chart's x values along the axis, and `from` and `to` lie on the y axis. `lost` is what adding the rows rounded away, and `size` their sum without signs.
 priv struct Part { stop: u64, value: f64 = 0.0, lost: f64 = 0.0, size: f64 = 0.0, share: Option<f64> = .None, from: f64 = 0.0, to: f64 = 0.0, rows: Vec<u64> = [], target: Option<u64> = .None }
@@ -21,6 +21,7 @@ priv fn target_fault(t: redplot.Target, kind: Kind, y_kind: Kind = .Number) -> F
 priv fn rows_of(t: redplot.Target) -> Vec<u64> { if t.bounds is .Some(b) { b.view().rows.clone() } else { [t.row] } }
 
 priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
+    if sliced(l) { return Way { place: .Percent, round: true } }
     let away = starts_away(l)
     if l.place == .Overlaid { return Way { ranged: away } }
     let (bars, areas, others, narrow, lifted) = (false, false, false, false, false)
@@ -36,7 +37,7 @@ priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
                 areas = true
                 for i in 0..std.num.min(upper.len(), lower.len()) { lifted = lifted || (upper[i].x == lower[i].x && x_fits(upper[i].x, lower[i].x, kind) && lower[i].y is .Num(n) && lifts(n)) }
             }
-            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } => { others = true }
+            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => { others = true }
         }
     }
     // Dots that wait for their rows look like bars that do, but for how they are picked.
@@ -85,7 +86,7 @@ priv fn stops_of(c: redplot.Chart, e: Extent) -> Vec<f64> {
             match m {
                 .Box { x0, .. } => add_stop(e, mut at, x0)
                 .Area { upper, .. } => { for p in upper { add_stop(e, mut at, p.x) } }
-                .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } => {}
+                .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => {}
             }
         }
     }
@@ -127,7 +128,7 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
                     if upper[i].y is .Num(v) { add_value(mut parts, mut index, stop, v) }
                 }
             }
-            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } => {}
+            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => {}
         }
     }
     for j in 0..l.targets.len() {
@@ -194,7 +195,7 @@ priv fn arrange(mut e: Extent, c: redplot.Chart, mut skips: Vec<Skips>) {
     for i in 0..c.layers.len() {
         if e.ways[i].place == .Overlaid { continue }
         e.lanes[i].ranged = e.ways[i].place == .Grouped && (e.ways[i].ranged || c.layers[i].targets.any({ t => t.bounds is .Some(_) }))
-        let parts = if e.lanes[i].ranged { ranges(e, c.layers[i], mut index) } else { gather(e, c.layers[i], mut index, mut edges) }
+        let parts = if e.ways[i].round { slice_of(c.layers[i]) } else if e.lanes[i].ranged { ranges(e, c.layers[i], mut index) } else { gather(e, c.layers[i], mut index, mut edges) }
         let before = parts.len()
         parts.retain({ t => usable(t.value) })
         skips[i].bad_value += before - parts.len()
@@ -217,6 +218,7 @@ priv fn arrange(mut e: Extent, c: redplot.Chart, mut skips: Vec<Skips>) {
         e.lanes[i].parts.sort_by_key { t => t.stop }
         if e.ways[i].place == .Grouped { for t in mut e.lanes[i].parts { t.to = t.value } }
     }
+    if e.ways.any({ w => w.round }) { clean_slices(mut e) }
     stack(mut e, count, false, mut skips)
     stack(mut e, count, true, mut skips)
     for i in 0..e.lanes.len() {

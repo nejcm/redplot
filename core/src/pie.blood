@@ -1,0 +1,185 @@
+namespace redplot
+
+// A pie: shares of the circle run clockwise from the top.
+@derive(Copy) priv struct Round { at: redplot.Pt = Pt { x: 0.0, y: 0.0 }, radius: f64 = 0.0 }
+
+// The most a slice's edge may stray from the circle.
+priv const ARC_ERROR: f64 = 0.05
+priv const MAX_ARC_STEPS: f64 = 10000.0
+
+priv fn sliced(l: redplot.Layer) -> bool { l.marks.len() > 0 && l.marks[0] is .Slice { .. } }
+
+// A pie has no axes, so it cannot share the chart. The first layer with marks decides, and the others are left out.
+priv fn parted(c: redplot.Chart) -> Option<(redplot.Chart, Vec<u64>, Vec<str>)> {
+    let first = c.layers.find_index({ l => l.marks.len() > 0 }) ?? 0
+    if c.layers.len() == 0 { return .None }
+    let round = sliced(c.layers[first])
+    if !c.layers.any({ l => l.marks.len() > 0 && sliced(l) != round }) { return .None }
+    let same = c.clone()
+    same.layers = []
+    let kept: Vec<u64> = []
+    let dropped: Vec<str> = []
+    for i in 0..c.layers.len() {
+        let l = c.layers[i]
+        if l.marks.len() > 0 && sliced(l) != round {
+            dropped.push("${layer_name(c, i)}: ${if round { "left out, because a pie shares its chart with no other type" } else { "left out, because a pie needs a chart of its own" }}")
+        } else {
+            kept.push(i)
+            same.layers.push(l.clone())
+        }
+    }
+    .Some((move same, move kept, move dropped))
+}
+
+priv fn margin_box(w: f64, h: f64, head: f64, top: Option<f64>, right: Option<f64>, bottom: Option<f64>, left: Option<f64>, style: redplot.Style) -> (f64, f64, f64, f64) {
+    let (x, y) = (left ?? style.margin, top ?? style.margin + head)
+    (x, y, std.f64.max(w - x - (right ?? style.margin), 1.0), std.f64.max(h - y - (bottom ?? style.margin), 1.0))
+}
+
+priv fn round_in(room: (f64, f64, f64, f64)) -> Round {
+    Round { at: Pt { x: room.0 + room.2 / 2.0, y: room.1 + room.3 / 2.0 }, radius: std.f64.min(room.2, room.3) / 2.0 }
+}
+
+priv fn Round.point(r: Round, share: f64, radius: f64) -> redplot.Pt {
+    let angle = if share == 1.0 { 0.0 } else { share * std.f64.TAU }
+    Pt { x: r.at.x + radius * std.f64.sin(angle), y: r.at.y - radius * std.f64.cos(angle) }
+}
+
+priv fn Round.share(r: Round, x: f64, y: f64) -> f64 {
+    let share = std.f64.atan2(x - r.at.x, r.at.y - y) / std.f64.TAU
+    if share < 0.0 { share + 1.0 } else { share }
+}
+
+priv fn Round.arc(r: Round, from: f64, to: f64, radius: f64) -> Vec<redplot.Pt> {
+    let step = std.f64.acos(std.f64.max(1.0 - ARC_ERROR / std.f64.max(r.radius, TINY), 0.0)) / std.f64.PI
+    let count = std.f64.min(std.f64.max(if step > 0.0 { std.f64.ceil((to - from) / step) } else { MAX_ARC_STEPS }, 1.0), MAX_ARC_STEPS).to_u64()
+    [r.point(from + (to - from) * i.to_f64() / count.to_f64(), radius) for i in 0..count + 1]
+}
+
+priv fn ring(r: Round, from: f64, to: f64, inner: f64) -> (Vec<redplot.Pt>, Vec<redplot.Pt>) {
+    let upper = r.arc(from, to, r.radius)
+    let count = upper.len()
+    let lower = [r.point(from + (to - from) * k.to_f64() / (count - 1).to_f64(), inner) for k in 0..count]
+    (move upper, move lower)
+}
+
+// The rows of a layer as one part of the whole.
+priv fn slice_of(l: redplot.Layer) -> Vec<Part> {
+    let parts: Vec<Part> = []
+    let index: Vec<Option<u64>> = [.None]
+    for m in l.marks { if m is .Slice { z, .. } && z is .Num(v) && usable(v) && v >= 0.0 { add_value(mut parts, mut index, 0, v) } }
+    if parts.len() == 0 { return parts }
+    parts[0].value += parts[0].lost
+    for j in 0..l.targets.len() {
+        if !(l.targets[j].at.y is .Num(v) && usable(v) && v >= 0.0) { continue }
+        parts[0].rows.append_move(rows_of(l.targets[j]))
+        if parts[0].target is .None { parts[0].target = .Some(j) }
+    }
+    move parts
+}
+
+// Turns computed rounding noise beside larger slices into zero before shares are worked out, while keeping exact small numbers such as 1 beside 1e15.
+priv fn clean_slices(mut e: Extent) {
+    let biggest: f64 = 0.0
+    for i in 0..e.lanes.len() { if e.ways[i].round { for t in e.lanes[i].parts { biggest = std.f64.max(biggest, t.value) } } }
+    let limit = biggest * VALUE_NOISE
+    for i in 0..e.lanes.len() {
+        if !e.ways[i].round { continue }
+        for t in mut e.lanes[i].parts { if t.value > 0.0 && t.value < limit && rounded(t.value, 11.0) != t.value { t.value = 0.0 } }
+    }
+}
+
+priv fn slice_name(c: redplot.Chart, e: Extent, i: u64, orig: [u64] = []) -> str {
+    if e.lanes[i].parts.len() == 0 { return "" }
+    "${layer_name(c, i, orig)} ${share_text(e.lanes[i].parts[0].share ?? 0.0)}"
+}
+
+priv fn hole_of(asked: f64) -> f64 { if asked > 0.0 && asked < 1.0 { asked } else { 0.0 } }
+
+priv fn share_text(share: f64) -> str { "${number(std.f64.round(share * 1000.0) / 10.0 + 0.0)}%" }
+
+// Draws the slices, then their edges, then their names, and says what they show.
+priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: Round, looks: [Look], style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64] = []) -> (Vec<Series>, str) {
+    let series: Vec<Series> = []
+    let edges: Vec<redplot.Shape> = []
+    let names: Vec<redplot.Shape> = []
+    let words: str = ""
+    let positive: u64 = 0
+    for i in 0..c.layers.len() { for t in e.lanes[i].parts { if t.value > 0.0 { positive += 1 } } }
+    let single = positive == 1
+    for i in 0..c.layers.len() {
+        let (spots, placed): (Vec<Spot>, Vec<Placed>) = ([], [])
+        let name = layer_name(c, i, orig)
+        let hole = if c.layers[i].marks.len() > 0 && c.layers[i].marks[0] is .Slice { hole, .. } { hole_of(hole) } else { 0.0 }
+        for t in e.lanes[i].parts {
+            if words != "" { words.push(", ") }
+            words.push("$name ${written(brief(t.value, 0.0), c.z_axis)} (${share_text(t.share ?? 0.0)})")
+            if !(t.value > 0.0) { continue }
+            let inner = hole * r.radius
+            if t.to > t.from {
+                let (upper, lower) = ring(r, t.from, t.to, inner)
+                if !single { edges.push(Shape.path(outline_of(upper, lower), style.background, style.halo)) }
+                out.push(Shape.area(move upper, move lower, looks[i].ink))
+            }
+            let middle = if single && hole == 0.0 { r.at } else { r.point((t.from + t.to) / 2.0, std.f64.max((inner + r.radius) / 2.0, style.slice_label * r.radius)) }
+            if t.to > t.from {
+                for text in ["$name ${share_text(t.share ?? 0.0)}", name.clone()] {
+                    let width = measure(text, style.label_size, false)
+                    if !holds(r, t.from, t.to, inner, middle, width / 2.0 + style.bar_label_pad, style.label_line / 2.0) { continue }
+                    names.push(Shape.text(middle.x, middle.y, text, style.label_size, readable_on(looks[i].ink), align: .Center))
+                    break
+                }
+            }
+            if t.target is .Some(target) {
+                spots.push(Spot { target, px: middle, along: t.from, x: Pos.cat(name, 0.0), value: t.value, row: c.layers[i].targets[target].row, dot: false })
+                placed.push(Placed { share: t.share, rows: t.rows.clone(), bar: .Some((t.from, t.to)), low: inner, high: r.radius, from: .None, ends: .None })
+            }
+        }
+        series.push(Series { name: c.z_axis.title.clone(), pick: .Inside, ink: looks[i].ink, spots: move spots, placed: move placed })
+    }
+    out.append_move(move edges)
+    out.append_move(move names)
+    (move series, move words)
+}
+
+priv fn outline_of(upper: [redplot.Pt], lower: [redplot.Pt]) -> Vec<redplot.Pt> {
+    let out = upper.to_vec()
+    for k in 0..lower.len { out.push(lower[lower.len - 1 - k]) }
+    out.push(upper[0])
+    out
+}
+
+priv fn holds(r: Round, from: f64, to: f64, inner: f64, at: redplot.Pt, half_w: f64, half_h: f64) -> bool {
+    let nearest = Pt { x: std.f64.max(std.f64.min(r.at.x, at.x + half_w), at.x - half_w), y: std.f64.max(std.f64.min(r.at.y, at.y + half_h), at.y - half_h) }
+    if to - from < 1.0 || inner > 0.0 {
+        if std.f64.hypot(nearest.x - r.at.x, nearest.y - r.at.y) < inner || nearest == r.at { return false }
+    }
+    for (x, y) in [(at.x - half_w, at.y - half_h), (at.x + half_w, at.y - half_h), (at.x - half_w, at.y + half_h), (at.x + half_w, at.y + half_h)] {
+        let share = r.share(x, y)
+        if std.f64.hypot(x - r.at.x, y - r.at.y) > r.radius || share < from || share > to { return false }
+    }
+    true
+}
+
+priv fn slice_at(s: redplot.Scene, r: Round, x: f64, y: f64) -> Option<redplot.Selection> {
+    let (far, share) = (std.f64.hypot(x - r.at.x, y - r.at.y), r.share(x, y))
+    for i in 0..s.series.len() {
+        for j in 0..s.series[i].spots.len() {
+            let t = s.series[i].placed[j]
+            if t.bar is .Some((from, to)) && to > from && share >= from && share <= to && far >= t.low && far <= t.high { return .Some(Selection { layer: i, target: s.series[i].spots[j].target }) }
+        }
+    }
+    .None
+}
+
+// The outline of a picked slice. A single full slice has no radial seam.
+priv fn slice_edges(r: Round, t: Placed, ink: redplot.Rgba, width: f64) -> Vec<redplot.Shape> {
+    let .Some((from, to)) = t.bar else { return [] }
+    let (upper, lower) = ring(r, from, to, t.low)
+    if to - from >= 1.0 {
+        let out: Vec<redplot.Shape> = [Shape.path(move upper, ink, width)]
+        if t.low > 0.0 { out.push(Shape.path(move lower, ink, width)) }
+        return move out
+    }
+    [Shape.path(outline_of(upper, lower), ink, width)]
+}

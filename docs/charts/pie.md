@@ -1,0 +1,38 @@
+# Pie and donut
+
+`.pie` draws a circle with a slice for each name, running clockwise from the top in the order in which the names first appear.
+
+<Chart name="pie" alt="A pie chart of visits by browser: Chrome 64%, Safari 19%, Edge 8%, Firefox 6%, Other 3%" />
+
+<<< ../../demo/src/gallery.blood#pie
+
+Each slice's angle is its share of the total. Rows with the same name are added up, and clicking a slice returns all of its rows.
+
+## Donut
+
+Pass `hole` between 0 and 1 as a share of the radius to leave the middle empty. Use [`z_axis`](../guides/axes#values-off-the-axes) for a prefix, suffix, format or tooltip title:
+
+<Chart name="donut" alt="A donut chart of monthly costs in thousands of dollars: Salaries 52%, Rent 21%, Tools 15%, Travel 12%" />
+
+<<< ../../demo/src/gallery.blood#donut
+
+## Own colours
+
+A built-in pie takes its colours from the style, and repeats them past the sixth slice without reusing the first one so neighbours never match. To pick a colour for each slice, build each slice as a [custom layer](../guides/custom-layers):
+
+<<< ../../demo/src/docs.blood#pie-custom
+
+## When a bar chart is better
+
+Pies work best for a few parts of one whole whose shares are far apart. Prefer a [bar](./bar) or [horizontal bar](./horizontal-bar) chart when:
+
+- there are more than five or six categories
+- several slices have nearly the same size, which angles make hard to compare
+- you want to compare values across groups or over time, or show negative numbers
+
+## Good to know
+
+- Slice names and shares stand on each slice where they fit, falling back to the name alone or nothing. The legend appears from two slices on and lists as many slices with their share to one decimal as fit; a very long name is cut at the end.
+- Zero rows draw no slice and cannot be selected, but stay in the legend as `0%`. Negative values are skipped with a [warning](../guides/missing-data#warnings), and `.None` adds nothing.
+- A pie has no axes and cannot share its chart with other chart types. Two `.pie` calls combine into one circle.
+- A slice thinner than its separating outline disappears under it, while staying in the legend, tooltips and keyboard navigation.

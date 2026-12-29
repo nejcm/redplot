@@ -60,6 +60,12 @@ A grid of coloured cells, with names on the y axis.
 
 <Chart name="heatmap" alt="A heatmap of orders by day of the week and time of day, with one missing cell on Wednesday at 14:00" />
 
+## [Pie and donut](./pie)
+
+Parts of one whole as slices of a circle, with an optional hole in the middle.
+
+<Chart name="pie" alt="A pie chart of visits by browser: Chrome 64%, Safari 19%, Edge 8%, Firefox 6%, Other 3%" />
+
 ## [Histogram](./histogram)
 
 Counts how many rows fall into each range of values.

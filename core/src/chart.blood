@@ -44,6 +44,7 @@ pub enum Mark {
     Point { at: redplot.At }
     Bubble { at: redplot.At, z: redplot.Pos }
     Cell { at: redplot.At, z: redplot.Pos }
+    Slice { z: redplot.Pos, hole: f64 }
 }
 pub fn Mark.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos) -> redplot.Mark {
     .Box { x0: move x0, x1: move x1, y0: move y0, y1: move y1 }
@@ -58,6 +59,8 @@ pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } 
 pub fn Mark.bubble(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .Bubble { at: move at, z: move z } }
 /// A cell of a grid whose colour shows `z`.
 pub fn Mark.cell(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .Cell { at: move at, z: move z } }
+/// A slice of a circle whose angle shows `z`.
+pub fn Mark.slice(move z: redplot.Pos, hole: f64 = 0.0) -> redplot.Mark { .Slice { z: move z, hole } }
 
 /// How a layer's bars or areas share the chart with those of other layers: over each other, side by side, on top of each other, or on top of each other as shares of 100%.
 @derive(Copy, Eq, Show) pub enum Place { Overlaid, Grouped, Stacked, Percent }
@@ -68,7 +71,7 @@ pub fn Mark.cell(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .Ce
 /// The shape of a layer's dots; `Ring` and `Frame` are a hollow circle and square. `Auto` gives each scatter layer a shape that no earlier one has while there are any left, the first one circles. The lone dots of a line or an area are circles unless a shape is set.
 @derive(Copy, Eq, Show) pub enum Marker { Auto, Circle, Square, Ring, Frame }
 
-/// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, by distance in both directions, or by the cell under the pointer. Experimental until 1.0.
+/// How the pointer finds a layer's targets: by distance along the x axis, within the category under the pointer if there are categories, by distance in both directions, or by the cell, slice or box under the pointer. Experimental until 1.0.
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest, Inside }
 
 /// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with the functions below.
@@ -208,7 +211,7 @@ pub fn Chart.y_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Cha
     move c
 }
 
-/// Settings for the values that lie on neither axis: the colours of cells and the sizes of bubbles.
+/// Settings for the values that lie on neither axis: the colours of cells and the sizes of bubbles and slices.
 pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart {
     c.z_axis = o.clone()
     move c
@@ -408,6 +411,28 @@ pub fn Chart.heatmap<T, X: redplot.AxisValue, Z: redplot.Value>(move c: redplot.
     let l = redplot.layer("", .Inside, move marks, move targets)
     if twice > 0 { l.warnings.push("skipped $twice whose cell already has a value") }
     c.add(move l)
+}
+
+pub struct PieOpts { hole: f64 = 0.0 }
+
+/// Adds a circle with a slice for each name, clockwise from the top in the order in which the names first appear.
+pub fn Chart.pie<T, Z: redplot.Value>(move c: redplot.Chart, rows: [T], name: T -> str, value: T -> Z, o: redplot.PieOpts = .{}) -> redplot.Chart {
+    let names: Map<str, u64> = Map.new()
+    let slices: Vec<(Vec<redplot.Mark>, Vec<redplot.Target>)> = []
+    for i in 0..rows.len {
+        let own = name(rows[i])
+        let k = names.ensure_str(own, 0)
+        if k == slices.len() { slices.push(([], [])) }
+        let z = y_pos(value(rows[i]))
+        slices[k].0.push(Mark.slice(z.clone(), o.hole))
+        slices[k].1.push(Target.new(At.new(Pos.cat(own, 0.0), move z), i))
+    }
+    let layers: Vec<redplot.Layer> = []
+    for n in names.keys_view() {
+        let k = layers.len()
+        layers.push(redplot.layer(n, .Inside, std.mem.take(mut slices[k].0), std.mem.take(mut slices[k].1)))
+    }
+    c.add_each(move layers)
 }
 
 priv fn Chart.add_each(move c: redplot.Chart, move layers: Vec<redplot.Layer>) -> redplot.Chart {

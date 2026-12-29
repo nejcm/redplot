@@ -978,6 +978,19 @@ test "a setting that cannot be used is ignored with a warning" {
         "y_axis: min ignored, because the axis has categories",
         "y_axis: prefix ignored, because the axis has no numbers",
     ]
+    let plain_pie = redplot.new().legend(false).pie([("A", 3.0f64), ("B", 1.0)], { r => r.0.clone() }, { r => r.1 })
+    let bad_pie = prepared(redplot.new().legend(false).pie([("A", 3.0f64), ("B", 1.0)], { r => r.0.clone() }, { r => r.1 }, hole: 1.5)
+        .x_axis(title: "X").y_axis(title: "Y").z_axis(ticks: 3, min: .Some(0.0), max: .Some(10.0), utc_offset: 3600))
+    assert bad_pie.warnings == [
+        "z_axis: ticks ignored, because colours and sizes have no ticks",
+        "z_axis: min ignored, because a pie shows shares",
+        "z_axis: max ignored, because a pie shows shares",
+        "z_axis: utc_offset ignored, because the axis has no times",
+        "x_axis: ignored, because a pie has no axes",
+        "y_axis: ignored, because a pie has no axes",
+        "pie: hole ignored, because it is not at least 0 and below 1",
+    ]
+    assert bad_pie.shapes == prepared(plain_pie).shapes
     let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
     assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
     let sign = Axis { format: .Compact, prefix: "$", suffix: " km" }

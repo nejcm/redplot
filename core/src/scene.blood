@@ -79,6 +79,7 @@ priv struct Plot {
     z_format: redplot.Axis = Axis {}
     circle: f64 = 0.0
     dot: f64 = 0.0
+    round: Option<Round> = .None
     bar_room: f64 = 0.0
     // Whether bars start away from zero, so that the pointer looks for the one it is in.
     ranged: bool = false
@@ -265,6 +266,7 @@ priv fn first_kind(c: redplot.Chart) -> Kind {
             match m {
                 .Box { x0, x1, y0, y1 } => { if (!rows || (y0 is .Cat { .. } && y1 is .Cat { .. })) && kind_of(x0, x1) is .Some(kind) { return kind } }
                 .Point { at } | .Bubble { at, .. } | .Cell { at, .. } => { if (!rows || at.y is .Cat { .. }) && kind_of(at.x, at.x) is .Some(kind) { return kind } }
+                .Slice { .. } => return .Category
                 .Path { pts } => { for at in pts { if (!rows || at.y is .Cat { .. }) && kind_of(at.x, at.x) is .Some(kind) { return kind } } }
                 .Area { upper, lower } => {
                     for i in 0..std.num.min(upper.len(), lower.len()) {
@@ -284,7 +286,7 @@ priv fn kind_of(x0: redplot.Pos, x1: redplot.Pos) -> Option<Kind> {
 
 priv fn named_rows(c: redplot.Chart) -> bool { c.layers.any({ l => l.marks.len() > 0 && l.marks[0] is .Cell { .. } }) }
 
-priv fn flipped(c: redplot.Chart) -> bool { c.layers.len() > 0 && c.layers[0].horizontal && !named_rows(c) }
+priv fn flipped(c: redplot.Chart) -> bool { c.layers.len() > 0 && c.layers[0].horizontal && !named_rows(c) && !c.layers.any({ l => sliced(l) }) }
 
 priv fn least_gap(seen: Range) -> f64 { std.f64.max(std.f64.max((seen.hi - seen.lo) * SLACK, largest(seen) * PLACE_NOISE), TINY) }
 
@@ -304,11 +306,11 @@ priv fn bar_slot(mut at: Vec<f64>, seen: Range, lone: f64) -> f64 {
     if span > least { std.f64.min(unit, span / 2.0) } else { unit }
 }
 
-priv fn layer_name(c: redplot.Chart, i: u64) -> str {
-    if c.layers[i].name == "" { "Layer ${i + 1}" } else { c.layers[i].name.clone() }
+priv fn layer_name(c: redplot.Chart, i: u64, orig: [u64] = []) -> str {
+    if c.layers[i].name == "" { "Layer ${(if i < orig.len { orig[i] } else { i }) + 1}" } else { c.layers[i].name.clone() }
 }
 
-priv fn collect(c: redplot.Chart) -> Extent {
+priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
     let kind = first_kind(c)
     let rows = named_rows(c)
     let e = Extent { kind, shift: if kind == .Time && offset_fits(c.x_axis) { c.x_axis.utc_offset * 1000000 } else { 0 }, ways: if rows { [Way {} for _l in c.layers] } else { ways_of(c, kind) }, y_kind: if rows { .Category } else { .Number } }
@@ -348,6 +350,10 @@ priv fn collect(c: redplot.Chart) -> Extent {
                     if place(at.x, e.shift) is .Some(n) && x_fits(at.x, at.x, kind) { e.bars.push(n) }
                     e.see_z(mut k, at, z, std.f64.NEG_INFINITY)
                 }
+                .Slice { z, .. } => {
+                    e.see(mut k, false, Pos.cat("", 0.0), z, Pos.cat("", 0.0), z)
+                    if z is .Num(n) && usable(n) && n < 0.0 { k.negative += 1 }
+                }
             }
         }
         skips.push(move k)
@@ -355,13 +361,13 @@ priv fn collect(c: redplot.Chart) -> Extent {
     arrange(mut e, c, mut skips)
     for i in 0..c.layers.len() {
         let k = skips[i]
-        let name = layer_name(c, i)
+        let name = layer_name(c, i, orig)
         let axis = match if k.other_y > 0 && k.other_kind == k.other_y { e.y_kind } else { kind } { .Number => "number", .Time => "time", .Category => "category" }
         if k.other_kind > 0 { e.warnings.push("$name: skipped ${k.other_kind} that do not fit the $axis axis") }
         if k.bad_value > 0 { e.warnings.push("$name: skipped ${k.bad_value} with a NaN, infinite or too large value${if k.milliseconds { HINT } else { "" }}") }
         if k.negative > 0 { e.warnings.push("$name: skipped ${k.negative} below zero") }
         if k.unpaired > 0 { e.warnings.push("$name: skipped ${k.unpaired} without a partner at the same x on the other edge") }
-        if !rows && c.layers[i].horizontal && !flipped(c) { e.warnings.push("$name: drawn vertically, like the first layer") }
+        if !rows && !e.ways[i].round && c.layers[i].horizontal && !flipped(c) { e.warnings.push("$name: drawn vertically, like the first layer") }
         if e.ways[i].ignored != "" { e.warnings.push("$name: ${e.ways[i].ignored}") }
         for w in c.layers[i].warnings { e.warnings.push("$name: $w") }
         // A layer without marks may only be waiting for its rows.
@@ -667,7 +673,7 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
         .Cell { at, z } => {
             if z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some(((x, y, w, h), gap)) { out.push(Shape.rect(x, y, w - gap, h - gap, shade(p, n, style))) }
         }
-        .Bubble { .. } => {}
+        .Bubble { .. } | .Slice { .. } => {}
     }
 }
 
@@ -968,7 +974,25 @@ priv fn length(size: f64) -> f64 { if size > 0.0 && std.f64.is_finite(size) { si
 /// Lays the chart out in `w` by `h` pixels. A size that is negative, NaN or infinite counts as 0. `measure` gives a text's width from its font size and whether it is bold.
 pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> redplot.Scene {
     let (w, h) = (length(w), length(h))
-    let e = collect(c)
+    if parted(c) is .Some((same, kept, dropped)) {
+        let s = scene_of(same, w, h, style, measure, kept)
+        if s.series.len() > 0 {
+            let full: Vec<Series> = [Series { name: "", pick: .SharedX, ink: style.background, spots: [], placed: [] } for _l in c.layers]
+            let k: u64 = 0
+            for item in move std.mem.take(mut s.series) {
+                full[kept[k]] = move item
+                k += 1
+            }
+            s.series = move full
+        }
+        s.warnings.append_move(move dropped)
+        return move s
+    }
+    scene_of(c, w, h, style, measure, [])
+}
+
+priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64]) -> redplot.Scene {
+    let e = collect(c, orig)
     let warnings = std.mem.take(mut e.warnings)
     let shapes: Vec<redplot.Shape> = []
     let head: f64 = 0.0
@@ -977,32 +1001,44 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         shapes.push(Shape.text(style.margin, style.margin + style.title_size / 2.0, c.title, style.title_size, style.text, bold: style.title_bold))
     }
     let title = if c.title == "" { heading(c, e.ways) } else { c.title.clone() }
-    if if e.y_kind == .Category { e.z.lo > e.z.hi } else { e.y.lo > e.y.hi } {
+    let round = e.ways.any({ w => w.round })
+    if if round { !(e.y.hi > 0.0) } else if e.y_kind == .Category { e.z.lo > e.z.hi } else { e.y.lo > e.y.hi } {
         shapes.push(Shape.text(w / 2.0, (h + (if head > 0.0 { head + style.title_gap } else { 0.0 })) / 2.0, "No data", style.label_size, style.muted, align: .Center))
-        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, e.ways, "No data"), series: [], plot: Plot {}, style: style.clone() }
+        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, e.ways, "No data", orig), series: [], plot: Plot {}, style: style.clone() }
     }
     let z_own = e.z
-    see_ends(c, mut e, mut warnings)
-    let x_ends = limits(c.x_axis, e.x, PLACE_NOISE, e.kind, if e.dates { e.shift } else { 0 }, "x_axis", mut warnings)
-    let y_ends = limits(c.y_axis, e.y, VALUE_NOISE, e.y_kind, 0, "y_axis", mut warnings)
+    see_ends(c, mut e, round, mut warnings)
+    if round {
+        for (o, name) in [(c.x_axis.clone(), "x_axis"), (c.y_axis.clone(), "y_axis")] { if is_set(o) { warnings.push("$name: ignored, because a pie has no axes") } }
+        if c.layers.any({ l => l.marks.any({ m => m is .Slice { hole, .. } && !(hole >= 0.0 && hole < 1.0) }) }) { warnings.push("pie: hole ignored, because it is not at least 0 and below 1") }
+    }
+    let x_ends: (Option<f64>, Option<f64>) = if round { (.None, .None) } else { limits(c.x_axis, e.x, PLACE_NOISE, e.kind, if e.dates { e.shift } else { 0 }, "x_axis", mut warnings) }
+    let y_ends: (Option<f64>, Option<f64>) = if round { (.None, .None) } else { limits(c.y_axis, e.y, VALUE_NOISE, e.y_kind, 0, "y_axis", mut warnings) }
     for v in [x_ends.0, x_ends.1] { if v is .Some(end) { e.x = grow(e.x, end) } }
     for v in [y_ends.0, y_ends.1] { if v is .Some(end) { e.y = grow(e.y, end) } }
     let seen = e.x
     let flip = flipped(c)
-    let (above, below) = if flip { (c.x_axis.title.clone(), c.y_axis.title.clone()) } else { (c.y_axis.title.clone(), c.x_axis.title.clone()) }
+    let (above, below): (str, str) = if round { ("", "") } else if flip { (c.x_axis.title.clone(), c.y_axis.title.clone()) } else { (c.y_axis.title.clone(), c.x_axis.title.clone()) }
     let (left, right) = fixed(c.margins.left, c.margins.right, w, ["left", "right"], mut warnings)
     let (top, bottom) = fixed(c.margins.top, c.margins.bottom, h, ["top", "bottom"], mut warnings)
-    let looks = looks_of(c, style)
+    let drawn_slices: Vec<bool> = if round { [e.lanes[i].parts.any({ t => t.value > 0.0 }) for i in 0..c.layers.len()] } else { [] }
+    let looks = looks_of(c, style, drawn_slices)
     let above_room = if above == "" { 0.0 } else { style.label_size + style.axis_title_gap }
     // The plot's topmost label reaches half a line above it.
     let legend_end = if top is .Some(v) { v - above_room - style.label_line / 2.0 } else { h - under_room(below, bottom, style) - style.legend_plot - above_room - style.title_gap }
-    let names = [if looks[i].lead == i { c.layers[i].name.clone() } else { "" } for i in 0..c.layers.len()]
+    let names = if round { [slice_name(c, e, i, orig) for i in 0..c.layers.len()] } else { [if looks[i].lead == i { c.layers[i].name.clone() } else { "" } for i in 0..c.layers.len()] }
     head += add_legend(mut shapes, c, names, mut looks, w, h, head, legend_end, style, measure, mut warnings)
-    if z_own.lo <= z_own.hi && (c.legend ?? true) {
+    if !round && z_own.lo <= z_own.hi && (c.legend ?? true) {
         head += if e.cells { add_colour_scale(mut shapes, c, e.z, w, head, legend_end, style, measure, mut warnings) } else { add_size_scale(mut shapes, c, z_own, w, head, legend_end, style, measure, mut warnings) }
     }
     if head > 0.0 { head += style.title_gap }
     head += above_room
+    if round {
+        let plot = Plot { round: .Some(round_in(margin_box(w, h, head, top, right, bottom, left, style))), part_format: c.z_axis.clone(), kind: .Category }
+        let (series, words) = add_slices(mut shapes, c, e, plot.round ?? Round {}, looks, style, measure, orig)
+        let description = description(c, e.ways, words, orig)
+        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
+    }
     let circle = if e.bubbles { std.f64.min(style.bubble_radius, style.bubble_share * std.f64.min(w, h)) } else { 0.0 }
     let frame = Frame { w, h, head, above: move above, below: move below, margins: Margins { top, right, bottom, left } }
     let (plot, x, y, times) = choose_axes(mut e, c, y_ends, style)
@@ -1038,7 +1074,7 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         } else {
             add_bars(mut shapes, plot, e.lanes[i], looks[i], style)
         }
-        if limit_dashes(mut shapes, from, looks[i], style.dash_most) { warnings.push("${layer_name(c, i)}: drawn solid, because it is too long for dashes") }
+        if limit_dashes(mut shapes, from, looks[i], style.dash_most) { warnings.push("${layer_name(c, i, orig)}: drawn solid, because it is too long for dashes") }
         let (spots, placed) = if way.place == .Overlaid { spots_as_given(l, plot, way, style, dots) } else { spots_of(l, plot, way, e.lanes[i], style, dots) }
         series.push(Series { name: l.name.clone(), pick: l.pick, ink: looks[i].ink, spots: move spots, placed: move placed })
     }
@@ -1057,7 +1093,7 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         ", ${if e.cells { "values" } else { "sizes" }}${if c.z_axis.title == "" { "" } else { " (${c.z_axis.title})" }}: ${span(written(brief(z_own.lo, z_noise, gap), c.z_axis), written(brief(z_own.hi, z_noise, gap), c.z_axis))}"
     } else { "" }
     // Named as they are seen, because the reader does not know which one the caller calls x.
-    let description = description(c, e.ways, "${axis_name("x", frame.below)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above)}: ${if flip { across } else { up }}$z_words")
+    let description = description(c, e.ways, "${axis_name("x", frame.below)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above)}: ${if flip { across } else { up }}$z_words", orig)
     Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
 }
 

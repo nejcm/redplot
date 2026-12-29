@@ -347,6 +347,35 @@ fn heatmap_two_ways() -> redplot.Chart {
 }
 // #endregion heatmap-two-ways
 
+// #region pie
+struct Share { browser: str, visits: f64 }
+
+fn pie() -> redplot.Chart {
+    let shares: Vec<Share> = [
+        Share { browser: "Chrome", visits: 640.0 }, Share { browser: "Safari", visits: 190.0 }, Share { browser: "Edge", visits: 80.0 },
+        Share { browser: "Firefox", visits: 60.0 }, Share { browser: "Other", visits: 30.0 },
+    ]
+    redplot.new()
+        .pie(shares, { r => r.browser.clone() }, { r => r.visits })
+        .title("Visits by browser")
+}
+// #endregion pie
+
+// #region donut
+struct Cost { kind: str, amount: f64 }
+
+fn donut() -> redplot.Chart {
+    let costs: Vec<Cost> = [
+        Cost { kind: "Salaries", amount: 52.0 }, Cost { kind: "Rent", amount: 21.0 },
+        Cost { kind: "Tools", amount: 15.0 }, Cost { kind: "Travel", amount: 12.0 },
+    ]
+    redplot.new()
+        .pie(costs, { r => r.kind.clone() }, { r => r.amount }, hole: 0.6)
+        .title("Costs this month")
+        .z_axis(prefix: "$", suffix: "k")
+}
+// #endregion donut
+
 fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out("==> $name.svg\n${c.svg(640.0, 320.0, redplot.light())}")?
     std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(640.0, 320.0, redplot.dark())}")?
@@ -359,6 +388,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()),
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
+        ("pie", pie()), ("donut", donut()),
     ]
 }
 

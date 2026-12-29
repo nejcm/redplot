@@ -1,0 +1,185 @@
+namespace redplot
+
+struct Part3 { name: str, size: Option<f64> }
+
+fn parts(rows: [(str, f64)]) -> Vec<Part3> { [Part3 { name: r.0.clone(), size: .Some(r.1) } for r in rows] }
+fn pie_of(rows: [Part3], o: redplot.PieOpts = .{}) -> redplot.Chart { redplot.new().legend(false).pie(rows, { r => r.name.clone() }, { r => r.size }, o) }
+
+fn slice_fills(s: redplot.Scene) -> Vec<redplot.Rgba> {
+    [fill for shape in s.shapes if shape is .Area { fill, .. }]
+}
+
+fn slice_outlines(s: redplot.Scene) -> u64 {
+    [1u64 for shape in s.shapes if shape is .Path { .. }].len()
+}
+
+test "slices run clockwise from the top, one for each name with all its rows, and none for zero, missing or negative ones" {
+    let rows = parts([("A", 1.0), ("B", 1.0), ("Zero", 0.0), ("Below", -4.0), ("A", 2.0)])
+    rows.push(Part3 { name: "None", size: .None })
+    let s = prepared(pie_of(rows))
+    // The circle has a radius of 109.5 around (226, 121.5); A (75%) runs clockwise from 12 o'clock to 9 o'clock.
+    assert s.shapes[0] is .Area { upper, .. } && (std.f64.round(upper[0].x), std.f64.round(upper[0].y)) == (226.0, 12.0) && upper[1].x > 226.0 && (std.f64.round(upper[upper.len() - 1].x * 2.0) / 2.0, std.f64.round(upper[upper.len() - 1].y * 2.0) / 2.0) == (116.5, 121.5)
+    let (right, left_top) = (picked(s, 300.0, 121.5), picked(s, 200.0, 60.0))
+    assert right == Selection { layer: 0, target: 0 } && s.rows(right) == [0u64, 4]
+    assert left_top == Selection { layer: 1, target: 0 } && s.rows(left_top) == [1u64]
+    assert (s.hover(right) ?? Hover { under: [], over: [], text: "" }).text == "A: 3 (75%)"
+    assert s.pick(226.0 + 109.0, 121.5) is .Some(_) && s.pick(226.0 + 110.0, 121.5) is .None && s.pick(20.0, 20.0) is .None
+    assert s.warnings == ["Below: skipped 1 below zero"]
+    assert s.description() == "Pie chart. A 3 (75%), B 1 (25%), Zero 0 (0%)."
+    // Rows of one name far apart still merge in the order of first appearance, even after a leading missing row.
+    let spread: Vec<Part3> = [
+        Part3 { name: "A", size: .None }, Part3 { name: "B", size: .Some(1.0) }, Part3 { name: "C", size: .Some(1.0) },
+        Part3 { name: "D", size: .Some(1.0) }, Part3 { name: "A", size: .Some(3.0) }, Part3 { name: "A", size: .Some(1.0) },
+    ]
+    let far = prepared(pie_of(spread))
+    assert far.rows(picked(far, 300.0, 121.5)) == [4u64, 5]
+    assert far.description() == "Pie chart. A 4 (57.1%), B 1 (14.3%), C 1 (14.3%), D 1 (14.3%)."
+}
+
+test "arrow keys go around the circle, and nothing can be picked in the hole of a donut" {
+    let s = prepared(pie_of(parts([("A", 2.0), ("B", 1.0), ("C", 1.0)]), .{ hole: 0.5 }))
+    let layers: Vec<u64> = []
+    let at: Option<redplot.Selection> = .None
+    for key in [redplot.Arrow.Right, .Down, .Right, .Right, .Left, .Up] {
+        at = s.step(at, key)
+        layers.push((at ?? Selection { layer: 99, target: 99 }).layer)
+    }
+    assert layers == [0u64, 1, 2, 0, 2, 1]
+    assert s.step(.None, .Left) == .Some(Selection { layer: 2, target: 0 })
+    assert s.pick(226.0 + 54.0, 121.5) is .None && s.pick(226.0 + 56.0, 121.5) is .Some(_)
+    assert s.description() == "Donut chart. A 2 (50%), B 1 (25%), C 1 (25%)."
+}
+
+test "one slice has no outline and shows a legend only when asked, and all zero has no data" {
+    let one = redplot.new().pie(parts([("Only", 3.0)]), { r => r.name.clone() }, { r => r.size })
+    let plain = prepared(one.clone())
+    assert slice_fills(plain).len() == 1 && slice_outlines(plain) == 0
+    assert texts(plain.shapes, .Left).len() == 0
+    assert texts(plain.shapes, .Center) == ["Only 100%"]
+    // Hovering a full circle outlines only the rim, without a radial line to the centre.
+    let tip = plain.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }
+    assert tip.over[0] is .Path { pts, .. } && pts.all({ p => std.f64.hypot(p.x - 226.0, p.y - 121.5) > 100.0 })
+    // Hovering a full donut outlines both rings without a radial seam.
+    let full_donut = prepared(pie_of(parts([("Only", 3.0)]), .{ hole: 0.5 }))
+    let dtip = full_donut.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }
+    assert [1u64 for sh in dtip.over if sh is .Path { .. }].len() == 2
+    assert texts(prepared(one.legend(true)).shapes, .Left) == ["Only 100%"]
+    let zeros = prepared(pie_of(parts([("A", 0.0), ("B", 0.0)])))
+    assert slice_fills(zeros).len() == 0 && texts(zeros.shapes, .Center) == ["No data"]
+    assert zeros.description() == "Pie chart. No data."
+}
+
+test "a pie does not share its chart, and the kept side looks as if it were alone" {
+    let line_rows: Vec<Dot> = [Dot { x: 1.0, y: 10.0 }, Dot { x: 2.0, y: 20.0 }]
+    let line = redplot.new().line(line_rows, { r => r.x }, { r => r.y }, name: "Sales")
+    let pie = redplot.new().pie(parts([("A", 3.0), ("B", 1.0)]), { r => r.name.clone() }, { r => r.size })
+    let pie_first = prepared(pie.clone().line(line_rows, { r => r.x }, { r => r.y }, name: "Sales"))
+    assert pie_first.warnings == ["Sales: left out, because a pie shares its chart with no other type"]
+    assert pie_first.shapes == prepared(pie).shapes
+    let line_first = prepared(line.clone().pie(parts([("A", 3.0), ("B", 1.0)]), { r => r.name.clone() }, { r => r.size }))
+    assert line_first.warnings == ["A: left out, because a pie needs a chart of its own", "B: left out, because a pie needs a chart of its own"]
+    assert line_first.shapes == prepared(line).shapes
+    // Two pie calls combine into one circle.
+    let two = prepared(pie_of(parts([("A", 3.0)])).pie(parts([("B", 1.0)]), { r => r.name.clone() }, { r => r.size }))
+    assert slice_fills(two).len() == 2 && two.description() == "Pie chart. A 3 (75%), B 1 (25%)."
+    // Layer numbers in selections, keys, hover and warnings stay the caller's when middle layers are left out.
+    let top_rows: Vec<Dot> = [Dot { x: 1.0, y: 30.0 }, Dot { x: 2.0, y: 40.0 }, Dot { x: 3.0, y: std.f64.NAN }]
+    let mid_pie = redplot.new()
+        .line(line_rows, { r => r.x }, { r => r.y }, name: "Sales")
+        .pie(parts([("P", 1.0), ("Q", 2.0)]), { r => r.name.clone() }, { r => r.size })
+        .line(top_rows, { r => r.x }, { r => r.y })
+    let lines_alone = redplot.new().line(line_rows, { r => r.x }, { r => r.y }, name: "Sales").line(top_rows, { r => r.x }, { r => r.y })
+    let ms = prepared(mid_pie)
+    assert ms.shapes == prepared(lines_alone).shapes
+    assert ms.warnings == [
+        "Layer 4: skipped 1 with a NaN, infinite or too large value",
+        "P: left out, because a pie needs a chart of its own",
+        "Q: left out, because a pie needs a chart of its own",
+    ]
+    let on_second = picked(ms, 40.0, 62.0)
+    assert on_second == Selection { layer: 3, target: 0 } && ms.rows(on_second) == [0u64]
+    assert ms.step(.Some(Selection { layer: 0, target: 0 }), .Up) == .Some(on_second)
+    assert ms.step(.Some(on_second), .Down) == .Some(Selection { layer: 0, target: 0 })
+    let next_on_second = ms.step(.Some(on_second), .Right) ?? Selection { layer: 99, target: 99 }
+    assert next_on_second == Selection { layer: 3, target: 1 }
+    assert (ms.hover(next_on_second) ?? Hover { under: [], over: [], text: "" }).text == "2: Sales 20, 40"
+    assert ms.hover(Selection { layer: 1, target: 0 }) is .None
+    // Same with a left-out line between two pie calls.
+    let mid_line = prepared(pie_of(parts([("A", 2.0)])).line(line_rows, { r => r.x }, { r => r.y }, name: "Line").pie(parts([("B", 2.0)]), { r => r.name.clone() }, { r => r.size }))
+    let pies_alone = prepared(pie_of(parts([("A", 2.0)])).pie(parts([("B", 2.0)]), { r => r.name.clone() }, { r => r.size }))
+    assert mid_line.shapes == pies_alone.shapes
+    let on_b = picked(mid_line, 180.0, 121.5)
+    assert on_b == Selection { layer: 2, target: 0 }
+    assert mid_line.step(.Some(Selection { layer: 0, target: 0 }), .Right) == .Some(on_b)
+    assert mid_line.step(.Some(on_b), .Left) == .Some(Selection { layer: 0, target: 0 })
+    assert (mid_line.hover(on_b) ?? Hover { under: [], over: [], text: "" }).text == "B: 2 (50%)"
+    // An empty horizontal layer before a pie does not make the chart horizontal.
+    let no_dots: Vec<Dot> = []
+    let empty_h = prepared(redplot.new().bar(no_dots, { r => r.x }, { r => r.y }, horizontal: true).pie(parts([("A", 3.0)]), { r => r.name.clone() }, { r => r.size }))
+    assert empty_h.description() == "Pie chart. A 3 (100%)."
+}
+
+test "legend entries show shares, and colours past the sixth slice never match a neighbour" {
+    let rows = [Part3 { name: "S$i", size: .Some(1.0) } for i in 1u64..12]
+    let s = prepared(redplot.new().pie(rows, { r => r.name.clone() }, { r => r.size }))
+    assert texts(s.shapes, .Left)[0..3] == ["S1 9.1%", "S2 9.1%", "S3 9.1%"]
+    let inks = slice_fills(s)
+    assert inks.len() == 11
+    for i in 0..inks.len() { assert inks[i] != inks[(i + 1) % inks.len()] }
+    // The seventh slice takes the second colour, not the first.
+    assert inks[6] == inks[1] && inks[10] == inks[5] && inks[10] != inks[0]
+    // A leading zero or missing name, or a leading empty layer, never makes the last slice match the first.
+    let six = [Part3 { name: "S$i", size: .Some(1.0) } for i in 1u64..7]
+    for lead in [Part3 { name: "Zero", size: .Some(0.0) }, Part3 { name: "None", size: .None }] {
+        let seven: Vec<Part3> = [lead.clone()]
+        for r in six { seven.push(r.clone()) }
+        let sc = prepared(redplot.new().pie(seven, { r => r.name.clone() }, { r => r.size }))
+        let drawn = slice_fills(sc)
+        assert drawn.len() == 6
+        for i in 0..drawn.len() { assert drawn[i] != drawn[(i + 1) % drawn.len()] }
+        if lead.name == "Zero" { assert texts(sc.shapes, .Left)[0] == "Zero 0%" && sc.shapes[0] is .Rect { .. } }
+    }
+    let no_dots: Vec<Dot> = []
+    let after_empty = slice_fills(prepared(redplot.new().bar(no_dots, { r => r.x }, { r => r.y }).pie(six, { r => r.name.clone() }, { r => r.size })))
+    assert after_empty.len() == 6 && after_empty[5] != after_empty[0]
+}
+
+test "a custom slice uses its own colour, and z_axis shapes tooltips and descriptions" {
+    let green = Rgba { r: 22, g: 163, b: 74, a: 1.0 }
+    let c = redplot.new()
+        .add(redplot.layer("Done", .Inside, [Mark.slice(Pos.num(40.0))], [Target.new(At.new(Pos.cat("Done", 0.0), Pos.num(40.0)), 7)]).color(green))
+        .add(redplot.layer("Left", .Inside, [Mark.slice(Pos.num(60.0))], [Target.new(At.new(Pos.cat("Left", 0.0), Pos.num(60.0)), 9)]))
+        .z_axis(title: "Tasks", prefix: "#")
+    let s = prepared(c)
+    assert slice_fills(s)[0] == green
+    let hit = picked(s, 260.0, 121.5)
+    assert hit == Selection { layer: 0, target: 0 } && s.rows(hit) == [7u64]
+    assert (s.hover(hit) ?? Hover { under: [], over: [], text: "" }).text == "Done: Tasks #40 (40%)"
+    assert s.description() == "Pie chart. Done #40 (40%), Left #60 (60%)."
+}
+
+test "huge value ratios stay selectable, rounding noise becomes zero, and an overflowing slice sum warns" {
+    // A real small slice (1 beside 1e15 or 1e17) keeps its value and stays reachable by arrow keys in either order.
+    let pairs: Vec<Vec<(str, f64)>> = [[("Small", 1.0), ("Huge", 1e15)], [("Huge", 1e15), ("Small", 1.0)], [("Huge", 1e17), ("Small", 1.0)], [("Small", 1.0), ("Huge", 1e17)]]
+    for pair in pairs {
+        let s = prepared(pie_of(parts(pair)))
+        let first = s.step(.None, .Right) ?? Selection { layer: 99, target: 99 }
+        let second = s.step(.Some(first), .Right) ?? Selection { layer: 99, target: 99 }
+        assert first.layer == 0 && second.layer == 1
+        let small = if pair[0].0 == "Small" { first } else { second }
+        assert (s.hover(small) ?? Hover { under: [], over: [], text: "" }).text == "Small: 1 (0%)"
+        assert s.description().contains("Small 1 (0%)")
+    }
+    // Computed rounding noise beside a real slice becomes zero: no slice, not selectable, and the real slice has no outline.
+    let noise = prepared(pie_of(parts([("Noise", 0.1 + 0.2 - 0.3), ("Real", 20.0)])))
+    assert slice_fills(noise).len() == 1 && slice_outlines(noise) == 0
+    assert noise.description() == "Pie chart. Noise 0 (0%), Real 20 (100%)."
+    assert noise.step(.None, .Right) == .Some(Selection { layer: 1, target: 0 })
+    assert noise.step(.Some(Selection { layer: 1, target: 0 }), .Right) == .Some(Selection { layer: 1, target: 0 })
+    // A slice whose own rows sum past LIMIT is skipped with a warning, while two slices of 1e300 split 50/50.
+    let over = prepared(pie_of(parts([("Big", 1e300), ("Big", 1e300), ("Rest", 10.0)])))
+    assert over.warnings == ["Big: skipped 1 with a NaN, infinite or too large value"]
+    assert slice_fills(over).len() == 1 && over.description() == "Pie chart. Rest 10 (100%)."
+    let equal_big = prepared(pie_of(parts([("A", 1e300), ("B", 1e300)])))
+    assert equal_big.warnings.len() == 0 && equal_big.description() == "Pie chart. A 1e300 (50%), B 1e300 (50%)."
+}

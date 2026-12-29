@@ -475,3 +475,13 @@ test "a picked heatmap cell has an outline and a tooltip" {
     let _ = app.send([.Move { x: 140.0, y: 100.0 }])
     assert app.tooltip() && app.shell.core.fb.tris.len() > plain
 }
+
+test "a picked pie slice has an outline, a tooltip, and its label painted over the triangles" {
+    let rows = [Sale { month: "Chrome", revenue: 60.0 }, Sale { month: "Safari", revenue: 40.0 }]
+    let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue })
+    let app = opened(move chart, 400.0, 200.0)
+    assert app.scene.rect_of(ui.key("chart").child("group 0").child("text")) is .Some(_)
+    let plain = app.shell.core.fb.tris.len()
+    let _ = app.send([.Move { x: 250.0, y: 100.0 }])
+    assert app.tooltip() && app.shell.core.fb.tris.len() > plain
+}

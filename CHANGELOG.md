@@ -7,12 +7,13 @@
 - Range bands between two values: `.range_band(rows, x, from, to)`. A band and another layer with the same name share a colour and one legend entry.
 - Bubble charts whose circles show a third number by their area: `.bubble(rows, x, y, size)`.
 - Heatmaps with named rows, one-way and two-way colour scales and a colour strip: `.heatmap(rows, x, y, value)`.
+- Pie and donut charts: `.pie(rows, name, value)` with `hole:` in `PieOpts`.
 - `Chart.z_axis` for the title, scale and number format of values that lie on neither axis.
-- For custom layers: `Mark.band`, `Mark.bubble`, `Mark.cell`, `Target.z` and `Pick.Inside`.
+- For custom layers: `Mark.band`, `Mark.bubble`, `Mark.cell`, `Mark.slice`, `Target.z` and `Pick.Inside`.
 
 ### Changed
 
-- `Mark.Area` has a `both: bool` field, `Mark` has new `Bubble` and `Cell` variants, and `Pick` has a new `Inside` variant. Only code that builds `Mark.Area` directly or matches `Mark` or `Pick` exhaustively has to change.
+- `Mark.Area` has a `both: bool` field, `Mark` has new `Bubble`, `Cell` and `Slice` variants, and `Pick` has a new `Inside` variant. Only code that builds `Mark.Area` directly or matches `Mark` or `Pick` exhaustively has to change.
 
 ## 0.2.0 (not released yet)
 

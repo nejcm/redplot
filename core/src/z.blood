@@ -184,16 +184,21 @@ priv fn add_colour_scale(mut out: Vec<redplot.Shape>, c: redplot.Chart, range: R
 }
 
 // Widens the range of the colours or sizes by the ends the caller set, and says which settings mean nothing here.
-priv fn see_ends(c: redplot.Chart, mut e: Extent, mut warnings: Vec<str>) {
+priv fn see_ends(c: redplot.Chart, mut e: Extent, round: bool, mut warnings: Vec<str>) {
     let o = c.z_axis.clone()
-    if !e.cells && !e.bubbles {
+    if !round && !e.cells && !e.bubbles {
         if is_set(o) && !c.layers.any({ l => l.marks.len() == 0 && l.pick is .Nearest | .Inside }) { warnings.push("z_axis: ignored, because the chart has no colours or sizes") }
         return
     }
     if o.ticks > 0 { warnings.push("z_axis: ticks ignored, because colours and sizes have no ticks") }
-    if !e.cells && o.min is .Some(_) {
-        warnings.push("z_axis: min ignored, because sizes start at zero")
+    let why = if round { "a pie shows shares" } else { "sizes start at zero" }
+    if (round || !e.cells) && o.min is .Some(_) {
+        warnings.push("z_axis: min ignored, because $why")
         o.min = .None
+    }
+    if round && o.max is .Some(_) {
+        warnings.push("z_axis: max ignored, because $why")
+        o.max = .None
     }
     let ends = limits(o, e.z, VALUE_NOISE, .Number, 0, "z_axis", mut warnings)
     for v in [ends.0, ends.1] { if v is .Some(end) { e.z = grow(e.z, end) } }

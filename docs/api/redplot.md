@@ -98,6 +98,27 @@ pub fn Chart.heatmap<T, X: redplot.AxisValue, Z: redplot.Value>(
 
 Adds a grid with a column for each `x` and a row for each `y`, whose cells show `value` as a colour. See [Heatmap](../charts/heatmap).
 
+### Chart.pie
+
+```blood
+pub fn Chart.pie<T, Z: redplot.Value>(
+    move c: redplot.Chart, rows: [T], name: T -> str, value: T -> Z, o: redplot.PieOpts = .{}) -> redplot.Chart
+```
+
+Adds a circle with a slice for each name, clockwise from the top in the order in which the names first appear. See [Pie and donut](../charts/pie).
+
+### PieOpts
+
+```blood
+pub struct PieOpts {
+    hole: f64 = 0.0,
+}
+```
+
+The options of `pie`.
+
+- `hole`: the empty middle of a donut as a share of the radius, at least 0 and below 1.
+
 ### Chart.histogram
 
 ```blood
@@ -213,7 +234,7 @@ Sets the axis of the y values. A second call replaces the first.
 pub fn Chart.z_axis(move c: redplot.Chart, o: redplot.Axis = .{}) -> redplot.Chart
 ```
 
-Sets the title, scale and number format for values that lie on neither axis: the colours of cells and the sizes of bubbles. A second call replaces the first.
+Sets the title, scale and number format for values that lie on neither axis: the colours of cells and the sizes of bubbles and slices. A second call replaces the first.
 
 ### Axis
 
@@ -436,7 +457,7 @@ One selected value: the layer, counted from 0, and the place in that layer. Use 
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64>
 ```
 
-Gives the numbers of the selected rows in the records you gave to the layer: several when they share a bin, or one part of a group or stack. It is empty when the selection no longer exists.
+Gives the numbers of the selected rows in the records you gave to the layer: several when they share a bin, a pie slice, or one part of a group or stack. It is empty when the selection no longer exists.
 
 ### Scene.pick
 
@@ -569,7 +590,7 @@ Adds a text to `Scene.warnings`, after the layer's name.
 pub enum Pick { SharedX, Nearest, Inside }
 ```
 
-How the pointer finds targets: by x only, by the distance in both directions, or by the cell or box under the pointer.
+How the pointer finds targets: by x only, by the distance in both directions, or by the cell, slice or box under the pointer.
 
 ### Target
 
@@ -614,6 +635,7 @@ pub enum Mark {
     Point { at: redplot.At }
     Bubble { at: redplot.At, z: redplot.Pos }
     Cell { at: redplot.At, z: redplot.Pos }
+    Slice { z: redplot.Pos, hole: f64 }
 }
 ```
 
@@ -674,6 +696,14 @@ pub fn Mark.cell(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark
 ```
 
 Makes a cell of a grid whose colour shows `z`.
+
+### Mark.slice
+
+```blood
+pub fn Mark.slice(move z: redplot.Pos, hole: f64 = 0.0) -> redplot.Mark
+```
+
+Makes a slice of a circle whose angle shows `z`.
 
 ### At
 

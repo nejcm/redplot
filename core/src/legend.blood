@@ -25,7 +25,8 @@ priv fn leaders_of(c: redplot.Chart, bands: [bool]) -> Vec<u64> {
     out
 }
 
-priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
+priv fn looks_of(c: redplot.Chart, style: redplot.Style, drawn: [bool] = []) -> Vec<Look> {
+    let round = drawn.len > 0
     let kind: Vec<(bool, bool, bool, bool)> = []
     for l in c.layers {
         // A scatter layer without rows has no marks. It keeps its marker, so that the later ones do not change when its rows arrive.
@@ -36,7 +37,7 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
                 .Path { .. } => { lines = true }
                 .Area { both, .. } => { lines = true; band = band || both }
                 .Point { .. } | .Bubble { .. } => { points = true }
-                .Cell { .. } => {}
+                .Cell { .. } | .Slice { .. } => {}
             }
         }
         kind.push((boxes, lines, points, band))
@@ -52,9 +53,13 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style) -> Vec<Look> {
         let l = c.layers[i]
         let first = leads[i]
         let base = if first == i {
-            let pick = style.palette[next_color % style.palette.len]
-            next_color += 1
-            pick
+            if round && !drawn[i] {
+                style.palette[i % style.palette.len]
+            } else {
+                let pick = style.palette[if round && next_color >= style.palette.len { 1 + (next_color - style.palette.len) % (style.palette.len - 1) } else { next_color % style.palette.len }]
+                next_color += 1
+                pick
+            }
         } else {
             own_colors[first]
         }
