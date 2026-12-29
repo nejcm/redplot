@@ -29,7 +29,7 @@ export default defineConfig({
         items: [
           page('Overview', '/charts/'), page('Bar', '/charts/bar'), page('Horizontal bar', '/charts/horizontal-bar'), page('Range bar', '/charts/range-bar'),
           page('Line', '/charts/line'), page('Area', '/charts/area'), page('Range band', '/charts/range-band'),
-          page('Scatter', '/charts/scatter'), page('Bubble', '/charts/bubble'), page('Heatmap', '/charts/heatmap'), page('Pie and donut', '/charts/pie'), page('Histogram', '/charts/histogram'), page('Box plot', '/charts/box-plot'),
+          page('Scatter', '/charts/scatter'), page('Error bars', '/charts/error-bars'), page('Bubble', '/charts/bubble'), page('Heatmap', '/charts/heatmap'), page('Pie and donut', '/charts/pie'), page('Histogram', '/charts/histogram'), page('Box plot', '/charts/box-plot'),
           page('Combined', '/charts/combined'),
         ],
       },

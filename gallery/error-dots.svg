@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Mean response and one standard deviation</title>
+<desc>Scatter chart. Series: Drug (3 rows). x axis (Dose (mg)): 10 to 40, y axis: 3 to 9, with error bars.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Mean response and one standard deviation</text>
+<rect x="26.05" y="270" width="601.95" height="1" fill="#e2e3e5"/>
+<rect x="26.05" y="232" width="601.95" height="1" fill="#e2e3e5"/>
+<rect x="26.05" y="194" width="601.95" height="1" fill="#e2e3e5"/>
+<rect x="26.05" y="156" width="601.95" height="1" fill="#e2e3e5"/>
+<rect x="26.05" y="118" width="601.95" height="1" fill="#e2e3e5"/>
+<rect x="26.05" y="80" width="601.95" height="1" fill="#e2e3e5"/>
+<rect x="26.05" y="42" width="601.95" height="1" fill="#e2e3e5"/>
+<text x="18.05" y="273.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">3</text>
+<text x="18.05" y="235.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">4</text>
+<text x="18.05" y="197.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">5</text>
+<text x="18.05" y="159.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">6</text>
+<text x="18.05" y="121.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">7</text>
+<text x="18.05" y="83.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">8</text>
+<text x="18.05" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">9</text>
+<path d="M22.05 266.2L30.05 266.2L26.05 266.2L26.05 182.6L22.05 182.6L30.05 182.6" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1.5"/>
+<path d="M222.7 194L230.7 194L226.7 194L226.7 133.2L222.7 133.2L230.7 133.2" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1.5"/>
+<path d="M624 178.8L632 178.8L628 178.8L628 49.6L624 49.6L632 49.6" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="23.55" y="221.9" width="5" height="5" rx="2.5" fill="#2563eb"/>
+<rect x="224.2" y="161.1" width="5" height="5" rx="2.5" fill="#2563eb"/>
+<rect x="625.5" y="111.7" width="5" height="5" rx="2.5" fill="#2563eb"/>
+<text x="26.05" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">10</text>
+<text x="66.18" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">12</text>
+<text x="106.31" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">14</text>
+<text x="146.44" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">16</text>
+<text x="186.57" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">18</text>
+<text x="226.7" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">20</text>
+<text x="266.83" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">22</text>
+<text x="306.96" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">24</text>
+<text x="347.09" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">26</text>
+<text x="387.22" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">28</text>
+<text x="427.35" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">30</text>
+<text x="467.48" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">32</text>
+<text x="507.61" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">34</text>
+<text x="547.74" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">36</text>
+<text x="587.87" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">38</text>
+<text x="628" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">40</text>
+<text x="327.03" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Dose (mg)</text>
+</svg>

@@ -21,7 +21,8 @@
 - Logarithmic scales are base 10 only (no symmetric log for zero or negative values), and are not available on y for bars, areas and stacks, on x for bars, boxes and heatmaps, or for categories, times, colours and sizes (`z_axis`).
 - A function that returns a constant needs its type: `{ r => 4.0f64 }`.
 - Names of months and weekdays are English.
-- `by` cannot use variables from outside. Every name is a layer of its own, so keep it to a few dozen names.
+- Neither `by` nor `error_bar` can use variables from outside. Every name given by `by` is a layer of its own, so keep it to a few dozen names.
+- Stacks and 100% stacks have no [error bars](./charts/error-bars). Use grouped bars to show intervals side by side.
 - Charts are made for up to about 10,000 points per chart, and heatmaps for up to about 150 × 150 cells in live charts. Larger ones work, but get slower.
 - In a heatmap, when two rows fall in the same cell the first usable value is kept and the later one is skipped with a warning. Add rows up beforehand if you want sums or averages.
 - In a heatmap, values smaller than a trillionth (10<sup>-12</sup>) of the largest value count as zero for the colour scale and cell numbers.

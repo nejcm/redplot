@@ -16,6 +16,7 @@ Options are labels after the functions, such as `name: "Revenue"`.
 | `by` | A function that names the series of a row, for [many series from one table](./combined#one-table-many-series) | one series |
 | `place` | How the bars of several layers share the chart: [`.Grouped`](#side-by-side), [`.Stacked`](#stacked) or [`.Percent`](#shares-of-100) | `.Overlaid`: over each other |
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
+| `error_bar` | The two ends of an [error bar](./error-bars) for each row | none |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
 <<< ../../demo/src/docs.blood#bar-color

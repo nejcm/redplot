@@ -58,6 +58,8 @@ pub struct Style {
     priv line_width: f64
     priv line_join: str
     priv halo: f64
+    priv error_width: f64
+    priv error_cap: f64
     priv dashed: [f64; 2]
     priv dotted: [f64; 2]
     priv dash_dot: [f64; 4]
@@ -216,6 +218,8 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         line_join: "round"
         // The page's colour on each side of a line or dot over bars, where both can be equally bright.
         halo: 1.5
+        error_width: 1.5
+        error_cap: 8.0
         // Lengths drawn and left out in turn.
         dashed: [6.0, 4.0]
         dotted: [2.0, 3.0]

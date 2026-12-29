@@ -12,6 +12,7 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 
 Each value stands behind the key its layer has in the legend: a short line with its dash, a marker, a square, or a pale strip for a range band.
 
+- An [error bar](../charts/error-bars) adds its ends after the value, as in `Drug 5.8 (5 to 6.6)`. A click still gives the same row.
 - Bars, lines and areas: the tooltip lists all of their values at the same x.
 - Parts of [100%](../charts/bar#shares-of-100): it adds the share, as in `40 (25%)`.
 - [Range bars](../charts/range-bar) and [range bands](../charts/range-band): it shows both ends, as in `10 to 40`, one value if they are equal, or only the upper end if every value starts at zero.

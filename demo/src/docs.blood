@@ -267,37 +267,7 @@ fn prices() -> redplot.Chart {
     // #endregion candle-use
 }
 
-// #region error-bars
-struct Trial { dose: str, mean: f64, low: f64, high: f64 }
-
-fn at(t: Trial, y: f64) -> redplot.At { redplot.At.new(redplot.Pos.cat(t.dose.clone(), 0.0), redplot.Pos.num(y)) }
-
-fn error_bars(trials: [Trial]) -> redplot.Layer {
-    let marks: Vec<redplot.Mark> = []
-    let targets: Vec<redplot.Target> = []
-    for i in 0..trials.len {
-        let t = trials[i]
-        marks.push(redplot.Mark.path([at(t, t.low), at(t, t.high)]))
-        marks.push(redplot.Mark.point(at(t, t.mean)))
-        let x = redplot.Pos.cat(t.dose.clone(), 0.0)
-        targets.push(redplot.Target.box(x.clone(), x.clone(), redplot.Pos.num(t.low), redplot.Pos.num(t.high), [i]))
-    }
-    redplot.layer("Range", .SharedX, marks, targets).dash(.Solid)
-}
-// #endregion error-bars
-
-fn error_bar_chart() -> redplot.Chart {
-    // #region error-bars-use
-    let trials: Vec<Trial> = [
-        Trial { dose: "10 mg", mean: 4.2, low: 3.1, high: 5.6 },
-        Trial { dose: "20 mg", mean: 5.8, low: 4.9, high: 6.4 },
-        Trial { dose: "40 mg", mean: 7.1, low: 5.2, high: 8.8 },
-    ]
-    redplot.new()
-        .bar(trials, { r => r.dose.clone() }, { r => r.mean }, name: "Mean")
-        .add(error_bars(trials))
-    // #endregion error-bars-use
-}
+fn error_bar_chart() -> redplot.Chart { demo.gallery.error_bars() }
 
 test "the examples draw without a warning" {
     let (numbers, categories) = years([Year { year: 2024, revenue: 3.0 }, Year { year: 2025, revenue: 4.0 }])

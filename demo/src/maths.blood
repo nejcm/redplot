@@ -103,8 +103,36 @@ fn show_sizes(kind: str, sizes: [f64], in_slots: bool, across: bool, z: redplot.
     show("sizes $kind", lines, c.z_axis(z.clone()).numbers(marks.clone()), w, h)?
 }
 
+struct ErrorRow { group: str, x: f64, y: f64, ends: Option<(f64, f64)> }
+
+fn show_errors(across: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let rows: Vec<ErrorRow> = [
+        ErrorRow { group: "A", x: 1.0, y: 5.0, ends: .Some((1.0, 8.0)) },
+        ErrorRow { group: "B", x: 1.0, y: 9.0, ends: .Some((12.0, 7.0)) },
+        ErrorRow { group: "A", x: 2.0, y: 7.0, ends: .None },
+        ErrorRow { group: "B", x: 2.0, y: 4.0, ends: .Some((std.f64.NAN, 6.0)) },
+        ErrorRow { group: "A", x: 3.0, y: 6.0, ends: .Some((-2.0, 11.0)) },
+        ErrorRow { group: "B", x: 3.0, y: 8.0, ends: .Some((3.0, 100.0)) },
+    ]
+    let lines: Vec<str> = []
+    for r in rows {
+        let ends = match r.ends { .Some((a, b)) => "$a\t$b", .None => "none\tnone" }
+        lines.push("${r.group}\t${r.x}\t${r.y}\t$ends")
+    }
+    for kind in ["grouped", "overlaid", "dots", "line", "log"] {
+        let o: redplot.Opts<ErrorRow> = .{ horizontal: across, error_bar: { r => r.ends }, by: { r => r.group.clone() }, place: if kind == "grouped" { .Grouped } else { .Overlaid } }
+        let c = match kind {
+            "grouped" | "overlaid" => redplot.new().bar(rows, { r => r.x }, { r => r.y }, o)
+            "line" => redplot.new().line(rows, { r => r.x }, { r => r.y }, o)
+            _ => redplot.new().scatter(rows, { r => r.x }, { r => r.y }, o).y_axis(log: kind == "log")
+        }
+        show("error $kind ${if across { "horizontal" } else { "upright" }}", lines, c.legend(false), 1200.0, 1200.0)?
+    }
+}
+
 /// Prints tables and their charts for `scripts/check-maths.py`. Charts are 10,000 pixels long along the values, because an SVG has two decimals.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for across in [false, true] { show_errors(across)? }
     let seed: u64 = 1
     for (mark, place) in [("bar", redplot.Place.Grouped), ("bar", redplot.Place.Stacked), ("bar", redplot.Place.Percent), ("area", redplot.Place.Stacked), ("area", redplot.Place.Percent)] {
         for across in [false, true] {

@@ -74,6 +74,43 @@ fn bar_line() -> redplot.Chart {
 }
 // #endregion bar-line
 
+// #region error-bars
+struct Trial { dose: str, group: str, mean: f64, low: f64, high: f64 }
+
+fn error_bars() -> redplot.Chart {
+    let rows: Vec<Trial> = [
+        Trial { dose: "10 mg", group: "Drug", mean: 4.2, low: 3.1, high: 5.3 },
+        Trial { dose: "10 mg", group: "Placebo", mean: 3.1, low: 2.2, high: 4.0 },
+        Trial { dose: "20 mg", group: "Drug", mean: 5.8, low: 5.0, high: 6.6 },
+        Trial { dose: "20 mg", group: "Placebo", mean: 3.4, low: 2.2, high: 4.6 },
+        Trial { dose: "40 mg", group: "Drug", mean: 7.1, low: 5.4, high: 8.8 },
+        Trial { dose: "40 mg", group: "Placebo", mean: 2.9, low: 2.2, high: 3.6 },
+    ]
+    redplot.new()
+        .bar(rows, { r => r.dose.clone() }, { r => r.mean },
+            by: { r => r.group.clone() }, place: .Grouped,
+            error_bar: { r => .Some((r.low, r.high)) })
+        .title("Mean response by dose and group, one standard deviation")
+}
+// #endregion error-bars
+
+// #region error-dots
+struct Response { dose: f64, mean: f64, sd: f64 }
+
+fn error_dots() -> redplot.Chart {
+    let rows: Vec<Response> = [
+        Response { dose: 10.0, mean: 4.2, sd: 1.1 },
+        Response { dose: 20.0, mean: 5.8, sd: 0.8 },
+        Response { dose: 40.0, mean: 7.1, sd: 1.7 },
+    ]
+    redplot.new()
+        .scatter(rows, { r => r.dose }, { r => r.mean }, name: "Drug",
+            error_bar: { r => .Some((r.mean - r.sd, r.mean + r.sd)) })
+        .x_axis(title: "Dose (mg)")
+        .title("Mean response and one standard deviation")
+}
+// #endregion error-dots
+
 // #region scatter
 struct Trip { km: f64, minutes: f64 }
 
@@ -487,6 +524,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
         ("pie", pie()), ("donut", donut()), ("box-plot", box_plot()), ("box-plot-grouped", box_plot_grouped()),
+        ("error-bars", error_bars()), ("error-dots", error_dots()),
         ("reference-lines", reference_lines()), ("log", log()), ("formats", formats()),
     ]
 }

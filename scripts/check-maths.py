@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts, their dates, numbers and example circles again from their rows, and compares it with the SVG. Exits 1 on any difference.
+"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts, their error bars, dates, numbers and example circles again from their rows, and compares it with the SVG. Exits 1 on any difference.
 
 The rules come from docs/charts and docs/guides, never from the library's code: a mistake copied from there would go unseen.
 """
@@ -25,6 +25,7 @@ BASELINE = Fraction("0.35")  # a text stands this share of its size below its mi
 errors = []
 counts = {
     "bars": 0,
+    "error bars": 0,
     "area corners": 0,
     "bins": 0,
     "slices": 0,
@@ -923,9 +924,53 @@ def check_sizes(lines, svg, kind):
     expect(fits, f"the example circles are {[float(k) for k in keys]}, not {[float(v) for v in wanted]}")
 
 
+def check_error(lines, svg, kind, across):
+    xs, ys, _, drawn, _ = read(svg, across, legend=False)
+    along = line_through([(number(t), p) for t, p in xs], True)
+    labels = [(number(t), p) for t, p in ys]
+    pixel = line_through(labels, across, log=kind == "log")
+    values = [v for v, _ in labels]
+    rows = [line.split("\t")[1:] for line in lines]
+    if kind == "grouped":
+        # Rows are in x order, with both groups at every x. Grid lines are one pixel thick.
+        bars = sorted(sum(bounds[0]) / 2 for tag, _, bounds, *_ in drawn if tag == "rect" and bounds[1][1] - bounds[1][0] > 1)
+        expect(len(bars) == len(rows), f"{len(bars)} grouped bars for {len(rows)} rows")
+    wanted = []
+    for i, (_, x, _, low, high) in enumerate(rows):
+        if low in ("none", "NaN") or high in ("none", "NaN"):
+            continue
+        lo, hi = sorted((number(low), number(high)))
+        if kind == "log" and lo <= 0:
+            continue
+        expect(min(values) <= lo <= hi <= max(values), f"{lo} to {hi} outside axis")
+        middle = bars[i] if kind == "grouped" else along(number(x))
+        wanted.append((middle, *sorted((pixel(lo), pixel(hi)))))
+    found = []
+    for tag, _, points, filled, _, width, *_ in drawn:
+        if tag != "path" or filled or width != Fraction("1.5"):
+            continue
+        ends = sorted(set(y for x, y in points))
+        expect(len(ends) == 2, f"unexpected ends {ends}")
+        centres = []
+        for end in ends:
+            cap = [x for x, y in points if y == end]
+            expect(close(max(cap) - min(cap), 8), f"wrong cap width at {end}")
+            centres.append((min(cap) + max(cap)) / 2)
+        expect(close(centres[0], centres[-1]), "caps do not line up")
+        stems = [(a, b) for a, b in zip(points, points[1:]) if a[1] != b[1]]
+        expect(len(stems) == 1 and all(close(x, centres[0]) for x, _ in stems[0]), "stem misses the cap centre")
+        found.append((centres[0], ends[0], ends[-1]))
+    expect(len(found) == len(wanted), f"{len(found)} error bars, expected {len(wanted)}")
+    for actual, expected in zip(sorted(found), sorted(wanted)):
+        counts["error bars"] += 1
+        expect(all(close(a, b) for a, b in zip(actual, expected)), f"error bar {actual}, expected {expected}")
+
+
 def check(lines, svg):
     words = case.split()
     mark = words[0]
+    if mark == "error":
+        return check_error(lines, svg, words[1], words[2] == "horizontal")
     if mark == "pie":
         return check_pie(lines, svg, Fraction(words[1]))
     if mark == "bubble":

@@ -193,7 +193,17 @@ priv fn value_text(p: Plot, own: Series, j: u64, noise: f64) -> str {
     let value = own.spots[j].value
     let (share, from): (Option<f64>, Option<f64>) = if own.placed.get_view(j) is .Some(t) { (t.share, t.from) } else { (.None, .None) }
     if from is .Some(start) { return span(said(start, noise, p.y_format, p.numbers, p.y_from), said(value, noise, p.y_format, p.numbers, p.y_from)) }
-    let .Some(share) = share else { return said(value, noise, p.y_format, p.numbers, p.y_from) }
+    let .Some(share) = share else {
+        let text = said(value, noise, p.y_format, p.numbers, p.y_from)
+        for b in own.errors {
+            if b.target != own.spots[j].target { continue }
+            let low = said(b.low, noise, p.y_format, p.numbers, p.y_from)
+            let high = said(b.high, noise, p.y_format, p.numbers, p.y_from)
+            text.push(" (${span(low, high)})")
+            break
+        }
+        return text
+    }
     "${said(value, if std.f64.abs(share) < VALUE_NOISE { std.f64.INFINITY } else { 0.0 }, p.part_format, p.numbers)} (${share_text(share, p.numbers)})"
 }
 

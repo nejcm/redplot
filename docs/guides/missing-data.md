@@ -44,6 +44,12 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `skipped 1 whose cell already has a value` | Two heatmap rows fell in the same cell; add them up beforehand if you want a sum or average |
 | `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x, and do not mix numeric-y layers with a heatmap |
 | `skipped 1 without a partner at the same x on the other edge` | In a custom area, give both edges the same x values |
+| `error bars ignored, because stacks cannot have them` | Use grouped bars or plain areas |
+| `error bars ignored, because only bars from zero, lines, areas and dots can have them` | Leave out `error_bar` or use a [layer that supports it](../charts/error-bars) |
+| `error bars: skipped 2 with a NaN, infinite or too large end` | Return `.None` for a missing interval |
+| `error bars: skipped 2 that a log axis cannot show, because they are not above zero` | Use positive ends or a linear axis |
+| `error bars: skipped 2 of rows that share one bar` | Work out the interval for the sum and give one row for that bar |
+| `error bars: 2 without their value inside; give the two ends, not a distance` | For a symmetric interval, subtract and add the distance to get its ends |
 | `drawn vertically, like the first layer` | Put `horizontal: true` on the first layer |
 | `dash ignored, because the layer has no lines` | Leave `dash` out |
 | `marker ignored, because the layer has no dots` | Leave `marker` out |

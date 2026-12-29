@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 (not released yet)
+
+### New
+
+- Error bars on bars, grouped bars, lines, plain areas and dots. Give both ends with `error_bar: { r => .Some((r.low, r.high)) }`.
+
+### Changed
+
+- The error bars page replaces the custom layer recipe. Existing custom layers still work.
+
 ## 0.5.0 (not released yet)
 
 ### New

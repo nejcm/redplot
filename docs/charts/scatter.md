@@ -14,6 +14,7 @@
 | `by` | A function that names the series of a row, for [many series from one table](./combined#one-table-many-series) | one series |
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `marker` | `.Circle`, `.Square`, `.Ring` (hollow circle) or `.Frame` (hollow square) | `.Auto`: a shape no earlier scatter or bubble layer has, the first one circles |
+| `error_bar` | The two ends of an [error bar](./error-bars) for each row | none |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
 Dots have no lines, so `step` and `dash` are ignored with a [warning](../guides/missing-data#warnings).

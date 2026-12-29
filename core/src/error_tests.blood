@@ -1,0 +1,97 @@
+namespace redplot
+
+fn error_paths(s: redplot.Scene) -> Vec<Vec<redplot.Pt>> {
+    let out: Vec<Vec<redplot.Pt>> = []
+    for shape in s.shapes {
+        if shape is .Path { pts, width, .. } && width == 1.5 { out.push(pts.clone()) }
+    }
+    out
+}
+
+test "horizontal error bars sit on their own grouped bars and extend the axis" {
+    let rows = [4.0f64]
+    let s = prepared(redplot.new().legend(false).margins(left: .Some(40.0), right: .Some(12.0))
+        .bar(rows, { _ => "Jan" }, { y => y }, place: .Grouped, horizontal: true, error_bar: { _ => .Some((2.0, 6.0)) })
+        .bar(rows, { _ => "Jan" }, { y => y }, place: .Grouped, color: .Some(GREEN), error_bar: { _ => .Some((8.0, 3.0)) }))
+    assert boxes(s, BLUE) == [(40.0, 33.0, 200.0, 78.0)]
+    assert boxes(s, GREEN) == [(40.0, 113.0, 200.0, 78.0)]
+    let paths = error_paths(s)
+    assert paths.len() == 2
+    assert paths[0] == [Pt { x: 140.0, y: 68.0 }, Pt { x: 140.0, y: 76.0 }, Pt { x: 140.0, y: 72.0 }, Pt { x: 340.0, y: 72.0 }, Pt { x: 340.0, y: 68.0 }, Pt { x: 340.0, y: 76.0 }]
+    assert paths[1] == [Pt { x: 190.0, y: 148.0 }, Pt { x: 190.0, y: 156.0 }, Pt { x: 190.0, y: 152.0 }, Pt { x: 440.0, y: 152.0 }, Pt { x: 440.0, y: 148.0 }, Pt { x: 440.0, y: 156.0 }]
+    assert s.description().contains("x axis: 0 to 8")
+}
+
+test "error bars warn when skipped or outside their value" {
+    let rows = [4.0f64, 5.0]
+    let cases: Vec<(redplot.Chart, str, u64)> = [
+        (redplot.new().scatter(rows, { y => y }, { y => y }, error_bar: { _ => .Some((std.f64.NAN, 6.0)) }),
+            "Layer 1: error bars: skipped 2 with a NaN, infinite or too large end", 0),
+        (redplot.new().line(rows, { y => y }, { y => y }, error_bar: { _ => .Some((0.0, 6.0)) }).y_axis(log: true),
+            "Layer 1: error bars: skipped 2 that a log axis cannot show, because they are not above zero", 0),
+        (redplot.new().bar(rows, { _ => "Jan" }, { y => y }, place: .Grouped, error_bar: { _ => .Some((2.0, 6.0)) }),
+            "Layer 1: error bars: skipped 2 of rows that share one bar", 0),
+        (redplot.new().bar(rows, { y => y }, { y => y }, place: .Stacked, error_bar: { _ => .Some((2.0, 6.0)) }),
+            "Layer 1: error bars ignored, because stacks cannot have them", 0),
+        (redplot.new().range_bar(rows, { y => y }, { _ => 1.0f64 }, { y => y }, error_bar: { _ => .Some((2.0, 6.0)) }),
+            "Layer 1: error bars ignored, because only bars from zero, lines, areas and dots can have them", 0),
+        (redplot.new().area(rows, { y => y }, { y => y }, error_bar: { _ => .Some((1.0, 2.0)) }),
+            "Layer 1: error bars: 2 without their value inside; give the two ends, not a distance", 2),
+    ]
+    for (chart, warning, count) in cases {
+        let s = prepared(chart)
+        assert s.warnings == [warning.clone()]
+        assert error_paths(s).len() == count
+    }
+}
+
+test "error bars follow the row in the tooltip and the axes in the description" {
+    let rows = ["Jan", "Feb", "Mar"]
+    let s = prepared(redplot.new().bar(rows, { m => m.clone() }, { m => if m == "Mar" { 4.0f64 } else { 5.8 } }, name: "Drug",
+        error_bar: { m => match m { "Jan" => .Some((5.0, 6.6)), "Feb" => .None, _ => .Some((4.0, 4.0)) } }))
+    assert s.warnings.len() == 0
+    assert s.description().ends_with(", with error bars.")
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(a) && a.text == "Jan: Drug 5.8 (5 to 6.6)"
+    assert s.hover(Selection { layer: 0, target: 1 }) is .Some(b) && b.text == "Feb: Drug 5.8"
+    assert s.hover(Selection { layer: 0, target: 2 }) is .Some(c) && c.text == "Mar: Drug 4 (4)"
+    assert error_paths(s)[1].len() == 2
+}
+
+test "bar names stay clear of error bars inside and beyond the bar" {
+    let rows = [4.0f64]
+    let s = prepared(redplot.new().legend(false).y_axis(max: .Some(10.0))
+        .bar(rows, { _ => "Jan" }, { y => y }, name: "Drug", place: .Grouped, error_bar: { _ => .Some((2.0, 6.0)) })
+        .bar(rows, { _ => "Jan" }, { y => y }, name: "Placebo", place: .Grouped, error_bar: { _ => .Some((0.5, 7.0)) }))
+    let names: Vec<(str, f64)> = []
+    for shape in s.shapes {
+        if shape is .Text { text, y, .. } && (text == "Drug" || text == "Placebo") { names.push((text.clone(), y)) }
+    }
+    assert names == [("Drug", 192.0), ("Placebo", 65.0)]
+}
+
+fn error_edges(s: redplot.Scene) -> Vec<Vec<redplot.Pt>> {
+    let edges: Vec<Vec<redplot.Pt>> = []
+    for shape in s.shapes {
+        if shape is .Path { pts, width, .. } && width == 4.5 { edges.push(pts.clone()) }
+    }
+    edges
+}
+
+test "the edge of an error bar extends equally past both ends of each cap" {
+    let rows = [4.0f64]
+    let s = prepared(redplot.new().legend(false).y_axis(max: .Some(8.0))
+        .bar(rows, { _ => "Jan" }, { y => y }, error_bar: { _ => .Some((2.0, 6.0)) }))
+    let edges = error_edges(s)
+    assert edges.contains([Pt { x: 234.5, y: 162.0 }, Pt { x: 245.5, y: 162.0 }])
+    assert edges.contains([Pt { x: 234.5, y: 62.0 }, Pt { x: 245.5, y: 62.0 }])
+}
+
+test "a narrow bar keeps its error bar without an edge and limits the cap to its width" {
+    let rows = [i for i in 0u64..40]
+    let s = prepared(redplot.new().legend(false).bar(rows, { i => "$i" }, { _ => 4.0f64 }, error_bar: { _ => .Some((2.0, 6.0)) }))
+    assert error_edges(s).len() == 0
+    let paths = error_paths(s)
+    assert paths.len() == 40
+    assert bars(s)[0].1 == 7.0
+    assert paths[0][0].x == 41.5 && paths[0][1].x == 48.5
+}

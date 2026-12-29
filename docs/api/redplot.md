@@ -165,6 +165,7 @@ pub struct Opts<T> {
     color: Option<redplot.Rgba> = .None,
     dash: redplot.Dash = .Auto,
     marker: redplot.Marker = .Auto,
+    error_bar: fn(T) -> Option<(f64, f64)> = no_error_bar(),
 }
 ```
 
@@ -178,6 +179,7 @@ The options of `bar`, `range_bar`, `box_plot`, `line`, `area`, `range_band`, `sc
 - `color`: replaces the colour from the style.
 - `dash`: how lines and the edges of areas and range bands are broken up. Bars, box plots, scatter and bubble layers ignore it with a warning.
 - `marker`: the shape of dots, bubbles and box plot outliers. Bars ignore it with a warning.
+- `error_bar`: returns `.Some((low, high))` for an [error bar](../charts/error-bars) in y-axis units, or `.None` for no interval. Works on bars from zero, grouped bars, lines, plain areas and dots. Like `by`, it cannot use variables from outside.
 
 ### Place
 

@@ -86,6 +86,12 @@ Several layers on the same axes, also [one series per name from a single table](
 
 <Chart name="bar-line" alt="Bars of monthly revenue with a line for the goal" />
 
-## [Candlesticks and error bars](../guides/custom-layers)
+## [Error bars](./error-bars)
 
-Built as custom layers from the same public marks.
+Show an interval for each value on bars, lines, plain areas or dots.
+
+<Chart name="error-bars" alt="Mean response and one standard deviation by dose and group" />
+
+## [Candlesticks](../guides/custom-layers)
+
+A custom layer built from the same public marks.

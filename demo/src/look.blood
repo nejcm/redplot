@@ -323,6 +323,60 @@ fn no_names() -> redplot.Chart {
     redplot.new().line(load, { r => r.day }, { r => r.value })
 }
 
+struct Trial { dose: str, group: str, mean: f64, sd: f64 }
+
+fn trials() -> Vec<Trial> {
+    [
+        Trial { dose: "10 mg", group: "Drug", mean: 4.2, sd: 1.1 }, Trial { dose: "10 mg", group: "Placebo", mean: 3.1, sd: 0.9 },
+        Trial { dose: "20 mg", group: "Drug", mean: 5.8, sd: 0.8 }, Trial { dose: "20 mg", group: "Placebo", mean: 3.4, sd: 1.2 },
+        Trial { dose: "40 mg", group: "Drug", mean: 7.1, sd: 1.7 }, Trial { dose: "40 mg", group: "Placebo", mean: 2.9, sd: 0.7 },
+    ]
+}
+
+fn error_grouped() -> redplot.Chart {
+    redplot.new()
+        .bar(trials(), { r => r.dose.clone() }, { r => r.mean }, by: { r => r.group.clone() }, place: .Grouped, error_bar: { r => .Some((r.mean - r.sd, r.mean + r.sd)) })
+        .title("Response by dose and group")
+}
+
+fn error_grouped_horizontal() -> redplot.Chart {
+    redplot.new()
+        .bar(trials(), { r => r.dose.clone() }, { r => r.mean }, by: { r => r.group.clone() }, place: .Grouped, horizontal: true, error_bar: { r => .Some((r.mean - r.sd, r.mean + r.sd)) })
+        .title("Response by dose and group")
+}
+
+struct Lab { x: f64, y: f64, low: f64, high: f64, group: str }
+
+fn labs() -> Vec<Lab> {
+    let out: Vec<Lab> = []
+    for i in 0u64..8 {
+        let x = i.to_f64() + 1.0
+        out.push(Lab { x, y: 10.0 + 4.0 * x, low: 7.0 + 3.6 * x, high: 12.0 + 4.7 * x, group: "Lab A" })
+        out.push(Lab { x: x + 0.3, y: 38.0 - 2.0 * x, low: 33.0 - 1.8 * x, high: 41.0 - 1.9 * x, group: "Lab B" })
+    }
+    out
+}
+
+fn error_lines() -> redplot.Chart {
+    redplot.new()
+        .line(labs(), { r => r.x }, { r => r.y }, by: { r => r.group.clone() }, error_bar: { r => .Some((r.low, r.high)) })
+        .title("Two labs")
+}
+
+fn error_log() -> redplot.Chart {
+    redplot.new()
+        .scatter(labs(), { r => r.x }, { r => r.y }, by: { r => r.group.clone() }, error_bar: { r => .Some((if r.x == 3.0 { -1.0 } else { r.low }, r.high)) })
+        .y_axis(log: true)
+        .title("Two labs, log")
+}
+
+fn error_mixed() -> redplot.Chart {
+    redplot.new()
+        .bar(trials(), { r => r.dose.clone() }, { r => -r.mean }, by: { r => r.group.clone() }, place: .Grouped, error_bar: { r => .Some((-r.mean - r.sd, -r.mean + r.sd)) })
+        .line(trials().filter { t => t.group == "Drug" }, { r => r.dose.clone() }, { r => 1.0 - r.mean }, name: "Goal", error_bar: { r => .Some((0.5 - r.mean, 1.5 - r.mean)) })
+        .title("Negative bars and a line over them")
+}
+
 fn charts() -> Vec<(str, redplot.Chart)> {
     let all = demo.gallery.charts()
     all.push(("overlapping-bars", overlapping_bars()))
@@ -354,6 +408,11 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     all.push(("bubble-narrow", bubble_narrow()))
     all.push(("no-name", no_names().title("No name and no axis titles")))
     all.push(("no-name-titles", no_names().x_axis(title: "Hour").y_axis(title: "Load").title("No name, but axis titles")))
+    all.push(("error-grouped", error_grouped()))
+    all.push(("error-grouped-horizontal", error_grouped_horizontal()))
+    all.push(("error-lines", error_lines()))
+    all.push(("error-log", error_log()))
+    all.push(("error-mixed", error_mixed()))
     all
 }
 
