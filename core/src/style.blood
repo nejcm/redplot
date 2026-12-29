@@ -113,6 +113,14 @@ pub fn themed(background: redplot.Rgba, text: redplot.Rgba) -> redplot.Style {
 
 pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
 
+// Sizes stay `day`'s, so both lay a chart out alike. A new colour field belongs in this list.
+priv fn recolored(day: redplot.Style, night: redplot.Style) -> redplot.Style {
+    Style {
+        palette: night.palette, one_way: night.one_way, two_ways: night.two_ways, background: night.background, text: night.text, muted: night.muted,
+        grid: night.grid, band: night.band, rule: night.rule, tip_fill: night.tip_fill, tip_border: night.tip_border, ..day.clone()
+    }
+}
+
 priv fn pattern(s: redplot.Style, d: redplot.Dash) -> Vec<f64> {
     match d {
         .Auto | .Solid => []

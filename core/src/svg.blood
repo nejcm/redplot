@@ -3,12 +3,12 @@ namespace redplot
 // Larger sizes and coordinates only print long numbers that renderers cannot use.
 priv const FAR: f64 = 1e7
 
-/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it. `dark` adds the colours for readers who prefer a dark page.
+/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it. `dark` adds its colours, and nothing else of it, for readers who prefer a dark page.
 pub struct SvgOpts { resize: bool = false, dark: Option<redplot.Style> = .None }
 
 /// `Chart.scene` with estimated text widths, as SVG text.
 pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str {
-    let night: Option<redplot.Scene> = if o.dark is .Some(dark) { .Some(c.scene(w, h, dark, redplot.estimate)) } else { .None }
+    let night: Option<redplot.Scene> = if o.dark is .Some(dark) { .Some(c.scene(w, h, recolored(style, dark), redplot.estimate)) } else { .None }
     document(c.scene(w, h, style, redplot.estimate), o.resize, night)
 }
 
@@ -35,7 +35,7 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -
     push_escaped(mut out, s.description)
     out.push("</desc>\n")
     let page = page_of(s)
-    // Styles differ only in their colours, so both scenes have the same shapes in the same order.
+    // `Chart.svg` lays both out with the same sizes, so they have the same shapes in the same order.
     if night is .Some(dark) && dark.shapes.len() == s.shapes.len() {
         let rules: Set<str> = Set.new()
         let body: str = ""

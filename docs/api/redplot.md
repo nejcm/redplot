@@ -444,7 +444,7 @@ pub struct SvgOpts {
 The options of `Chart.svg`.
 
 - `resize`: with `true`, writes `width="100%"` with no `height` and keeps the `viewBox`, so the picture fills its container and its text grows and shrinks with it.
-- `dark`: a second style for readers who prefer a dark page. The file then holds [both looks](../guides/themes#one-svg-for-light-and-dark).
+- `dark`: a second style for readers who prefer a dark page. Only its colours are used. The file then holds [both looks](../guides/themes#one-svg-for-light-and-dark).
 
 ### SceneSvgOpts
 
