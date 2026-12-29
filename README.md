@@ -154,6 +154,8 @@ blood build charts.live.main -o live
 
 The documentation site has every chart with its code, guides, the API and the full list of limits, and its charts can be tried in the browser. Its source is in [`docs/`](docs/). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
 
+redplot's charts are inspired by other libraries, such as TanStack Charts and Apache ECharts.
+
 ## Working on redplot
 
 In a fresh clone, on macOS, or on Linux with Clang 19 or newer:
