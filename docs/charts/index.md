@@ -8,6 +8,10 @@ Compares amounts between categories, or over a few dates.
 
 <Chart name="bar" alt="Vertical bars of monthly revenue, January to August" />
 
+Several series can stand [side by side](./bar#side-by-side), [on top of each other](./bar#stacked) or as [shares of 100%](./bar#shares-of-100):
+
+<Chart name="bar-stacked" alt="Monthly revenue of four shops on top of each other, with a line for the plan" />
+
 ## [Horizontal bar](./horizontal-bar)
 
 The same bars on their side, with room for long names.
@@ -22,7 +26,7 @@ Shows how values change along x.
 
 ## [Area](./area)
 
-A line filled down to zero, for amounts.
+A line filled down to zero, for amounts. Several can be [stacked](./area#stacked).
 
 <Chart name="area" alt="A filled area of signups per week" />
 

@@ -3,9 +3,9 @@ namespace redplot
 /// What the chart shows, in words: the text given to `Chart.describe`, or a generated one.
 pub fn Scene.description(s: redplot.Scene) -> str { s.description.clone() }
 
-priv fn description(c: redplot.Chart, shown: str) -> str {
+priv fn description(c: redplot.Chart, ways: [Way], shown: str) -> str {
     if c.description != "" { return c.description.clone() }
-    let out = heading(c)
+    let out = heading(c, ways)
     for i in 0..c.layers.len() {
         let rows = c.layers[i].targets.len()
         out.push(if i == 0 { ". Series: " } else { ", " })
@@ -17,10 +17,11 @@ priv fn description(c: redplot.Chart, shown: str) -> str {
 }
 
 // Named after the marks, because a layer does not say what type of chart it is.
-priv fn heading(c: redplot.Chart) -> str {
+priv fn heading(c: redplot.Chart, ways: [Way]) -> str {
     let kinds: Vec<str> = []
-    for l in c.layers {
-        let .Some(kind) = kind_name(l) else { continue }
+    for i in 0..c.layers.len() {
+        let .Some(name) = kind_name(c.layers[i]) else { continue }
+        let kind = "${match ways[i].place { .Overlaid => "", .Grouped => "grouped ", .Stacked => "stacked ", .Percent => "100% stacked " }}$name"
         if !kinds.contains(kind) { kinds.push(move kind) }
     }
     if kinds.len() == 0 { return "Chart" }

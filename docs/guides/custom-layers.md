@@ -45,6 +45,15 @@ A target is a place that can be selected, together with the number of its row. A
 
 `Pick` says how the pointer finds targets: `.SharedX` by x only, as bars and lines do, or `.Nearest` in both directions, as dots do.
 
+## Place
+
+`.place(.Grouped)`, `.Stacked` or `.Percent` puts the layer beside or on top of the [other bars or areas](../charts/bar#groups-and-stacks). It works for two kinds of layers:
+
+- boxes from y 0, over a whole category (`shift` from -0.5 to 0.5), or with the same number or time as `x0` and `x1`
+- areas whose lower edge is 0, which cannot be grouped
+
+All of the layer's marks must be of one kind. Any other layer is drawn as it is, with a [warning](./missing-data#warnings). The values come from the marks, and the row numbers from the targets with a value at the same x.
+
 ## Look
 
 `color`, `dash`, `marker` and `horizontal` change a finished layer. Without a dash of its own, a layer with lines takes the next free pattern. Candlesticks call `.dash(.Solid)` to avoid that.

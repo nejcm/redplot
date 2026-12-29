@@ -1,0 +1,328 @@
+namespace redplot
+
+struct Entry { month: str, value: Option<f64> }
+
+const GREEN: redplot.Rgba = Rgba { r: 22, g: 163, b: 74, a: 1.0 }
+const YELLOW: redplot.Rgba = Rgba { r: 251, g: 191, b: 36, a: 1.0 }
+const RED: redplot.Rgba = Rgba { r: 220, g: 38, b: 38, a: 1.0 }
+
+fn entries(rows: [(str, f64)]) -> Vec<Entry> { [Entry { month: r.0.clone(), value: .Some(r.1) } for r in rows] }
+
+fn with_bars(c: redplot.Chart, name: str, rows: [(str, f64)], place: redplot.Place, ink: redplot.Rgba) -> redplot.Chart {
+    c.clone().bar(entries(rows), { r => r.month.clone() }, { r => r.value }, name: name.clone(), place: place, color: .Some(ink))
+}
+
+// The rectangles in one colour, as x, y, width and height in whole pixels.
+fn boxes(s: redplot.Scene, ink: redplot.Rgba) -> Vec<(f64, f64, f64, f64)> {
+    let out: Vec<(f64, f64, f64, f64)> = []
+    for shape in s.shapes { if shape is .Rect { x, y, w, h, fill, .. } && fill == ink { out.push((std.f64.round(x), std.f64.round(y), std.f64.round(w), std.f64.round(h))) } }
+    out
+}
+
+// Two months of 200 px each, or of 100 px in a horizontal chart.
+fn plan_and_actual(place: redplot.Place) -> redplot.Chart {
+    let c = with_bars(redplot.new().legend(false), "Plan", [("Jan", 40.0), ("Feb", 30.0)], place, BLUE)
+    with_bars(c, "Actual", [("Jan", 40.0), ("Feb", 10.0)], place, GREEN)
+}
+
+test "grouped bars share a month's width, stacked ones its height, and those of 100% fill it, also on a number axis" {
+    let cases: Vec<(redplot.Place, Vec<(f64, f64, f64, f64)>, Vec<(f64, f64, f64, f64)>, str)> = [
+        (.Overlaid, [(51.0, 12.0, 178.0, 200.0), (251.0, 62.0, 178.0, 150.0)], [(51.0, 12.0, 178.0, 200.0), (251.0, 162.0, 178.0, 50.0)], "Bar chart. "),
+        (.Grouped, [(61.0, 12.0, 78.0, 200.0), (261.0, 62.0, 78.0, 150.0)], [(141.0, 12.0, 78.0, 200.0), (341.0, 162.0, 78.0, 50.0)], "Grouped bar chart. "),
+        (.Stacked, [(51.0, 112.0, 178.0, 100.0), (251.0, 137.0, 178.0, 75.0)], [(51.0, 12.0, 178.0, 98.0), (251.0, 112.0, 178.0, 23.0)], "Stacked bar chart. "),
+        (.Percent, [(51.0, 112.0, 178.0, 100.0), (251.0, 62.0, 178.0, 150.0)], [(51.0, 12.0, 178.0, 98.0), (251.0, 12.0, 178.0, 48.0)], "100% stacked bar chart. "),
+    ]
+    for (place, plan, actual, starts) in cases {
+        let s = prepared(plan_and_actual(place))
+        assert boxes(s, BLUE) == plan
+        assert boxes(s, GREEN) == actual
+        assert s.description().starts_with(starts)
+        assert texts(s.shapes, .Right).contains("100%") == (place == .Percent)
+
+        // 0.1 + 0.2 is not quite 0.3.
+        let first: Vec<Dot> = [Dot { x: 0.3, y: 40.0 }, Dot { x: 1.3, y: 30.0 }]
+        let second: Vec<Dot> = [Dot { x: 1.3, y: 10.0 }, Dot { x: 0.1 + 0.2, y: 40.0 }]
+        let s = prepared(redplot.new().legend(false)
+            .bar(first, { r => r.x }, { r => r.y }, place: place, color: .Some(BLUE))
+            .bar(second, { r => r.x }, { r => r.y }, place: place, color: .Some(GREEN))
+            .line(second, { r => r.x + 1e-10 }, { r => r.y / 100.0 }))
+        let sorted = boxes(s, GREEN)
+        sorted.sort()
+        assert boxes(s, BLUE) == plan
+        assert sorted == actual
+        assert place == .Overlaid || (s.hover(Selection { layer: 1, target: 1 }) is .Some(tip) && texts(tip.over, .Right).len() == 3)
+    }
+}
+
+test "in a horizontal chart groups run downwards and stacks to the right" {
+    let cases: Vec<(redplot.Place, Vec<(f64, f64, f64, f64)>, Vec<(f64, f64, f64, f64)>)> = [
+        (.Grouped, [(40.0, 23.0, 398.0, 38.0), (40.0, 123.0, 299.0, 38.0)], [(40.0, 63.0, 398.0, 38.0), (40.0, 163.0, 100.0, 38.0)]),
+        (.Stacked, [(40.0, 18.0, 199.0, 88.0), (40.0, 118.0, 149.0, 88.0)], [(241.0, 18.0, 197.0, 88.0), (191.0, 118.0, 48.0, 88.0)]),
+    ]
+    for (place, plan, actual) in cases {
+        let c = plan_and_actual(place)
+        for l in mut c.layers { l.horizontal = true }
+        let s = prepared(c)
+        assert boxes(s, BLUE) == plan
+        assert boxes(s, GREEN) == actual
+    }
+}
+
+// A repeated month, negative ones, missing ones, and one of zeros only.
+fn mixed(place: redplot.Place) -> redplot.Chart {
+    let a: Vec<Entry> = [
+        Entry { month: "Jan", value: .Some(10.0) }, Entry { month: "Jan", value: .Some(30.0) }, Entry { month: "Feb", value: .Some(-20.0) },
+        Entry { month: "Mar", value: .None }, Entry { month: "Apr", value: .Some(0.0) },
+    ]
+    let c = redplot.new().legend(false).bar(a, { r => r.month.clone() }, { r => r.value }, name: "A", place: place, color: .Some(BLUE))
+    c = with_bars(c, "B", [("Jan", 20.0), ("Feb", 40.0), ("Mar", 20.0), ("Apr", 0.0)], place, GREEN)
+    with_bars(c, "C", [("Jan", std.f64.NAN), ("Feb", -20.0), ("Mar", 0.0), ("Apr", 0.0)], place, RED)
+}
+
+test "a stack adds repeated rows, leaves out missing ones, and puts negative ones below zero" {
+    let s = prepared(mixed(.Stacked))
+    assert texts(s.shapes, .Right) == ["-40", "-20", "0", "20", "40", "60"]
+    assert boxes(s, BLUE) == [(46.0, 52.0, 88.0, 80.0), (146.0, 132.0, 88.0, 40.0), (346.0, 132.0, 88.0, 0.0)]
+    assert boxes(s, GREEN) == [(46.0, 12.0, 88.0, 38.0), (146.0, 52.0, 88.0, 80.0), (246.0, 92.0, 88.0, 40.0), (346.0, 132.0, 88.0, 0.0)]
+    // A layer without positive values has its zeros below, too.
+    assert boxes(s, RED) == [(146.0, 174.0, 88.0, 38.0), (246.0, 132.0, 88.0, 0.0), (346.0, 132.0, 88.0, 0.0)]
+    assert s.warnings == ["C: skipped 1 with a NaN, infinite or too large value"]
+    assert s.rows(Selection { layer: 0, target: 0 }) == [0, 1]
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(jan) && jan.text == "Jan: A 40, B 20"
+    assert prepared(mixed(.Grouped)).hover(Selection { layer: 0, target: 0 }) is .Some(same) && same.text == "Jan: A 40, B 20"
+
+    let refunds: Vec<Entry> = [
+        Entry { month: "Jan", value: .None }, Entry { month: "Jan", value: .Some(10.0) },
+        Entry { month: "Jan", value: .Some(std.f64.NAN) }, Entry { month: "Jan", value: .Some(30.0) },
+    ]
+    let s = prepared(redplot.new().bar(refunds, { r => r.month.clone() }, { r => r.value }, name: "A", place: .Stacked))
+    assert picked(s, 240.0, 100.0) == Selection { layer: 0, target: 1 }
+    assert s.rows(Selection { layer: 0, target: 1 }) == [1, 3]
+    assert s.warnings == ["A: skipped 1 with a NaN, infinite or too large value"]
+
+    // A layer with values on both sides has its zeros above.
+    let c = with_bars(redplot.new().legend(false), "", [("Jan", 20.0)], .Stacked, BLUE)
+    let sides = boxes(prepared(with_bars(c, "", [("Jan", 0.0), ("Feb", 20.0), ("Mar", -20.0)], .Stacked, GREEN)), GREEN)
+    assert (sides[0].1, sides[0].3) == (12.0, 0.0)
+}
+
+test "parts of 100% are shares of the absolute values at one x, and the tooltip gives both" {
+    let goal: Vec<Goal> = [Goal { label: "Jan", value: 0.5 }]
+    let s = prepared(mixed(.Percent).line(goal, { r => r.label.clone() }, { r => r.value }, name: "Goal").y_axis(prefix: "$"))
+    let labels = texts(s.shapes, .Right)
+    assert labels[0] == "-100%" && labels[labels.len() - 1] == "100%"
+    assert boxes(s, BLUE) == [(46.0, 45.0, 88.0, 67.0), (146.0, 112.0, 88.0, 25.0), (346.0, 112.0, 88.0, 0.0)]
+    assert boxes(s, GREEN) == [(46.0, 12.0, 88.0, 31.0), (146.0, 62.0, 88.0, 50.0), (246.0, 12.0, 88.0, 100.0), (346.0, 112.0, 88.0, 0.0)]
+    assert boxes(s, RED) == [(146.0, 139.0, 88.0, 23.0), (246.0, 112.0, 88.0, 0.0), (346.0, 112.0, 88.0, 0.0)]
+    let cases: Vec<(u64, str)> = [
+        (0, "Jan: A $40 (66.7%), B $20 (33.3%), Goal 50%"), (1, "Feb: A -$20 (-25%), B $40 (50%), C -$20 (-25%)"),
+        (2, "Mar: B $20 (100%), C $0 (0%)"), (3, "Apr: A $0 (0%), B $0 (0%), C $0 (0%)"),
+    ]
+    for (target, text) in cases { assert s.hover(Selection { layer: 1, target }) is .Some(tip) && tip.text == text }
+}
+
+test "the axis of 100% covers only the sides that have values, and rows that cancel out leave none" {
+    let up: Vec<str> = ["0%", "20%", "40%", "60%", "80%", "100%"]
+    let both: Vec<str> = ["-100%", "-50%", "0%", "50%", "100%"]
+    let down: Vec<str> = ["-100%", "-80%", "-60%", "-40%", "-20%", "0%"]
+    // Each: January's rows of A and of B, the axis, and the tooltip.
+    let cases: Vec<(Vec<f64>, Vec<f64>, Vec<str>, str)> = [
+        ([10.0], [-90.0], both.clone(), "Jan: A 10 (10%), B -90 (-90%)"),
+        ([-10.0], [-30.0], down.clone(), "Jan: A -10 (-25%), B -30 (-75%)"),
+        ([0.0], [0.0], up.clone(), "Jan: A 0 (0%), B 0 (0%)"),
+        ([0.1, 0.2, -0.3], [0.0], up.clone(), "Jan: A 0 (0%), B 0 (0%)"),
+        ([0.3, -0.1, -0.2], [20.0], up.clone(), "Jan: A 0 (0%), B 20 (100%)"),
+        ([if i < 1000 { 0.1 } else { -100.0 } for i in 0u64..1001], [20.0], up.clone(), "Jan: A 0 (0%), B 20 (100%)"),
+        ([if i < 70 { 0.1 } else { -0.7 } for i in 0u64..80], [0.0], up.clone(), "Jan: A 0 (0%), B 0 (0%)"),
+        ([1e-6, 1e6, -1e6], [1e-6], up.clone(), "Jan: A 1e-6 (50%), B 1e-6 (50%)"),
+        ([1e14, -99999999999999.0], [1.0], up.clone(), "Jan: A 1 (50%), B 1 (50%)"),
+        ([0.1 + 0.2 - 0.3], [20.0], up.clone(), "Jan: A 0 (0%), B 20 (100%)"),
+        ([0.3 - 0.1 - 0.2], [20.0], up.clone(), "Jan: A 0 (0%), B 20 (100%)"),
+        ([0.1 + 0.2 - 0.3], [-20.0], down.clone(), "Jan: A 0 (0%), B -20 (-100%)"),
+    ]
+    for (a, b, labels, text) in cases {
+        let c = with_bars(redplot.new().legend(false), "A", [("Jan", v) for v in a], .Percent, BLUE)
+        let s = prepared(with_bars(c, "B", [("Jan", v) for v in b], .Percent, GREEN))
+        assert texts(s.shapes, .Right) == labels
+        assert s.hover(Selection { layer: 0, target: 0 }) is .Some(tip) && tip.text == text
+    }
+    // Each: a bar of 100% or none, a line over it, the ends set by the caller, and those of the axis.
+    let ends: Vec<(Vec<(str, f64)>, f64, Option<f64>, Option<f64>, str, str)> = [
+        ([("Jan", -10.0), ("Feb", 0.0)], -0.2, .None, .Some(0.0), "-100%", "0%"), ([("Jan", -10.0)], 0.2, .None, .Some(0.5), "-100%", "40%"),
+        ([("Jan", 10.0)], -0.2, .Some(-0.5), .None, "-40%", "100%"), ([], 0.2, .None, .None, "0%", "20%"),
+    ]
+    for (bars, over, min, max, first, last) in ends {
+        let line: Vec<Goal> = [Goal { label: "Jan", value: over }]
+        let s = prepared(with_bars(redplot.new(), "", bars, .Percent, BLUE).line(line, { r => r.label.clone() }, { r => r.value }).y_axis(min: min, max: max))
+        let labels = texts(s.shapes, .Right)
+        assert labels[0] == first && labels[labels.len() - 1] == last
+        assert s.warnings.len() == 0
+    }
+    let missing: Vec<Entry> = [Entry { month: "Jan", value: .None }]
+    assert prepared(redplot.new().bar(missing, { r => r.month.clone() }, { r => r.value }, place: .Percent)).shapes.any({ x => x is .Text { text, .. } && text == "No data" })
+}
+
+test "a stack takes one place in a group, and a layer keeps its place without rows" {
+    let c = with_bars(redplot.new().legend(false), "", [("Jan", 10.0), ("Feb", 10.0)], .Grouped, BLUE)
+    c = with_bars(c, "", [("Jan", 10.0)], .Stacked, GREEN)
+    c = with_bars(c, "", [], .Grouped, BLUE)
+    // Dots without rows take none.
+    c = c.scatter(entries([]), { r => r.month.clone() }, { r => r.value }, place: .Grouped)
+    c = with_bars(c, "", [("Jan", 10.0)], .Stacked, GREEN)
+    c = with_bars(c, "", [("Feb", 10.0)], .Grouped, BLUE)
+    c = with_bars(c, "", [("Jan", 10.0)], .Overlaid, RED)
+    let s = prepared(c)
+    assert boxes(s, BLUE) == [(61.0, 112.0, 38.0, 100.0), (261.0, 112.0, 38.0, 100.0), (381.0, 112.0, 38.0, 100.0)]
+    assert boxes(s, GREEN) == [(101.0, 112.0, 38.0, 100.0), (101.0, 12.0, 38.0, 98.0)]
+    assert boxes(s, RED) == [(51.0, 112.0, 178.0, 100.0)]
+    assert s.warnings.len() == 0
+}
+
+fn two_areas(a: Vec<Dot>, b: Vec<Dot>) -> redplot.Scene {
+    prepared(redplot.new().legend(false).margins(left: .Some(40.0), right: .Some(12.0))
+        .area(a, { r => r.x }, { r => r.y }, name: "A", place: .Stacked, color: .Some(BLUE))
+        .area(b, { r => r.x }, { r => r.y }, name: "B", place: .Stacked, color: .Some(BLUE)))
+}
+
+test "a stacked area has a point wherever any area of the stack has one, and negative values lie below zero" {
+    let s = two_areas([Dot { x: 1.0, y: 20.0 }, Dot { x: 2.0, y: 20.0 }], [Dot { x: 3.0, y: 40.0 }, Dot { x: 1.0, y: 20.0 }])
+    let heights = [([p.y for p in upper], [p.y for p in lower]) for (upper, lower) in bands(s)]
+    assert heights == [([112.0, 112.0, 212.0], [212.0, 212.0, 212.0]), ([12.0, 112.0, 12.0], [112.0, 112.0, 212.0])]
+    assert [p.x for p in bands(s)[1].0] == [40.0, 240.0, 440.0]
+    assert s.hover(picked(s, 440.0, 100.0)) is .Some(tip) && tip.text == "3: B 40"
+
+    let signs = two_areas([Dot { x: 1.0, y: 20.0 }, Dot { x: 2.0, y: -20.0 }], [Dot { x: 1.0, y: 20.0 }, Dot { x: 2.0, y: -20.0 }])
+    let heights = [([p.y for p in upper], [p.y for p in lower]) for (upper, lower) in bands(signs)]
+    assert heights == [([62.0, 162.0], [112.0, 112.0]), ([12.0, 212.0], [62.0, 162.0])]
+}
+
+fn jagged(step: u64) -> Vec<Dot> { [Dot { x: i.to_f64(), y: (i * step % 1000).to_f64() } for i in 0u64..10000] }
+
+test "two long stacked areas share their edge point for point, and both keep their peaks" {
+    let found = bands(two_areas(jagged(7919), jagged(6007)))
+    assert found.len() == 2
+    assert found[1].1 == found[0].0
+    let count = found[0].0.len()
+    assert count > 800 && count < 4000
+    // The only peak of the upper area reaches the top.
+    let flat = [Dot { x: i.to_f64(), y: 1.0 } for i in 0u64..10000]
+    let peak = [Dot { x: i.to_f64(), y: if i == 4321 { 1.0 } else { 0.0 } } for i in 0u64..10000]
+    assert bands(two_areas(flat, peak))[1].0.any({ p => p.y == 12.0 })
+}
+
+// The line's points have no dots. The first one is at (140, 162), inside the lower part.
+fn under_lines() -> redplot.Scene {
+    let goal: Vec<Goal> = [Goal { label: "Jan", value: 20.0 }, Goal { label: "Feb", value: 20.0 }]
+    prepared(plan_and_actual(.Stacked).line(goal, { r => r.label.clone() }, { r => r.value }, name: "Goal"))
+}
+
+test "the pointer picks the part under it, the bar whose column holds it, and a line's point over a stack" {
+    let (stack, group) = (under_lines(), prepared(plan_and_actual(.Grouped)))
+    // Each: x and y, and the layer and target there.
+    let stacked: Vec<(f64, f64, u64, u64)> = [
+        (100.0, 114.0, 0, 0), (100.0, 108.0, 1, 0), (100.0, 14.0, 1, 0), (340.0, 20.0, 1, 1), (340.0, 200.0, 0, 1),
+        (140.0, 160.0, 2, 0), (140.0, 165.0, 0, 0),
+    ]
+    for (x, y, layer, target) in stacked { assert (x, y, picked(stack, x, y)) == (x, y, Selection { layer, target }) }
+    let grouped: Vec<(f64, f64, u64, u64)> = [(130.0, 13.0, 0, 0), (150.0, 13.0, 1, 0), (150.0, 210.0, 1, 0), (350.0, 63.0, 1, 1), (330.0, 163.0, 0, 1), (430.0, 63.0, 1, 1)]
+    for (x, y, layer, target) in grouped { assert (x, y, picked(group, x, y)) == (x, y, Selection { layer, target }) }
+}
+
+test "up and down go from part to part and between the bars of a group, and right stays in the series" {
+    let (stack, group) = (under_lines(), prepared(plan_and_actual(.Grouped)))
+    // Each: from layer and target, the arrow, to layer and target.
+    let stacked: Vec<(u64, u64, redplot.Arrow, u64, u64)> = [(2, 0, .Up, 0, 0), (0, 0, .Up, 1, 0), (1, 0, .Up, 1, 0), (1, 0, .Down, 0, 0), (1, 0, .Right, 1, 1)]
+    for (layer, target, arrow, next, at) in stacked { assert (arrow, stack.step(.Some(Selection { layer, target }), arrow)) == (arrow, .Some(Selection { layer: next, target: at })) }
+    // February's second bar is the shorter one.
+    let grouped: Vec<(u64, u64, redplot.Arrow, u64, u64)> = [(1, 1, .Up, 0, 1), (0, 1, .Down, 1, 1), (0, 0, .Up, 1, 0), (0, 0, .Right, 0, 1), (1, 1, .Left, 1, 0)]
+    for (layer, target, arrow, next, at) in grouped { assert (arrow, group.step(.Some(Selection { layer, target }), arrow)) == (arrow, .Some(Selection { layer: next, target: at })) }
+    assert group.hover(Selection { layer: 1, target: 1 }) is .Some(tip) && tip.text == "Feb: Plan 30, Actual 10"
+}
+
+// The texts on or beside the bars, with their centres in whole pixels and their colours.
+fn names_of(c: redplot.Chart) -> Vec<(str, f64, f64, redplot.Rgba)> {
+    let out: Vec<(str, f64, f64, redplot.Rgba)> = []
+    for shape in prepared(c).shapes {
+        if shape is .Text { text, x, y, ink, .. } && (text == "Plan" || text == "Actual") { out.push((text.clone(), std.f64.round(x), std.f64.round(y), ink)) }
+    }
+    out
+}
+
+fn named_pair(place: redplot.Place, jan: f64, feb: f64) -> redplot.Chart {
+    let c = with_bars(redplot.new().legend(false), "Plan", [("Jan", 40.0), ("Feb", 40.0)], place, BLUE)
+    with_bars(c, "Actual", [("Jan", jan), ("Feb", feb)], place, YELLOW)
+}
+
+test "a series' name is written once, on its first bar with room, beside a grouped bar that is too small, or not at all" {
+    let (white, dark, text) = (Rgba { r: 255, g: 255, b: 255, a: 1.0 }, Rgba { r: 15, g: 23, b: 42, a: 1.0 }, redplot.light().text)
+    let flat = named_pair(.Grouped, 2.0, 40.0)
+    for l in mut flat.layers { l.horizontal = true }
+    let narrow: Vec<Dot> = [Dot { x: i.to_f64(), y: if i == 0 { 40.0 } else { 2.0 } } for i in 0u64..16]
+    let thin = redplot.new().legend(false).bar(narrow, { r => r.x }, { r => r.y }, name: "Plan", place: .Grouped).bar(narrow, { r => r.x }, { r => r.y }, name: "Actual", place: .Grouped)
+    // A name is 20 px wide and 14 px high, and keeps 4 px to either side of a bar.
+    let cases: Vec<(redplot.Chart, Vec<(str, f64, f64, redplot.Rgba)>)> = [
+        (named_pair(.Grouped, 40.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 112.0, dark)]),
+        (named_pair(.Grouped, 2.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 195.0, text)]),
+        (named_pair(.Grouped, -2.0, 40.0), [("Plan", 100.0, 92.0, white), ("Actual", 180.0, 187.0, text)]),
+        (move flat, [("Plan", 239.0, 42.0, white), ("Actual", 74.0, 82.0, text)]),
+        (named_pair(.Stacked, 2.0, 40.0), [("Plan", 140.0, 162.0, white), ("Actual", 340.0, 61.0, dark)]),
+        (named_pair(.Stacked, 2.0, 2.0), [("Plan", 140.0, 132.0, white)]),
+        // Beside these bars is outside the plot.
+        (named_pair(.Grouped, -2.0, -2.0).y_axis(min: .Some(-2.0), max: .Some(40.0)), [("Plan", 100.0, 107.0, white)]),
+        (named_pair(.Overlaid, 40.0, 40.0), []),
+        (with_bars(redplot.new(), "Plan", [("Jan", 40.0)], .Stacked, BLUE), []),
+        (move thin, []),
+    ]
+    for (c, names) in cases { assert names_of(c) == names }
+}
+
+test "a part that takes its stack beyond the largest number is left out with a warning" {
+    let c = with_bars(redplot.new().legend(false), "A", [("Jan", 1e300), ("Feb", 1e299)], .Stacked, BLUE)
+    let s = prepared(with_bars(c, "B", [("Jan", 1e300), ("Feb", 1e299)], .Stacked, GREEN))
+    assert s.warnings == ["B: skipped 1 with a NaN, infinite or too large value"]
+    assert [b.3 for b in boxes(s, GREEN)] == [0.0, 18.0]
+    assert s.rows(Selection { layer: 1, target: 0 }).len() == 0 && s.rows(Selection { layer: 1, target: 1 }) == [1]
+}
+
+// A chart with one layer of every kind that cannot have this place, and a stack that starts as `first`.
+fn every_place(place: redplot.Place, grouped: redplot.Place, first: redplot.Place, second: redplot.Place) -> redplot.Chart {
+    let rows: Vec<Goal> = [Goal { label: "Jan", value: 20.0 }, Goal { label: "Feb", value: 30.0 }]
+    let c = redplot.new()
+        .line(rows, { r => r.label.clone() }, { r => r.value }, name: "Line", place: place)
+        .scatter(rows, { r => r.label.clone() }, { r => r.value }, name: "Dots", place: place)
+        .area(rows, { r => r.label.clone() }, { r => r.value }, name: "Area", place: grouped)
+    let own: Vec<(str, f64, f64)> = [("High", 0.5, 5.0), ("Thin", 0.25, 0.0)]
+    for (name, side, low) in own {
+        c = c.add(redplot.layer(name, .SharedX, [Mark.box(Pos.cat("Jan", -side), Pos.cat("Jan", side), Pos.num(low), Pos.num(9.0))], []).place(place))
+    }
+    let band = Mark.area([on("Jan", 9.0), on("Feb", 9.0)], [on("Jan", 5.0), on("Feb", 0.0)])
+    let bar = Mark.box(Pos.cat("Jan", -0.5), Pos.cat("Jan", 0.5), Pos.num(0.0), Pos.num(9.0))
+    c = c.add(redplot.layer("Band", .SharedX, [move band], []).place(place)).add(redplot.layer("Both", .SharedX, [move bar, Mark.point(on("Jan", 4.0))], []).place(place))
+    with_bars(with_bars(c, "A", [("Jan", 10.0)], first, BLUE), "B", [("Jan", 10.0)], second, GREEN)
+}
+
+test "a place that a layer cannot have is ignored with a warning, and the first stacked layer decides for all" {
+    let s = prepared(every_place(.Stacked, .Grouped, .Stacked, .Percent))
+    assert s.warnings == [
+        "Line: place ignored, because the layer has no bars or areas",
+        "Dots: place ignored, because the layer has no bars or areas",
+        "Area: place ignored, because areas cannot be grouped",
+        "High: place ignored, because its bars do not start at zero",
+        "Thin: place ignored, because its bars have their own width",
+        "Band: place ignored, because its areas do not start at zero",
+        "Both: place ignored, because the layer mixes bars or areas with other marks",
+        "B: stacked like the first stacked layer",
+    ]
+    let plain = prepared(every_place(.Overlaid, .Overlaid, .Stacked, .Stacked))
+    assert plain.warnings.len() == 0
+    assert s.shapes == plain.shapes
+    let percent = prepared(every_place(.Overlaid, .Overlaid, .Percent, .Stacked))
+    assert percent.warnings == ["B: stacked like the first stacked layer"]
+    assert percent.shapes == prepared(every_place(.Overlaid, .Overlaid, .Percent, .Percent)).shapes
+
+    // Only a layer that may be waiting for its rows does not warn.
+    let bar = Mark.box(Pos.cat("Jan", -0.5), Pos.cat("Jan", 0.5), Pos.num(0.0), Pos.num(9.0))
+    let c = with_bars(redplot.new(), "A", [("Jan", 10.0)], .Stacked, BLUE).add(redplot.layer("Own", .SharedX, [move bar], []).place(.Percent))
+    c = with_bars(c, "B", [], .Percent, GREEN).area(entries([]), { r => r.month.clone() }, { r => r.value }, name: "C", place: .Percent)
+    assert prepared(c).warnings == ["Own: stacked like the first stacked layer"]
+}

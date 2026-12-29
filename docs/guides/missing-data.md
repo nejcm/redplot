@@ -14,9 +14,11 @@ Return an `Option` of a number as y, such as `Option<f64>` or `Option<i64>`. `.N
 |---|---|
 | `.None` | A gap. The row keeps its place on the x axis |
 | NaN or infinite | A gap, and a warning |
-| `0.0` | An ordinary value. A missing value is never drawn as zero |
+| `0.0` | An ordinary value. A missing value is never drawn as zero, except in stacked areas |
 
 A value with a gap on both sides is drawn as a dot, like Thursday above.
+
+In a stack a missing value adds nothing. A stacked bar has no part there, and a [stacked area](../charts/area#stacked) goes on with a thickness of zero instead of a gap.
 
 ## No rows
 
@@ -36,12 +38,16 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `margins
 
 | Warning | What to do |
 |---|---|
-| `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing |
+| `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing. In a stack, a sum can be too large as well |
 | `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x |
 | `skipped 1 without a partner at the same x on the other edge` | In a custom area, give both edges the same x values |
 | `drawn vertically, like the first layer` | Put `horizontal: true` on the first layer |
 | `dash ignored, because the layer has no lines` | Leave `dash` out |
 | `marker ignored, because the layer has no dots` | Leave `marker` out |
+| `place ignored, because the layer has no bars or areas` | Leave `place` out for lines and dots |
+| `place ignored, because areas cannot be grouped` | Use `.Stacked`, or bars |
+| `place ignored, because its bars do not start at zero`, `because its bars have their own width`, or another reason | Leave `place` out of this [custom layer](./custom-layers#place) |
+| `stacked like the first stacked layer` | Use `.Stacked` or `.Percent` for all layers, not both |
 | `drawn solid, because it is too long for dashes` | Nothing, or set `dash: .Solid` |
 | `min ignored, because there are values below it` | Filter your rows to show fewer: an axis always has room for every value, and for zero under bars and areas |
 | `max ignored, because there are values above it` | The same |

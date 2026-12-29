@@ -12,6 +12,7 @@
 |---|---|---|
 | `name` | The name in the legend, the tooltip and the description | no name |
 | `by` | A function that names the series of a row, for [many series from one table](./combined#one-table-many-series) | one series |
+| `place` | [`.Stacked`](#stacked) puts the areas of several layers on top of each other, and `.Percent` does so as shares of 100% | `.Overlaid`: over each other |
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `dash` | How the line along the values is broken up: `.Solid`, `.Dashed`, `.Dotted` or `.DashDot` | `.Auto`: a pattern no earlier layer has, the first one solid |
 | `marker` | The shape of a lone dot, which is a value with a gap on both sides | a circle |
@@ -19,8 +20,21 @@
 
 <<< ../../demo/src/docs.blood#area-line
 
+## Stacked
+
+With `place: .Stacked` on each layer, every area starts at the upper edge of the one before it, and the top edge shows the sum:
+
+<Chart name="area-stacked" alt="Weekly visits from search, social media and direct links on top of each other" />
+
+<<< ../../demo/src/gallery.blood#area-stacked
+
+- `.Percent` shows shares of 100% instead, as [bars](./bar#shares-of-100) do.
+- A missing value counts as zero, so a stacked area has no gaps. The same goes for an x that only another layer has.
+- Points are connected along the axis, whatever the order of the rows, and several rows of one series at the same x are added up.
+- If values change between positive and negative, use stacked bars. Areas can overlap where they cross zero.
+
 ## Good to know
 
 - The y axis always includes zero.
-- Rows are connected in the order you give them, and a missing value leaves a gap.
-- Areas overlap and are translucent, so you can see one through another. Stacked areas are not available yet.
+- Rows are connected in the order you give them, and a missing value leaves a gap. [Stacked](#stacked) areas do neither.
+- Without `place`, areas overlap. They are translucent, so you can see one through another.

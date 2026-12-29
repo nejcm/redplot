@@ -27,6 +27,9 @@ pub struct Style {
     priv grid: redplot.Rgba
     priv grid_width: f64
     priv band_padding: f64
+    priv group_padding: f64
+    priv stack_gap: f64
+    priv bar_label_pad: f64
     priv bar_inset: f64
     priv bar_radius: f64
     priv bar_min: f64
@@ -103,6 +106,21 @@ priv fn opacity(c: redplot.Rgba) -> f64 { std.f64.max(std.f64.min(c.a.to_f64(), 
 
 priv fn brightness(c: redplot.Rgba) -> f64 { 0.299 * c.r.to_f64() + 0.587 * c.g.to_f64() + 0.114 * c.b.to_f64() }
 
+// White or the dark text colour, whichever has more contrast with a bar in this colour.
+priv fn readable_on(c: redplot.Rgba) -> redplot.Rgba {
+    let (white, ink) = (srgb(0xffffff, 1.0), srgb(0x0f172a, 1.0))
+    // As WCAG defines it: (lighter + 0.05) / (darker + 0.05).
+    let here = luminance(c) + 0.05
+    if (luminance(white) + 0.05) / here >= here / (luminance(ink) + 0.05) { white } else { ink }
+}
+
+priv fn luminance(c: redplot.Rgba) -> f64 { 0.2126 * linear_light(c.r) + 0.7152 * linear_light(c.g) + 0.0722 * linear_light(c.b) }
+
+priv fn linear_light(v: u8) -> f64 {
+    let s = v.to_f64() / 255.0
+    if s <= 0.04045 { s / 12.92 } else { std.f64.pow((s + 0.055) / 1.055, 2.4) }
+}
+
 priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba) -> redplot.Style {
     Style {
         palette: if brightness(text) > brightness(background) {
@@ -141,6 +159,10 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         grid: mix(text, 0.12, background)
         grid_width: 1.0
         band_padding: 0.1
+        // Wider than between single bars, so that a group reads as one.
+        group_padding: 0.2
+        stack_gap: 2.0
+        bar_label_pad: 4.0
         bar_inset: 1.0
         bar_radius: 0.0
         bar_min: 1.0

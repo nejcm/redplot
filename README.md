@@ -13,6 +13,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 </picture>
 
 - Bars, horizontal bars, lines, areas and scatter dots, which can share one chart.
+- Bars side by side, stacked or as shares of 100%, and stacked areas.
 - Number, category and time axes, chosen by the type of your x values.
 - Light, dark, or matched to your app's theme.
 - The core package has no dependencies and no access to files, network or anything else outside.
@@ -73,7 +74,7 @@ blood build charts.main -o chart
 ```
 <!-- #endregion svg -->
 
-Each layer takes its own records, a function for x and a function for y. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k.
+Each layer takes its own records, a function for x and a function for y. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name, and `place: .Stacked` or `place: .Grouped` puts their bars on top of each other or side by side. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k.
 
 ## Show it live
 
@@ -133,10 +134,10 @@ blood build charts.live.main -o live
 ## Known limits
 
 - Only Blood 0.0.25 works.
-- Not included yet: grouped and stacked bars, stacked areas, step lines, histograms, pies, heatmaps, zoom and PNG files.
+- Not included yet: step lines, histograms, pies, heatmaps, zoom and PNG files.
 - Blood UI has no screen reader support on Linux.
 - Time axes are in UTC or at a fixed offset, without daylight saving.
-- Overlapping bar layers differ only by colour.
+- Overlapping bar layers differ only by colour, and in groups and stacks a series' name is written on a bar only where it fits.
 - In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
 - Two charts in one app each need their own message and their own state.
 - A node of your own over a chart also covers its tooltip.
@@ -147,6 +148,6 @@ blood build charts.live.main -o live
 
 ## More
 
-The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come grouped and stacked bars, stacked areas, step lines and histograms (0.2), then pies, heatmaps, bubbles, range bands and live charts on the documentation site (0.3).
+The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come step lines and histograms (0.2), then pies, heatmaps, bubbles, range bands and live charts on the documentation site (0.3).
 
 MIT licence.

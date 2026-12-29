@@ -14,6 +14,7 @@ Options are labels after the functions, such as `name: "Revenue"`.
 |---|---|---|
 | `name` | The name in the legend, the tooltip and the description | no name |
 | `by` | A function that names the series of a row, for [many series from one table](./combined#one-table-many-series) | one series |
+| `place` | How the bars of several layers share the chart: [`.Grouped`](#side-by-side), [`.Stacked`](#stacked) or [`.Percent`](#shares-of-100) | `.Overlaid`: over each other |
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
@@ -21,9 +22,52 @@ Options are labels after the functions, such as `name: "Revenue"`.
 
 Bars have no lines or dots, so `dash` and `marker` are ignored with a [warning](../guides/missing-data#warnings).
 
+## Side by side
+
+With `place: .Grouped` on each layer, every layer gets an equal part of the bar's width:
+
+<Chart name="bar-grouped" alt="Planned and spent budget side by side for each quarter" />
+
+<<< ../../demo/src/gallery.blood#bar-grouped
+
+The order of the layers is the order in the group, the legend and the tooltip. A layer without a bar at some x leaves its space empty.
+
+## Stacked
+
+With `place: .Stacked`, the bars at one x stand on top of each other, and the whole bar shows their sum. Here [`by`](./combined#one-table-many-series) makes a layer for each shop, and a line shows the plan at its own values:
+
+<Chart name="bar-stacked" alt="Monthly revenue of four shops on top of each other, with a line for the plan" />
+
+This uses `ShopSale` and `shop_sales()` from [many series from one table](./combined#one-table-many-series):
+
+<<< ../../demo/src/gallery.blood#bar-stacked
+
+Negative values go down from zero, apart from the positive ones.
+
+## Shares of 100%
+
+With `place: .Percent`, every bar is a stack of the same height, and each part shows its share:
+
+<Chart name="bar-percent" alt="Each shop's share of the monthly revenue, adding up to 100% in every month" />
+
+<<< ../../demo/src/gallery.blood#bar-percent
+
+- The y axis shows percent, and the tooltip gives the value and its share: `$1180 (40%)`. The number format of `y_axis` applies to the value.
+- A share is the value divided by the sum at that x, in which negative values count without their minus sign. So the parts can also run from -40% to 60%.
+- Everything else in such a chart is a share as well, such as lines, dots, and overlaid or grouped bars: 0.5 is at 50%. So are `min` and `max` of `y_axis`: 1.0 is 100%.
+- The axis starts at 0% and runs up to 100% for positive parts, and down to -100% for negative ones. Lines, dots and other bars only make it longer where they need it.
+
+## Groups and stacks
+
+- Several rows of one series at the same x make one bar with their sum, and a [click](../guides/tooltips-and-clicks#clicks) gives all of their rows.
+- A missing value adds nothing, and its row is not among them.
+- The name of each series is written once, on or beside its first bar with enough room, so that the bars can be told apart without colour.
+- Groups and stacks can share a chart. The whole stack then takes one place in each group.
+- A chart has one kind of stack: the first layer with `.Stacked` or `.Percent` decides for the others.
+
 ## Good to know
 
 - The y axis always includes zero.
 - Categories appear in the order in which they first occur.
-- Two bar layers overlap, and only colour tells them apart. Grouped and stacked bars are not available yet.
+- Without `place`, two bar layers overlap, and only colour tells them apart.
 - With numbers or dates as x, bars are as wide as the smallest gap between two of them allows.

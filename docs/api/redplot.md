@@ -68,6 +68,7 @@ Adds a dot for each row. See [Scatter](../charts/scatter).
 pub struct Opts<T> {
     name: str = "",
     by: fn(T) -> str = unnamed(),
+    place: redplot.Place = .Overlaid,
     horizontal: bool = false,
     color: Option<redplot.Rgba> = .None,
     dash: redplot.Dash = .Auto,
@@ -79,10 +80,19 @@ The options of `bar`, `line`, `area` and `scatter`.
 
 - `name`: the series' name in the legend, the tooltip and the description.
 - `by`: a function that names the series of a row. Every name becomes a layer of its own, in the order in which the names first appear. Rows with an empty name belong to `name`. It cannot use variables from outside. See [One table, many series](../charts/combined#one-table-many-series).
+- `place`: how bars or areas share the chart with those of other layers. Lines and scatter layers ignore it with a warning.
 - `horizontal`: runs x down the left side. The first layer decides for the whole chart.
 - `color`: replaces the colour from the style.
 - `dash`: how lines and the edges of areas are broken up. Bars and scatter layers ignore it with a warning.
 - `marker`: the shape of dots. Bars ignore it with a warning.
+
+### Place
+
+```blood
+pub enum Place { Overlaid, Grouped, Stacked, Percent }
+```
+
+Where the bars or areas of a layer go: over those of other layers, side by side with them, on top of them, or on top of them as shares of 100%. Areas cannot be `Grouped`. The first layer that is `Stacked` or `Percent` decides for the others. See [Bar](../charts/bar#side-by-side).
 
 ### Dash
 
@@ -355,7 +365,7 @@ One selected value: the layer, counted from 0, and the place in that layer. Use 
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64>
 ```
 
-Gives the numbers of the selected rows in the records you gave to the layer. It is empty when the selection no longer exists.
+Gives the numbers of the selected rows in the records you gave to the layer: several when they share one part of a group or stack. It is empty when the selection no longer exists.
 
 ### Scene.pick
 
@@ -425,6 +435,14 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart
 ```
 
 Adds a layer to a chart.
+
+### Layer.place
+
+```blood
+pub fn Layer.place(move l: redplot.Layer, p: redplot.Place) -> redplot.Layer
+```
+
+Puts the layer's bars or areas beside or on top of those of other layers. A layer that cannot be placed ignores it with a warning. See [Place](../guides/custom-layers#place).
 
 ### Layer.color
 

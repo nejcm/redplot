@@ -128,8 +128,8 @@ fn time() -> redplot.Chart {
 // #region many-series
 struct ShopSale { month: str, shop: str, revenue: f64 }
 
-fn many_series() -> redplot.Chart {
-    let sales: Vec<ShopSale> = [
+fn shop_sales() -> Vec<ShopSale> {
+    [
         ShopSale { month: "Jan", shop: "Harbour", revenue: 1180.0 }, ShopSale { month: "Jan", shop: "Station", revenue: 940.0 },
         ShopSale { month: "Jan", shop: "Market", revenue: 610.0 }, ShopSale { month: "Jan", shop: "Online", revenue: 220.0 },
         ShopSale { month: "Feb", shop: "Harbour", revenue: 1240.0 }, ShopSale { month: "Feb", shop: "Station", revenue: 905.0 },
@@ -141,12 +141,72 @@ fn many_series() -> redplot.Chart {
         ShopSale { month: "May", shop: "Harbour", revenue: 1420.0 }, ShopSale { month: "May", shop: "Station", revenue: 1010.0 },
         ShopSale { month: "May", shop: "Market", revenue: 700.0 }, ShopSale { month: "May", shop: "Online", revenue: 1655.0 },
     ]
+}
+
+fn many_series() -> redplot.Chart {
     redplot.new()
-        .line(sales, { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() })
+        .line(shop_sales(), { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() })
         .title("Monthly revenue by shop")
         .y_axis(prefix: "$", format: .Compact, min: .Some(0.0))
 }
 // #endregion many-series
+
+// #region bar-grouped
+struct Budget { quarter: str, planned: f64, spent: f64 }
+
+fn bar_grouped() -> redplot.Chart {
+    let budgets: Vec<Budget> = [
+        Budget { quarter: "Q1", planned: 120000.0, spent: 104000.0 }, Budget { quarter: "Q2", planned: 135000.0, spent: 148000.0 },
+        Budget { quarter: "Q3", planned: 150000.0, spent: 139000.0 }, Budget { quarter: "Q4", planned: 160000.0, spent: 171000.0 },
+    ]
+    redplot.new()
+        .bar(budgets, { r => r.quarter.clone() }, { r => r.planned }, name: "Planned", place: .Grouped)
+        .bar(budgets, { r => r.quarter.clone() }, { r => r.spent }, name: "Spent", place: .Grouped)
+        .title("Budget by quarter")
+        .y_axis(prefix: "$", format: .Compact)
+}
+// #endregion bar-grouped
+
+// #region bar-stacked
+struct Plan { month: str, revenue: f64 }
+
+fn bar_stacked() -> redplot.Chart {
+    let plan: Vec<Plan> = [
+        Plan { month: "Jan", revenue: 3400.0 }, Plan { month: "Feb", revenue: 3600.0 }, Plan { month: "Mar", revenue: 3800.0 },
+        Plan { month: "Apr", revenue: 4000.0 }, Plan { month: "May", revenue: 4200.0 },
+    ]
+    redplot.new()
+        .bar(shop_sales(), { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() }, place: .Stacked)
+        .line(plan, { r => r.month.clone() }, { r => r.revenue }, name: "Plan")
+        .title("Monthly revenue of all shops")
+        .y_axis(prefix: "$", format: .Compact)
+}
+// #endregion bar-stacked
+
+// #region bar-percent
+fn bar_percent() -> redplot.Chart {
+    redplot.new()
+        .bar(shop_sales(), { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() }, place: .Percent)
+        .title("Share of monthly revenue by shop")
+        .y_axis(prefix: "$")
+}
+// #endregion bar-percent
+
+// #region area-stacked
+struct Source { week: u64, search: u64, social: u64, direct: u64 }
+
+fn area_stacked() -> redplot.Chart {
+    let search: Vec<u64> = [210, 225, 240, 232, 260, 281, 290, 305, 298, 320, 341, 352]
+    let social: Vec<u64> = [80, 95, 150, 210, 180, 140, 125, 130, 165, 220, 205, 190]
+    let direct: Vec<u64> = [120, 118, 125, 131, 128, 136, 140, 138, 145, 149, 152, 158]
+    let weeks = [Source { week: i + 1, search: search[i], social: social[i], direct: direct[i] } for i in 0..search.len()]
+    redplot.new()
+        .area(weeks, { r => r.week }, { r => r.search }, name: "Search", place: .Stacked)
+        .area(weeks, { r => r.week }, { r => r.social }, name: "Social", place: .Stacked)
+        .area(weeks, { r => r.week }, { r => r.direct }, name: "Direct", place: .Stacked)
+        .title("Visits per week by source")
+}
+// #endregion area-stacked
 
 fn empty() -> redplot.Chart {
     let none: Vec<Sale> = []
@@ -163,7 +223,8 @@ fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoE
 fn charts() -> Vec<(str, redplot.Chart)> {
     [
         ("bar", bar()), ("bar-horizontal", bar_horizontal()), ("line", line()), ("area", area()), ("bar-line", bar_line()),
-        ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("many-series", many_series()), ("empty", empty()),
+        ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("many-series", many_series()),
+        ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()), ("empty", empty()),
     ]
 }
 

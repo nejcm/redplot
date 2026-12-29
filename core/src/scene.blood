@@ -32,8 +32,12 @@ pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: re
 /// A selected target. Read it through `Scene.rows` and `Scene.hover`.
 @derive(Copy, Eq, Show) pub struct Selection { layer: u64, target: u64 }
 
-priv struct Spot { target: u64, px: redplot.Pt, x: redplot.Pos, value: f64, row: u64, dot: bool }
-priv struct Series { name: str, pick: redplot.Pick, ink: redplot.Rgba, spots: Vec<Spot> }
+// `along` is the pixel of its x, which bars side by side share. Hover walks all spots, so what only a grouped or stacked layer needs is in `Placed`.
+priv struct Spot { target: u64, px: redplot.Pt, along: f64, x: redplot.Pos, value: f64, row: u64, dot: bool }
+// `bar` holds the ends of a bar's column along the x axis, and `low` and `high` those of the part across it.
+priv struct Placed { share: Option<f64>, rows: Vec<u64>, bar: Option<(f64, f64)>, low: f64, high: f64 }
+// `placed` has an entry for each spot of a grouped or stacked layer, and none for other layers.
+priv struct Series { name: str, pick: redplot.Pick, ink: redplot.Rgba, spots: Vec<Spot>, placed: Vec<Placed> }
 
 /// A prepared chart in pixels. Build it once with `Chart.scene`, then draw and hover without rebuilding.
 pub struct Scene {
@@ -69,6 +73,11 @@ priv struct Plot {
     names: Map<str, u64> = Map.new()
     band_padding: f64 = 0.0
     bar_room: f64 = 0.0
+    // For grouped and stacked layers: the x values they share unless the axis has categories, how many bars stand side by side, and how the parts of 100% write their own values.
+    stops: Vec<f64> = []
+    seats: u64 = 1
+    stacked: bool = false
+    part_format: redplot.Axis = Axis {}
 }
 
 // Swaps screen x and y in a flipped chart. A turned point has its place on the x axis as `x`, and turning it again undoes it.
@@ -153,16 +162,19 @@ priv struct Extent {
     // Whether every time so far is a midnight, and whether every one is a calendar day.
     days: bool = true
     dates: bool = true
-    milliseconds: bool = false
     x: Range = Range {}
     y: Range = Range {}
     names: Map<str, u64> = Map.new()
     bars: Vec<f64> = []
     warnings: Vec<str> = []
-    other_kind: u64 = 0
-    bad_value: u64 = 0
-    unpaired: u64 = 0
+    ways: Vec<Way> = []
+    lanes: Vec<Lane> = []
+    stops: Vec<f64> = []
+    seats: u64 = 1
 }
+
+// The marks of one layer that cannot be drawn.
+priv struct Skips { other_kind: u64 = 0, bad_value: u64 = 0, unpaired: u64 = 0, milliseconds: bool = false }
 
 priv fn Extent.see_x(mut e: Extent, x: redplot.Pos) {
     if place(x, e.shift) is .Some(n) { e.x = grow(e.x, n) }
@@ -181,21 +193,24 @@ priv fn Extent.see_x(mut e: Extent, x: redplot.Pos) {
 
 priv fn Extent.see_y(mut e: Extent, y: redplot.Pos) { if y is .Num(n) { e.y = grow(e.y, n) } }
 
-priv fn Extent.see(mut e: Extent, x0: redplot.Pos, y0: redplot.Pos, x1: redplot.Pos, y1: redplot.Pos) {
+// Without `tall`, the y values say nothing about the axis.
+priv fn Extent.see(mut e: Extent, mut k: Skips, tall: bool, x0: redplot.Pos, y0: redplot.Pos, x1: redplot.Pos, y1: redplot.Pos) {
     if x_fits(x0, x1, e.kind) {
         e.see_x(x0)
         e.see_x(x1)
     }
     match std.num.max(fault(x0, y0, e.kind), fault(x1, y1, e.kind)) {
         .Fine => {
-            e.see_y(y0)
-            e.see_y(y1)
+            if tall {
+                e.see_y(y0)
+                e.see_y(y1)
+            }
         }
         .Missing => {}
-        .Kind => { e.other_kind += 1 }
+        .Kind => { k.other_kind += 1 }
         .Value => {
-            e.bad_value += 1
-            e.milliseconds = e.milliseconds || too_late(x0) || too_late(x1)
+            k.bad_value += 1
+            k.milliseconds = k.milliseconds || too_late(x0) || too_late(x1)
         }
     }
 }
@@ -229,12 +244,14 @@ priv fn kind_of(x0: redplot.Pos, x1: redplot.Pos) -> Option<Kind> {
 
 priv fn flipped(c: redplot.Chart) -> bool { c.layers.len() > 0 && c.layers[0].horizontal }
 
+priv fn least_gap(seen: Range) -> f64 { std.f64.max(std.f64.max((seen.hi - seen.lo) * SLACK, largest(seen) * PLACE_NOISE), TINY) }
+
 // The smallest gap between bars. Closer ones than a chart can show, such as 0.3 and 0.1 + 0.2, count as one bar.
 priv fn bar_slot(mut at: Vec<f64>, seen: Range, lone: f64) -> f64 {
     at.sort()
     let size = largest(seen)
     let span = seen.hi - seen.lo
-    let least = std.f64.max(std.f64.max(span * SLACK, size * PLACE_NOISE), TINY)
+    let least = least_gap(seen)
     let slot = std.f64.INFINITY
     for i in 1..at.len() {
         let gap = at[i] - at[i - 1]
@@ -251,39 +268,44 @@ priv fn layer_name(c: redplot.Chart, i: u64) -> str {
 
 priv fn collect(c: redplot.Chart) -> Extent {
     let kind = first_kind(c)
-    let e = Extent { kind, shift: if kind == .Time && offset_fits(c.x_axis) { c.x_axis.utc_offset * 1000000 } else { 0 } }
+    let e = Extent { kind, shift: if kind == .Time && offset_fits(c.x_axis) { c.x_axis.utc_offset * 1000000 } else { 0 }, ways: ways_of(c, kind) }
+    let skips: Vec<Skips> = []
     for i in 0..c.layers.len() {
-        e.other_kind = 0
-        e.bad_value = 0
-        e.milliseconds = false
-        e.unpaired = 0
+        let k = Skips {}
+        let tall = e.ways[i].place == .Overlaid
         for m in c.layers[i].marks {
             match m {
                 .Box { x0, x1, y0, y1 } => {
-                    e.see(x0, y0, x1, y1)
+                    e.see(mut k, tall, x0, y0, x1, y1)
                     if x0 == x1 && x_fits(x0, x1, kind) && place(x0, e.shift) is .Some(n) { e.bars.push(n) }
                 }
-                .Path { pts } => { for at in pts { e.see(at.x, at.y, at.x, at.y) } }
+                .Path { pts } => { for at in pts { e.see(mut k, tall, at.x, at.y, at.x, at.y) } }
                 .Area { upper, lower } => {
                     let paired = std.num.min(upper.len(), lower.len())
                     for j in 0..paired {
                         if upper[j].x != lower[j].x && x_fits(upper[j].x, lower[j].x, kind) {
-                            e.unpaired += 1
+                            k.unpaired += 1
                         } else {
-                            e.see(upper[j].x, upper[j].y, lower[j].x, lower[j].y)
+                            e.see(mut k, tall, upper[j].x, upper[j].y, lower[j].x, lower[j].y)
                         }
                     }
-                    e.unpaired += std.num.max(upper.len(), lower.len()) - paired
+                    k.unpaired += std.num.max(upper.len(), lower.len()) - paired
                 }
-                .Point { at } => { e.see(at.x, at.y, at.x, at.y) }
+                .Point { at } => { e.see(mut k, tall, at.x, at.y, at.x, at.y) }
             }
         }
+        skips.push(move k)
+    }
+    arrange(mut e, c, mut skips)
+    for i in 0..c.layers.len() {
+        let k = skips[i]
         let name = layer_name(c, i)
         let axis = match kind { .Number => "number", .Time => "time", .Category => "category" }
-        if e.other_kind > 0 { e.warnings.push("$name: skipped ${e.other_kind} that do not fit the $axis axis") }
-        if e.bad_value > 0 { e.warnings.push("$name: skipped ${e.bad_value} with a NaN, infinite or too large value${if e.milliseconds { HINT } else { "" }}") }
-        if e.unpaired > 0 { e.warnings.push("$name: skipped ${e.unpaired} without a partner at the same x on the other edge") }
+        if k.other_kind > 0 { e.warnings.push("$name: skipped ${k.other_kind} that do not fit the $axis axis") }
+        if k.bad_value > 0 { e.warnings.push("$name: skipped ${k.bad_value} with a NaN, infinite or too large value${if k.milliseconds { HINT } else { "" }}") }
+        if k.unpaired > 0 { e.warnings.push("$name: skipped ${k.unpaired} without a partner at the same x on the other edge") }
         if c.layers[i].horizontal && !flipped(c) { e.warnings.push("$name: drawn vertically, like the first layer") }
+        if e.ways[i].ignored != "" { e.warnings.push("$name: ${e.ways[i].ignored}") }
         // A layer without marks may only be waiting for its rows.
         let l = c.layers[i]
         if l.marks.len() > 0 {
@@ -402,7 +424,9 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
     // Another layer's values beyond the bars would have no labels if only the bars had ticks.
     let covered = count > 0 && e.x.lo >= e.bars[0] - bar_room / 2.0 && e.x.hi <= e.bars[count - 1] + bar_room / 2.0
     let x_count = tick_count(c.x_axis, style.x_ticks)
-    let plot = Plot { y, kind: e.kind, shift: e.shift, days: e.days, flip: flipped(c), x_format: c.x_axis.clone(), y_format: c.y_axis.clone(), band_padding: style.band_padding, bar_room }
+    // The axis of a 100% chart holds shares, whatever the values are.
+    let y_format = if e.ways.any({ w => w.place == .Percent }) { Axis { format: .Percent } } else { c.y_axis.clone() }
+    let plot = Plot { y, kind: e.kind, shift: e.shift, days: e.days, flip: flipped(c), x_format: c.x_axis.clone(), y_format: y_format.clone(), band_padding: style.band_padding, bar_room, stops: std.mem.take(mut e.stops), seats: e.seats, stacked: e.ways.any(stacks), part_format: c.y_axis.clone() }
     let times = marked_times([])
     let x_ticks = match e.kind {
         .Category => {
@@ -422,7 +446,7 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
         }
     }
     plot.names = std.mem.take(mut e.names)
-    (move plot, move x_ticks, formatted(ticks_of(y, y_step), c.y_axis), move times)
+    (move plot, move x_ticks, formatted(ticks_of(y, y_step), y_format), move times)
 }
 
 // Labels never touch, and each is shown unless it would touch the last one shown.
@@ -529,7 +553,7 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
             let start = std.f64.min(from.x, to.x)
             let width = std.f64.abs(to.x - from.x)
             if p.kind != .Category && x0 == x1 {
-                let room = p.bar_room / (p.x.hi - p.x.lo) * p.x_axis().1 * (1.0 - style.band_padding)
+                let room = bar_px(p) * (1.0 - style.band_padding)
                 // Twice, because the inset below takes half of a narrow bar.
                 width = std.f64.max(room, 2.0 * style.bar_min)
                 start -= width / 2.0
@@ -572,6 +596,8 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
     }
 }
 
+priv fn bar_px(p: Plot) -> f64 { p.bar_room / (p.x.hi - p.x.lo) * p.x_axis().1 }
+
 priv fn crowded(p: Plot, count: u64) -> bool { count.to_f64() > 4.0 * p.x_axis().1 }
 
 // The end of the axis belongs to the last column.
@@ -580,26 +606,30 @@ priv fn column(p: Plot, at: redplot.Pt) -> f64 {
     std.f64.min(std.f64.floor(turn(p, at.x, at.y).x - start), std.f64.ceil(length) - 1.0)
 }
 
-// Which points of a crowded run to draw: of each stretch within one pixel column the first, the last, and the lowest and highest of both edges.
-priv fn outline(p: Plot, upper: [redplot.Pt], lower: [redplot.Pt]) -> Vec<u64> {
+// Which points of a crowded run to draw: of each stretch within one pixel column the first, the last, and the lowest and highest of every edge. `height_of` takes an edge and a point.
+priv fn outline(p: Plot, run: [redplot.Pt], edges: u64, height_of: (u64, u64) -> f64) -> Vec<u64> {
     let out: Vec<u64> = []
+    let ends: Vec<(f64, f64)> = Vec.filled(edges, (0.0, 0.0))
+    let keep: Vec<u64> = []
     let i: u64 = 0
-    while i < upper.len {
-        let here = column(p, upper[i])
-        let (up, low) = (height(p, upper[i]), height(p, lower[i]))
-        let ends = [up, up, low, low]
-        let keep = [i, i, i, i, i, i]
+    while i < run.len {
+        let here = column(p, run[i])
+        keep.clear()
+        for _k in 0..2 * edges + 2 { keep.push(i) }
+        for edge in 0..edges {
+            let at = height_of(edge, i)
+            ends[edge] = (at, at)
+        }
         i += 1
-        while i < upper.len && column(p, upper[i]) == here {
-            up = height(p, upper[i])
-            low = height(p, lower[i])
-            if up < ends[0] { ends[0] = up; keep[0] = i }
-            if up > ends[1] { ends[1] = up; keep[1] = i }
-            if low < ends[2] { ends[2] = low; keep[2] = i }
-            if low > ends[3] { ends[3] = low; keep[3] = i }
+        while i < run.len && column(p, run[i]) == here {
+            for edge in 0..edges {
+                let at = height_of(edge, i)
+                if at < ends[edge].0 { ends[edge].0 = at; keep[2 * edge] = i }
+                if at > ends[edge].1 { ends[edge].1 = at; keep[2 * edge + 1] = i }
+            }
             i += 1
         }
-        keep[5] = i - 1
+        keep[2 * edges + 1] = i - 1
         keep.sort()
         for k in keep { if out.len() == 0 || out[out.len() - 1] != k { out.push(k) } }
     }
@@ -610,7 +640,7 @@ priv fn height(p: Plot, at: redplot.Pt) -> f64 { turn(p, at.x, at.y).y }
 
 priv fn add_run(mut out: Vec<redplot.Shape>, p: Plot, move run: Vec<redplot.Pt>, thinned: bool, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     if run.len() == 0 { return }
-    if thinned { run = [run[i] for i in outline(p, run, run)] }
+    if thinned { run = [run[i] for i in outline(p, run, 1, { _edge, i => height(p, run[i]) })] }
     if run.len() == 1 {
         add_dot(mut out, run[0], look, style, mut dots)
         return
@@ -641,7 +671,7 @@ priv fn marker(at: redplot.Pt, look: Look, style: redplot.Style) -> redplot.Shap
 priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, thinned: bool, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     let fill = Rgba { a: style.area_opacity, ..look.ink }
     if thinned {
-        let kept = outline(p, top, bottom)
+        let kept = outline(p, top, 2) { edge, i => height(p, if edge == 0 { top[i] } else { bottom[i] }) }
         top = [top[i] for i in kept]
         bottom = [bottom[i] for i in kept]
     }
@@ -658,6 +688,98 @@ priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>
     }
     if top.len() > 1 { out.push(Shape.area(top[start..].to_vec(), bottom[start..].to_vec(), fill)) }
     add_run(mut out, p, move top, thinned, look, style, mut dots)
+}
+
+priv fn Plot.stop_px(p: Plot, stop: u64) -> f64 {
+    let (start, length) = p.x_axis()
+    if p.kind == .Category { return start + (stop.to_f64() + 0.5) * slot_of(p) }
+    start + part(p.x, p.stops[stop]) * length
+}
+
+// Where a bar starts along the x axis, and its share of the width a single bar would have.
+priv fn Plot.seat(p: Plot, stop: u64, seat: u64, style: redplot.Style) -> (f64, f64) {
+    let seats = p.seats.to_f64()
+    let padding = if p.seats > 1 { style.group_padding } else { style.band_padding }
+    let room = if p.kind == .Category { slot_of(p) * (1.0 - padding) } else { std.f64.max(bar_px(p) * (1.0 - padding), 2.0 * style.bar_min * seats) }
+    (p.stop_px(stop) + (seat.to_f64() / seats - 0.5) * room, room / seats)
+}
+
+// A bar as it is drawn: its start and width along the x axis, and its two ends across it, the outer one last.
+priv fn Plot.bar(p: Plot, lane: Lane, t: Part, style: redplot.Style) -> (f64, f64, f64, f64) {
+    let (start, width) = p.seat(t.stop, lane.seat, style)
+    let inset = std.f64.min(style.bar_inset, width / 4.0)
+    let (near, far) = (p.level(part(p.y, t.from)), p.level(part(p.y, t.to)))
+    let gap = if t.from == 0.0 { 0.0 } else { std.f64.min(style.stack_gap, std.f64.abs(far - near) / 2.0) }
+    (start + inset, width - 2.0 * inset, if far < near { near - gap } else { near + gap }, far)
+}
+
+priv fn add_bars(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, style: redplot.Style) {
+    for t in lane.parts {
+        let (start, width, near, far) = p.bar(lane, t, style)
+        out.push(p.rect(start, std.f64.min(near, far), width, std.f64.abs(far - near), look.ink, style.bar_radius))
+    }
+}
+
+// Which points of the stacked areas to draw. It is one choice for all of them, because neighbours share an edge.
+priv fn kept_points(p: Plot, ways: [Way], lanes: [Lane]) -> Vec<u64> {
+    let areas = [i for i in 0..ways.len if ways[i].area && lanes[i].parts.len() > 0]
+    if areas.len() == 0 { return [] }
+    let first = lanes[areas[0]].parts
+    if !crowded(p, first.len()) { return [i for i in 0..first.len()] }
+    let run = [turn(p, p.stop_px(t.stop), 0.0) for t in first]
+    outline(p, run, 2 * areas.len()) { edge, i =>
+        let t = lanes[areas[edge / 2]].parts[i]
+        p.level(part(p.y, if edge % 2 == 0 { t.to } else { t.from }))
+    }
+}
+
+priv fn add_stacked_area(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, kept: [u64], look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+    if lane.parts.len() == 0 { return }
+    let top = [turn(p, p.stop_px(lane.parts[i].stop), p.level(part(p.y, lane.parts[i].to))) for i in kept]
+    let bottom = [turn(p, p.stop_px(lane.parts[i].stop), p.level(part(p.y, lane.parts[i].from))) for i in kept]
+    add_band(mut out, p, move top, move bottom, false, look, style, mut dots)
+}
+
+priv fn spots_of(l: redplot.Layer, p: Plot, way: Way, lane: Lane, style: redplot.Style, dots: Set<(f64, f64)>) -> (Vec<Spot>, Vec<Placed>) {
+    let (spots, placed): (Vec<Spot>, Vec<Placed>) = ([], [])
+    for t in lane.parts {
+        let .Some(target) = t.target else { continue }
+        let along = p.stop_px(t.stop)
+        let (start, width) = p.seat(t.stop, lane.seat, style)
+        let (near, far) = (p.level(part(p.y, t.from)), p.level(part(p.y, t.to)))
+        let px = turn(p, if way.area { along } else { start + width / 2.0 }, far)
+        spots.push(Spot { target, px, along, x: l.targets[target].at.x.clone(), value: t.value, row: l.targets[target].row, dot: dots.contains((px.x, px.y)) })
+        placed.push(Placed { share: t.share, rows: t.rows.clone(), bar: if way.area { .None } else { .Some((start, start + width)) }, low: std.f64.min(near, far), high: std.f64.max(near, far) })
+    }
+    (move spots, move placed)
+}
+
+// Writes each layer's name once, on its first bar with room, so that the bars can be told apart without their colours.
+priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: [Way], lanes: [Lane], looks: [Look], style: redplot.Style, measure: (str, f64, bool) -> f64) {
+    let named = [i for i in 0..ways.len if ways[i].place != .Overlaid && !ways[i].area && c.layers[i].name != ""]
+    if named.len() < 2 { return }
+    let edge = turn(p, p.left, p.top).y
+    let end = edge + turn(p, p.w, p.h).y
+    for i in named {
+        let name = c.layers[i].name
+        let width = measure(name, style.label_size, false)
+        let need = turn(p, width + 2.0 * style.bar_label_pad, style.label_line)
+        for t in lanes[i].parts {
+            let (start, room, near, far) = p.bar(lanes[i], t, style)
+            let middle = (near + far) / 2.0
+            let ink = readable_on(looks[i].ink)
+            if need.x > room || need.y > std.f64.abs(far - near) {
+                if ways[i].place != .Grouped || turn(p, width, style.label_line).x > room { continue }
+                let beyond = if (t.value < 0.0) == p.flip { far - need.y } else { far + need.y }
+                if beyond < edge || beyond > end { continue }
+                middle = (far + beyond) / 2.0
+                ink = style.text
+            }
+            let at = turn(p, start + room / 2.0, middle)
+            out.push(Shape.text(at.x, at.y, name, style.label_size, ink, align: .Center))
+            break
+        }
+    }
 }
 
 // Makes a layer's lines, which start at `from`, and its key in the legend solid if they need more than `most` dashes.
@@ -681,14 +803,15 @@ priv fn dash_count(shapes: [redplot.Shape]) -> f64 {
     count
 }
 
-priv fn series_of(l: redplot.Layer, p: Plot, ink: redplot.Rgba, dots: Set<(f64, f64)>) -> Series {
+priv fn spots_as_given(l: redplot.Layer, p: Plot, dots: Set<(f64, f64)>) -> Vec<Spot> {
     let spots: Vec<Spot> = []
     for j in 0..l.targets.len() {
         let t = l.targets[j]
         let .Some(px) = p.point(t.at.x, t.at.y) else { continue }
-        if t.at.y is .Num(value) { spots.push(Spot { target: j, px, x: t.at.x.clone(), value, row: t.row, dot: dots.contains((px.x, px.y)) }) }
+        let along = if p.stops.len() > 0 && place(t.at.x, p.shift) is .Some(n) { p.stop_px(stop_at(p.stops, n)) } else { turn(p, px.x, px.y).x }
+        if t.at.y is .Num(value) { spots.push(Spot { target: j, px, along, x: t.at.x.clone(), value, row: t.row, dot: dots.contains((px.x, px.y)) }) }
     }
-    Series { name: l.name.clone(), pick: l.pick, ink, spots: move spots }
+    spots
 }
 
 priv fn length(size: f64) -> f64 { if size > 0.0 && std.f64.is_finite(size) { size } else { 0.0 } }
@@ -704,10 +827,10 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         head = style.title_size
         shapes.push(Shape.text(style.margin, style.margin + style.title_size / 2.0, c.title, style.title_size, style.text, bold: style.title_bold))
     }
-    let title = if c.title == "" { heading(c) } else { c.title.clone() }
+    let title = if c.title == "" { heading(c, e.ways) } else { c.title.clone() }
     if e.y.lo > e.y.hi {
         shapes.push(Shape.text(w / 2.0, (h + (if head > 0.0 { head + style.title_gap } else { 0.0 })) / 2.0, "No data", style.label_size, style.muted, align: .Center))
-        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, "No data"), series: [], plot: Plot {}, style: style.clone() }
+        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, e.ways, "No data"), series: [], plot: Plot {}, style: style.clone() }
     }
     let x_ends = limits(c.x_axis, e.x, e.kind, if e.dates { e.shift } else { 0 }, "x_axis", mut warnings)
     let y_ends = limits(c.y_axis, e.y, .Number, 0, "y_axis", mut warnings)
@@ -736,13 +859,24 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     }
     add_grid(mut shapes, plot, y, style)
     let series: Vec<Series> = []
+    let kept = kept_points(plot, e.ways, e.lanes)
     for i in 0..c.layers.len() {
         let dots: Set<(f64, f64)> = Set.new()
         let from = shapes.len()
-        for m in c.layers[i].marks { add_mark(mut shapes, plot, m, looks[i], style, mut dots) }
+        let l = c.layers[i]
+        let way = e.ways[i]
+        if way.place == .Overlaid {
+            for m in l.marks { add_mark(mut shapes, plot, m, looks[i], style, mut dots) }
+        } else if way.area {
+            add_stacked_area(mut shapes, plot, e.lanes[i], kept, looks[i], style, mut dots)
+        } else {
+            add_bars(mut shapes, plot, e.lanes[i], looks[i], style)
+        }
         if limit_dashes(mut shapes, from, looks[i].key, style.dash_most) { warnings.push("${layer_name(c, i)}: drawn solid, because it is too long for dashes") }
-        series.push(series_of(c.layers[i], plot, looks[i].ink, dots))
+        let (spots, placed) = if way.place == .Overlaid { (spots_as_given(l, plot, dots), Vec<Placed>.new()) } else { spots_of(l, plot, way, e.lanes[i], style, dots) }
+        series.push(Series { name: l.name.clone(), pick: l.pick, ink: looks[i].ink, spots: move spots, placed: move placed })
     }
+    add_names(mut shapes, plot, c, e.ways, e.lanes, looks, style, measure)
     add_x_labels(mut shapes, plot, x, style)
     add_axis_titles(mut shapes, plot, frame, style, measure)
     let across = match plot.kind {
@@ -752,7 +886,7 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     }
     let up = span(y.labels[0], y.labels[y.labels.len() - 1])
     // Named as they are seen, because the reader does not know which one the caller calls x.
-    let description = description(c, "${axis_name("x", frame.below)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above)}: ${if flip { across } else { up }}")
+    let description = description(c, e.ways, "${axis_name("x", frame.below)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above)}: ${if flip { across } else { up }}")
     Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
 }
 

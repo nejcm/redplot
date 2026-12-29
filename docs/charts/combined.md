@@ -15,6 +15,7 @@ This uses `Sale` and `sales()` from the [bar chart](./bar):
 - The first layer decides the kind of the x axis and the direction. Rows with another kind of x, such as a number on a category axis, are skipped with a [warning](../guides/missing-data#warnings).
 - Categories match by their text: "Jan" in one layer and "Jan" in another are the same place.
 - The tooltip lists every bar, line and area with a value at the same x.
+- Bars of different layers overlap, unless `place` puts them [side by side or on top of each other](./bar#side-by-side).
 - There is one y axis for all layers.
 
 ## One table, many series
@@ -27,9 +28,9 @@ If one column says which series a row belongs to, name it with `by`. Each name b
 
 - The layers follow the order in which the names first appear in the table, and take the next colours, dashes and markers of the style.
 - `name` is for the rows whose name is empty.
-- `color`, `dash` and `marker` apply to every series, so leave them out unless all should look the same.
+- The other options apply to every series, so leave `color`, `dash` and `marker` out unless all should look the same.
 - `by` cannot use variables from outside, unlike the functions for x and y. Put what it needs into the record.
-- `by` works on bars, lines, areas and dots. Bars of different series still overlap.
+- `by` works on bars, lines, areas and dots. Together with `place` it gives [grouped and stacked bars](./bar#stacked).
 
 ## Legend
 

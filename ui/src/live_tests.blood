@@ -384,6 +384,22 @@ test "a chart with bars, a line, a legend and ticks takes three paint groups" {
     assert redplot.ui.prepare(move chart, 640.0, 320.0, redplot.light(), redplot.ui.estimated()).drawing.groups.len() == 3
 }
 
+struct Part { month: str, series: str, revenue: f64 }
+
+fn twelve(place: redplot.Place) -> u64 {
+    let rows = [Part { month: "m${i % 3}", series: "s${i / 3}", revenue: 40.0 } for i in 0u64..36]
+    let chart = redplot.new().bar(rows, { r => r.month.clone() }, { r => r.revenue }, by: { r => r.series.clone() }, place: place)
+    let live = redplot.ui.prepare(move chart, 640.0, 640.0, redplot.light(), redplot.ui.estimated())
+    let names: Vec<str> = [text.clone() for s in live.scene().shapes if s is .Text { text, align, .. } && align == .Center && text.starts_with("s")]
+    assert names.len() == if place == .Overlaid { 0 } else { 12 }
+    live.drawing.groups.len()
+}
+
+test "twelve stacked series with names on their bars take no more paint groups than twelve plain ones" {
+    assert twelve(.Stacked) == 3
+    assert twelve(.Overlaid) == 3
+}
+
 fn draw_band(flags: u32) -> u32 { (flags & ui.engine.QUAD_DRAW_BAND_MASK) >> ui.engine.QUAD_DRAW_BAND_SHIFT }
 
 fn spot(x: f64, y: f64) -> redplot.At { redplot.At.new(redplot.Pos.num(x), redplot.Pos.num(y)) }

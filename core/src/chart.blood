@@ -51,7 +51,8 @@ pub fn Mark.path(move pts: Vec<redplot.At>) -> redplot.Mark { .Path { pts: move 
 pub fn Mark.area(move upper: Vec<redplot.At>, move lower: Vec<redplot.At>) -> redplot.Mark { .Area { upper: move upper, lower: move lower } }
 pub fn Mark.point(move at: redplot.At) -> redplot.Mark { .Point { at: move at } }
 
-priv enum Place { Overlaid }
+/// How a layer's bars or areas share the chart with those of other layers: over each other, side by side, on top of each other, or on top of each other as shares of 100%.
+@derive(Copy, Eq, Show) pub enum Place { Overlaid, Grouped, Stacked, Percent }
 
 /// How a line, or the edge of an area, is broken up. `Auto` gives each layer with lines a pattern that no earlier one has while there are any left, the first one solid.
 @derive(Copy, Eq, Show) pub enum Dash { Auto, Solid, Dashed, Dotted, DashDot }
@@ -69,7 +70,7 @@ pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at
 /// One series of marks and what can be selected in it. Experimental until 1.0: build it with `redplot.layer` and the functions below.
 pub struct Layer {
     priv name: str
-    priv place: Place
+    priv place: redplot.Place
     priv pick: redplot.Pick
     priv color: Option<redplot.Rgba>
     priv dash: redplot.Dash
@@ -82,6 +83,12 @@ pub struct Layer {
 /// Builds a layer for `Chart.add`.
 pub fn layer(name: str, pick: redplot.Pick, move marks: Vec<redplot.Mark>, move targets: Vec<redplot.Target>) -> redplot.Layer {
     Layer { name: name.clone(), place: .Overlaid, pick, color: .None, dash: .Auto, marker: .Auto, horizontal: false, marks: move marks, targets: move targets }
+}
+
+/// Puts the layer's bars or areas beside or on top of those of other layers. Only bars and areas that start at zero can be placed, and only bars can be grouped; any other layer is drawn as it is, with a warning. The first stacked layer decides whether all of them are shares of 100%.
+pub fn Layer.place(move l: redplot.Layer, p: redplot.Place) -> redplot.Layer {
+    l.place = p
+    move l
 }
 
 /// Replaces the colour the layer would take from the style's palette.
@@ -171,8 +178,8 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
     move c
 }
 
-/// `by` names the series of a row, and every name becomes a layer of its own, in the order in which they first appear. A row whose name is empty belongs to `name`. `by` cannot use variables from outside. `horizontal`, `dash` and `marker` work as they do on `Layer`: bars ignore `dash` and `marker` with a warning, and scatter layers ignore `dash` with one.
-pub struct Opts<T> { name: str = "", by: fn(T) -> str = unnamed(), horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
+/// `by` names the series of a row, and every name becomes a layer of its own, in the order in which they first appear. A row whose name is empty belongs to `name`. `by` cannot use variables from outside. `place`, `horizontal`, `dash` and `marker` work as they do on `Layer`: lines and dots ignore `place` with a warning, bars ignore `dash` and `marker` with a warning, and scatter layers ignore `dash` with one.
+pub struct Opts<T> { name: str = "", by: fn(T) -> str = unnamed(), place: redplot.Place = .Overlaid, horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto }
 
 priv fn unnamed<T: ?Discard>() -> fn(T) -> str { { _row => "" } }
 // Blood refuses `.{}` as the default of a generic struct.
@@ -232,7 +239,7 @@ priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> 
     let out: Vec<redplot.Layer> = []
     for name in names.keys_view() {
         let k = out.len()
-        let l = redplot.layer(name, pick, marks_of(pts[k]), std.mem.take(mut targets[k])).dash(o.dash).marker(o.marker)
+        let l = redplot.layer(name, pick, marks_of(pts[k]), std.mem.take(mut targets[k])).place(o.place).dash(o.dash).marker(o.marker)
         if o.color is .Some(ink) { l = l.color(ink) }
         if o.horizontal { l = l.horizontal() }
         out.push(move l)

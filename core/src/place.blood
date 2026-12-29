@@ -1,0 +1,223 @@
+namespace redplot
+
+// How a layer is placed in the end, and why it is not as it asked.
+priv struct Way { place: redplot.Place = .Overlaid, area: bool = false, ignored: str = "" }
+
+// All rows of a placed layer at one x, as a bar or as a point of an area. `stop` counts the chart's x values along the axis, and `from` and `to` lie on the y axis. `lost` is what adding the rows rounded away, and `size` their sum without signs.
+priv struct Part { stop: u64, value: f64 = 0.0, lost: f64 = 0.0, size: f64 = 0.0, share: Option<f64> = .None, from: f64 = 0.0, to: f64 = 0.0, rows: Vec<u64> = [], target: Option<u64> = .None }
+
+// The parts of a placed layer along the x axis, and its place in the group of bars.
+priv struct Lane { seat: u64 = 0, parts: Vec<Part> = [] }
+
+priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
+    if l.place == .Overlaid { return Way {} }
+    let (bars, areas, others, narrow, lifted) = (false, false, false, false, false)
+    for m in l.marks {
+        match m {
+            .Box { x0, x1, y0, .. } => {
+                bars = true
+                if !x_fits(x0, x1, kind) { continue }
+                narrow = narrow || !(match (x0, x1) { (.Cat { name: a, shift: from }, .Cat { name: b, shift: to }) => a == b && from == -0.5 && to == 0.5, _ => x0 == x1 })
+                lifted = lifted || (y0 is .Num(n) && n != 0.0)
+            }
+            .Area { upper, lower } => {
+                areas = true
+                for i in 0..std.num.min(upper.len(), lower.len()) { lifted = lifted || (upper[i].x == lower[i].x && x_fits(upper[i].x, lower[i].x, kind) && lower[i].y is .Num(n) && n != 0.0) }
+            }
+            .Path { .. } | .Point { .. } => { others = true }
+        }
+    }
+    // Dots that wait for their rows look like bars that do, but for how they are picked.
+    if l.marks.len() == 0 && l.pick == .Nearest { return Way {} }
+    let ignored: str = if l.marks.len() > 0 && !bars && !areas {
+        "the layer has no bars or areas"
+    } else if (bars && areas) || (others && l.marks.len() > 0) {
+        "the layer mixes bars or areas with other marks"
+    } else if areas && l.place == .Grouped {
+        "areas cannot be grouped"
+    } else if narrow {
+        "its bars have their own width"
+    } else if lifted {
+        "its ${if areas { "areas" } else { "bars" }} do not start at zero"
+    } else {
+        return Way { place: l.place, area: areas }
+    }
+    Way { ignored: "place ignored, because $ignored" }
+}
+
+priv fn ways_of(c: redplot.Chart, kind: Kind) -> Vec<Way> {
+    let out: Vec<Way> = []
+    let first: Option<redplot.Place> = .None
+    for l in c.layers {
+        let way = way_of(l, kind)
+        if way.place is .Stacked | .Percent {
+            let shared = first ?? way.place
+            if way.place != shared && l.marks.any({ m => !(m is .Area { upper, .. } && upper.len() == 0) }) { way.ignored = "stacked like the first stacked layer" }
+            way.place = shared
+            first = .Some(shared)
+        }
+        out.push(move way)
+    }
+    out
+}
+
+priv fn stacks(w: Way) -> bool { w.place is .Stacked | .Percent }
+
+// Every x of the marks to place and of all targets, with those too close to tell apart joined, as `bar_slot` does.
+priv fn stops_of(c: redplot.Chart, e: Extent) -> Vec<f64> {
+    let at: Vec<f64> = []
+    for i in 0..c.layers.len() {
+        for t in c.layers[i].targets { add_stop(e, mut at, t.at.x) }
+        if e.ways[i].place == .Overlaid { continue }
+        for m in c.layers[i].marks {
+            match m {
+                .Box { x0, .. } => add_stop(e, mut at, x0)
+                .Area { upper, .. } => { for p in upper { add_stop(e, mut at, p.x) } }
+                .Path { .. } | .Point { .. } => {}
+            }
+        }
+    }
+    at.sort()
+    let least = least_gap(e.x)
+    let out: Vec<f64> = []
+    for i in 0..at.len() { if i == 0 || at[i] - at[i - 1] > least { out.push(at[i]) } }
+    out
+}
+
+priv fn add_stop(e: Extent, mut at: Vec<f64>, x: redplot.Pos) {
+    if x_fits(x, x, e.kind) && place(x, e.shift) is .Some(n) { at.push(n) }
+}
+
+priv fn stop_at(stops: [f64], n: f64) -> u64 { std.slice.partition_point(stops, { s => s <= n }) - 1 }
+
+priv fn stop_of(e: Extent, x: redplot.Pos) -> Option<u64> {
+    if !x_fits(x, x, e.kind) { return .None }
+    if x is .Cat { name, .. } { return e.names.index_of_str_opt(name) }
+    let .Some(n) = place(x, e.shift) else { return .None }
+    .Some(stop_at(e.stops, n))
+}
+
+// Sums a layer's rows at each x. `index` finds the part at a stop and is empty before and after, and `edges` collects the stops of areas, also those without a value.
+priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edges: Vec<bool>) -> Vec<Part> {
+    let parts: Vec<Part> = []
+    for m in l.marks {
+        match m {
+            .Box { x0, x1, y0, y1 } => {
+                if std.num.max(fault(x0, y0, e.kind), fault(x1, y1, e.kind)) != .Fine { continue }
+                if stop_of(e, x0) is .Some(stop) && y1 is .Num(v) { add_value(mut parts, mut index, stop, v) }
+            }
+            .Area { upper, lower } => {
+                for i in 0..std.num.min(upper.len(), lower.len()) {
+                    if upper[i].x != lower[i].x { continue }
+                    let .Some(stop) = stop_of(e, upper[i].x) else { continue }
+                    edges[stop] = true
+                    if fault(upper[i].x, upper[i].y, e.kind) != .Fine || fault(lower[i].x, lower[i].y, e.kind) != .Fine { continue }
+                    if upper[i].y is .Num(v) { add_value(mut parts, mut index, stop, v) }
+                }
+            }
+            .Path { .. } | .Point { .. } => {}
+        }
+    }
+    for j in 0..l.targets.len() {
+        if fault(l.targets[j].at.x, l.targets[j].at.y, e.kind) != .Fine { continue }
+        let .Some(stop) = stop_of(e, l.targets[j].at.x) else { continue }
+        let .Some(k) = index[stop] else { continue }
+        parts[k].rows.push(l.targets[j].row)
+        if parts[k].target is .None { parts[k].target = .Some(j) }
+    }
+    for t in mut parts {
+        index[t.stop] = .None
+        t.value += t.lost
+        // Rows such as 0.1, 0.2 and -0.3 are rounded themselves, each by at most a quarter of this limit.
+        if std.f64.abs(t.value) < t.size * 2.0 * std.f64.EPSILON { t.value = 0.0 }
+    }
+    move parts
+}
+
+// Neumaier's sum, so that a small row beside large ones is not lost.
+priv fn add_value(mut parts: Vec<Part>, mut index: Vec<Option<u64>>, stop: u64, v: f64) {
+    if index[stop] is .Some(k) {
+        let (old, sum) = (parts[k].value, parts[k].value + v)
+        parts[k].lost += if std.f64.abs(old) >= std.f64.abs(v) { (old - sum) + v } else { (v - sum) + old }
+        parts[k].value = sum
+        parts[k].size += std.f64.abs(v)
+        return
+    }
+    index[stop] = .Some(parts.len())
+    parts.push(Part { stop, value: v, size: std.f64.abs(v) })
+}
+
+// Turns the marks of grouped and stacked layers into parts, and widens the y axis for them. A sum too large for the axis joins the layer's skipped values.
+priv fn arrange(mut e: Extent, c: redplot.Chart, mut skips: Vec<Skips>) {
+    e.lanes = [Lane {} for _l in c.layers]
+    if e.ways.all({ w => w.place == .Overlaid }) { return }
+    if e.kind != .Category { e.stops = stops_of(c, e) }
+    let count = if e.kind == .Category { e.names.len() } else { e.stops.len() }
+    let index: Vec<Option<u64>> = Vec.filled(count, .None)
+    let edges: Vec<bool> = Vec.filled(count, false)
+    let seats: u64 = 0
+    let stack_seat: Option<u64> = .None
+    for i in 0..c.layers.len() {
+        if e.ways[i].place == .Overlaid { continue }
+        let parts = gather(e, c.layers[i], mut index, mut edges)
+        let before = parts.len()
+        parts.retain({ t => usable(t.value) })
+        skips[i].bad_value += before - parts.len()
+        e.lanes[i].parts = move parts
+        if e.ways[i].area { continue }
+        let seat = if stacks(e.ways[i]) { stack_seat ?? seats } else { seats }
+        if stacks(e.ways[i]) { stack_seat = .Some(seat) }
+        e.lanes[i].seat = seat
+        seats = std.num.max(seats, seat + 1)
+    }
+    e.seats = std.num.max(seats, 1)
+    for i in 0..e.lanes.len() {
+        if e.ways[i].area && e.lanes[i].parts.len() > 0 {
+            for t in e.lanes[i].parts { index[t.stop] = .Some(0) }
+            for stop in 0..count {
+                if edges[stop] && index[stop] is .None { e.lanes[i].parts.push(Part { stop }) }
+                index[stop] = .None
+            }
+        }
+        e.lanes[i].parts.sort_by_key { t => t.stop }
+        if e.ways[i].place == .Grouped { for t in mut e.lanes[i].parts { t.to = t.value } }
+    }
+    stack(mut e, count, false, mut skips)
+    stack(mut e, count, true, mut skips)
+    for i in 0..e.lanes.len() {
+        for t in e.lanes[i].parts {
+            e.y = grow(grow(e.y, t.from), t.to)
+            if e.ways[i].place == .Percent && std.f64.abs(t.share ?? 0.0) >= VALUE_NOISE { e.y = grow(e.y, if t.value < 0.0 { -1.0 } else { 1.0 }) }
+        }
+    }
+    if e.ways.any({ w => w.place == .Percent }) && e.y.lo <= e.y.hi { e.y = grow(e.y, 0.0) }
+}
+
+// Puts the parts of all stacked bars, or of all stacked areas, on top of each other in layer order, negative ones below zero.
+priv fn stack(mut e: Extent, count: u64, area: bool, mut skips: Vec<Skips>) {
+    let on = [i for i in 0..e.ways.len() if stacks(e.ways[i]) && e.ways[i].area == area]
+    let total: Vec<f64> = Vec.filled(count, 0.0)
+    for i in on { for t in e.lanes[i].parts { total[t.stop] += std.f64.abs(t.value) } }
+    let (up, down): (Vec<f64>, Vec<f64>) = (Vec.filled(count, 0.0), Vec.filled(count, 0.0))
+    for i in on {
+        let percent = e.ways[i].place == .Percent
+        let below = e.lanes[i].parts.any({ t => t.value < 0.0 }) && !e.lanes[i].parts.any({ t => t.value > 0.0 })
+        for t in mut e.lanes[i].parts {
+            let low = t.value < 0.0 || (t.value == 0.0 && below)
+            t.from = if low { down[t.stop] } else { up[t.stop] }
+            t.to = t.from + t.value
+            if !percent && !usable(t.to) {
+                skips[i].bad_value += 1
+                t.to = t.from
+                t.target = .None
+            }
+            if low { down[t.stop] = t.to } else { up[t.stop] = t.to }
+            if percent {
+                let whole = if total[t.stop] > 0.0 { total[t.stop] } else { 1.0 }
+                t.from /= whole
+                t.to /= whole
+                t.share = .Some(t.value / whole)
+            }
+        }
+    }
+}
