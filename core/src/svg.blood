@@ -3,17 +3,25 @@ namespace redplot
 // Larger sizes and coordinates only print long numbers that renderers cannot use.
 priv const FAR: f64 = 1e7
 
-/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it.
-pub struct SvgOpts { resize: bool = false }
+/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it. `dark` adds the colours for readers who prefer a dark page.
+pub struct SvgOpts { resize: bool = false, dark: Option<redplot.Style> = .None }
 
 /// `Chart.scene` with estimated text widths, as SVG text.
-pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str { c.scene(w, h, style, redplot.estimate).svg(resize: o.resize) }
+pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str {
+    let night: Option<redplot.Scene> = if o.dark is .Some(dark) { .Some(c.scene(w, h, dark, redplot.estimate)) } else { .None }
+    document(c.scene(w, h, style, redplot.estimate), o.resize, night)
+}
+
+/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it.
+pub struct SceneSvgOpts { resize: bool = false }
 
 /// The scene as a complete SVG document. A shape with a NaN or infinite number is left out, and a path is broken at such a point.
-pub fn Scene.svg(s: redplot.Scene, o: redplot.SvgOpts = .{}) -> str {
+pub fn Scene.svg(s: redplot.Scene, o: redplot.SceneSvgOpts = .{}) -> str { document(s, o.resize, .None) }
+
+priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -> str {
     let (w, h) = (side(s.w), side(s.h))
     let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\""
-    if o.resize { out.push(" width=\"100%\"") } else {
+    if resize { out.push(" width=\"100%\"") } else {
         add_number(mut out, "width", w)
         add_number(mut out, "height", h)
     }
@@ -26,22 +34,71 @@ pub fn Scene.svg(s: redplot.Scene, o: redplot.SvgOpts = .{}) -> str {
     out.push("</title>\n<desc>")
     push_escaped(mut out, s.description)
     out.push("</desc>\n")
-    add_shape(mut out, Shape.rect(0.0, 0.0, w, h, s.style.background), s.style)
-    for shape in s.shapes { add_shape(mut out, shape, s.style) }
+    // Styles differ only in their colours, so both scenes have the same shapes in the same order.
+    if night is .Some(dark) && dark.shapes.len() == s.shapes.len() {
+        let rules: Set<str> = Set.new()
+        let body: str = ""
+        add_shape(mut body, page_of(s), s.style, class_of(page_of(s), page_of(dark), mut rules))
+        for i in 0..s.shapes.len() { add_shape(mut body, s.shapes[i], s.style, class_of(s.shapes[i], dark.shapes[i], mut rules)) }
+        if rules.len() > 0 {
+            out.push("<style>@media (prefers-color-scheme:dark){")
+            for rule in rules.items_view() { out.push(rule) }
+            out.push("}</style>\n")
+        }
+        out.push(body)
+    } else {
+        add_shape(mut out, page_of(s), s.style, "")
+        for shape in s.shapes { add_shape(mut out, shape, s.style, "") }
+    }
     out.push("</svg>\n")
+    out
+}
+
+priv fn page_of(s: redplot.Scene) -> redplot.Shape { Shape.rect(0.0, 0.0, side(s.w), side(s.h), s.style.background) }
+
+// A name holds both colours, so that equal names in two pictures on one page mean the same.
+priv fn class_of(day: redplot.Shape, night: redplot.Shape, mut rules: Set<str>) -> str {
+    let names: str = ""
+    let (light, dark) = (colors_of(day), colors_of(night))
+    for i in 0..std.num.min(light.len(), dark.len()) {
+        let (part, from) = light[i]
+        let to = dark[i].1
+        if from == to { continue }
+        let name = "redplot-$part-${hex(from)}-${hex(to)}"
+        rules.insert(".$name{$part:#${hex(to)}}")
+        names.push(if names == "" { " class=\"" } else { " " })
+        names.push(name)
+    }
+    if names != "" { names.push("\"") }
+    names
+}
+
+priv fn colors_of(shape: redplot.Shape) -> Vec<(str, redplot.Rgba)> {
+    match shape {
+        // A rule for the stroke would draw an edge where there is no border.
+        .Rect { fill, border, border_ink, .. } => if border > 0.0 { [("fill", fill), ("stroke", border_ink)] } else { [("fill", fill)] }
+        .Path { ink, .. } => [("stroke", ink)]
+        .Area { fill, .. } => [("fill", fill)]
+        .Text { ink, .. } => [("fill", ink)]
+    }
+}
+
+priv fn hex(c: redplot.Rgba) -> str {
+    let out: str = ""
+    for part in [c.r, c.g, c.b] { out.push_hex_u64(part.to_u64(), 2) }
     out
 }
 
 priv fn side(v: f64) -> f64 { if std.f64.is_finite(v) { std.f64.max(v, 1.0) } else { 1.0 } }
 
-priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style) {
+priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, class: str) {
     match shape {
         .Rect { x, y, w, h, fill, radius, border, border_ink } => {
             if !std.f64.is_finite(x + y + w + h + radius + border) || w <= 0.0 || h <= 0.0 { return }
             // SVG centres a stroke on the edge, while a shape's border lies inside it.
             let edge = std.f64.max(std.f64.min(border, std.f64.min(w, h) / 2.0), 0.0)
             let round = std.f64.min(radius, std.f64.min(w, h) / 2.0) - edge / 2.0
-            out.push("<rect")
+            out.push("<rect$class")
             add_number(mut out, "x", x + edge / 2.0)
             add_number(mut out, "y", y + edge / 2.0)
             add_number(mut out, "width", w - edge)
@@ -56,7 +113,7 @@ priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style) {
         }
         .Path { pts, ink, width, dash } => {
             if !std.f64.is_finite(width) || width <= 0.0 { return }
-            out.push("<path d=\"")
+            out.push("<path$class d=\"")
             let pen = "M"
             for p in pts {
                 if !std.f64.is_finite(p.x + p.y) {
@@ -95,13 +152,13 @@ priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style) {
                 pen = "L"
             }
             if line == "" { return }
-            out.push("<path d=\"${line}Z\"")
+            out.push("<path$class d=\"${line}Z\"")
             add_color(mut out, "fill", fill)
             out.push("/>\n")
         }
         .Text { x, y, text, size, bold, ink, align } => {
             if !std.f64.is_finite(x + y + size) || size <= 0.0 { return }
-            out.push("<text")
+            out.push("<text$class")
             add_number(mut out, "x", x)
             add_number(mut out, "y", y + size * style.baseline)
             out.push(" font-family=\"${style.font}\"")
@@ -133,9 +190,7 @@ priv fn push_number(mut out: str, v: f64) {
 }
 
 priv fn add_color(mut out: str, name: str, c: redplot.Rgba) {
-    out.push(" $name=\"#")
-    for part in [c.r, c.g, c.b] { out.push_hex_u64(part.to_u64(), 2) }
-    out.push("\"")
+    out.push(" $name=\"#${hex(c)}\"")
     let alpha = opacity(c)
     if alpha < 1.0 { add_number(mut out, "$name-opacity", alpha) }
 }

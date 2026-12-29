@@ -2,3 +2,5 @@
 @media (min-width: 960px) { .home-logo { margin-left: 0; } }
 .home-logo.dark, .dark .home-logo.light { display: none; }
 .dark .home-logo.dark { display: block; }
+/* VitePress sets only the dark one, and without this an adaptive SVG on the light site follows the computer. */
+html { color-scheme: light; }

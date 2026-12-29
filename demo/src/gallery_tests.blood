@@ -1,0 +1,32 @@
+namespace demo.gallery
+
+test "one SVG for light and dark holds both pictures of every gallery chart" {
+    for (name, c) in charts() {
+        let both = c.svg(WIDTH, HEIGHT, redplot.light(), dark: .Some(redplot.dark()))
+        let head = both.split_once("<style>")?
+        let body = head.after.split_once("</style>\n")?
+        let day: str = head.before.clone()
+        let night: str = head.before.clone()
+        let first = true
+        for piece in body.after.split(" class=\"") {
+            if first {
+                first = false
+                day.push(piece)
+                night.push(piece)
+                continue
+            }
+            let tag = piece.split_once("\"")?
+            day.push(tag.after)
+            let end = tag.after.split_once(">")?
+            let shape: str = end.before.clone()
+            for class in tag.before.split(" ") {
+                let parts = class.split("-")
+                assert body.before.contains(".$class{${parts[1]}:#${parts[3]}}")
+                shape = shape.replace("${parts[1]}=\"#${parts[2]}\"", "${parts[1]}=\"#${parts[3]}\"")
+            }
+            night.push("$shape>${end.after}")
+        }
+        assert (name.clone(), day == c.svg(WIDTH, HEIGHT, redplot.light())) == (name.clone(), true)
+        assert (name.clone(), night == c.svg(WIDTH, HEIGHT, redplot.dark())) == (name.clone(), true)
+    }
+}

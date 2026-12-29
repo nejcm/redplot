@@ -38,7 +38,7 @@ Open `chart.svg` in a browser. What the parts do:
 - `.bar(...)` and `.line(...)` take your records, a function that gives the x value and one that gives the y value.
 - Text needs `.clone()`, because Blood does not let these functions return borrowed text. Numbers do not.
 - The x value is text here, so the axis has categories. A number or a date gives [another kind of axis](./guides/axes).
-- `redplot.light()` is the look. There is also `redplot.dark()`, and [your own colours](./guides/themes).
+- `redplot.light()` is the look. There is also `redplot.dark()`, and [your own colours](./guides/themes). One file can also [follow the reader's light or dark setting](./guides/themes#one-svg-for-light-and-dark).
 
 ### SVGs that resize with the page
 

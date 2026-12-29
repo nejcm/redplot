@@ -427,7 +427,7 @@ Gives the chart as the text of an SVG file, `w` by `h` pixels.
 ### Scene.svg
 
 ```blood
-pub fn Scene.svg(s: redplot.Scene, o: redplot.SvgOpts = .{}) -> str
+pub fn Scene.svg(s: redplot.Scene, o: redplot.SceneSvgOpts = .{}) -> str
 ```
 
 Gives a prepared scene as SVG. Use it when you also want to read the scene's warnings.
@@ -437,12 +437,24 @@ Gives a prepared scene as SVG. Use it when you also want to read the scene's war
 ```blood
 pub struct SvgOpts {
     resize: bool = false,
+    dark: Option<redplot.Style> = .None,
 }
 ```
 
-The options of `Chart.svg` and `Scene.svg`.
+The options of `Chart.svg`.
 
 - `resize`: with `true`, writes `width="100%"` with no `height` and keeps the `viewBox`, so the picture fills its container and its text grows and shrinks with it.
+- `dark`: a second style for readers who prefer a dark page. The file then holds [both looks](../guides/themes#one-svg-for-light-and-dark).
+
+### SceneSvgOpts
+
+```blood
+pub struct SceneSvgOpts {
+    resize: bool = false,
+}
+```
+
+The options of `Scene.svg`. `resize` does the same as in `SvgOpts`. There is no `dark`, because a scene already has its colours.
 
 ## Styles
 

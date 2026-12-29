@@ -7,9 +7,11 @@
 - Fixed decimals on axes and `z_axis` (`decimals: .Some(2)` in `Axis`, up to 10); tooltips round once, and axis labels are never rounded.
 - Chart-wide decimal and thousands marks: `.numbers(decimal_mark: ",", thousands_mark: ".")` (`Numbers`).
 - Date formats on time axes: `date_format: "%Y-%m-%d"` in `Axis`, with strftime parts and `-` to drop leading zeros.
+- One SVG that follows the reader's light or dark setting: `dark: .Some(redplot.dark())` on `Chart.svg` (`SvgOpts`).
 
 ### Changed
 
+- `Scene.svg` takes `SceneSvgOpts` instead of `SvgOpts`. Calls such as `scene.svg(resize: true)` stay as they are.
 - Bubble charts show up to three example circles with their sizes above the plot, instead of a line that names the largest size. The plot begins a little lower.
 - Tooltips show each layer's key from the legend instead of a square: its line with dash and marker, or a range band's strip.
 - Tooltips write the title of the x axis before a number or a bin (`Income per person $9k`), and the title of the y axis for a layer without a name.

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Revenue against goal</title>
+<desc>Bar and line chart. Series: Revenue (8 rows), Goal (8 rows). x axis: Jan to Aug, y axis: 0 to 1000.</desc>
+<style>@media (prefers-color-scheme:dark){.redplot-fill-ffffff-0f172a{fill:#0f172a}.redplot-fill-0f172a-e2e8f0{fill:#e2e8f0}.redplot-fill-2563eb-60a5fa{fill:#60a5fa}.redplot-stroke-f97316-fb923c{stroke:#fb923c}.redplot-fill-64748b-94a3b8{fill:#94a3b8}.redplot-fill-e2e3e5-283042{fill:#283042}.redplot-stroke-ffffff-0f172a{stroke:#0f172a}}</style>
+<rect class="redplot-fill-ffffff-0f172a" x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text class="redplot-fill-0f172a-e2e8f0" x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Revenue against goal</text>
+<rect class="redplot-fill-2563eb-60a5fa" x="12" y="36" width="8" height="8" fill="#2563eb"/>
+<path class="redplot-stroke-f97316-fb923c" d="M84.35 40L108.35 40" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2"/>
+<text class="redplot-fill-64748b-94a3b8" x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Revenue</text>
+<text class="redplot-fill-64748b-94a3b8" x="114.35" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Goal</text>
+<rect class="redplot-fill-e2e3e5-283042" x="44.2" y="289" width="583.8" height="1" fill="#e2e3e5"/>
+<rect class="redplot-fill-e2e3e5-283042" x="44.2" y="244" width="583.8" height="1" fill="#e2e3e5"/>
+<rect class="redplot-fill-e2e3e5-283042" x="44.2" y="199" width="583.8" height="1" fill="#e2e3e5"/>
+<rect class="redplot-fill-e2e3e5-283042" x="44.2" y="154" width="583.8" height="1" fill="#e2e3e5"/>
+<rect class="redplot-fill-e2e3e5-283042" x="44.2" y="109" width="583.8" height="1" fill="#e2e3e5"/>
+<rect class="redplot-fill-e2e3e5-283042" x="44.2" y="64" width="583.8" height="1" fill="#e2e3e5"/>
+<text class="redplot-fill-64748b-94a3b8" x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">0</text>
+<text class="redplot-fill-64748b-94a3b8" x="36.2" y="247.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">200</text>
+<text class="redplot-fill-64748b-94a3b8" x="36.2" y="202.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">400</text>
+<text class="redplot-fill-64748b-94a3b8" x="36.2" y="157.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">600</text>
+<text class="redplot-fill-64748b-94a3b8" x="36.2" y="112.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">800</text>
+<text class="redplot-fill-64748b-94a3b8" x="36.2" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">1000</text>
+<rect class="redplot-fill-2563eb-60a5fa" x="48.85" y="194.5" width="63.68" height="94.5" fill="#2563eb"/>
+<rect class="redplot-fill-2563eb-60a5fa" x="121.82" y="173.13" width="63.68" height="115.88" fill="#2563eb"/>
+<rect class="redplot-fill-2563eb-60a5fa" x="194.8" y="181" width="63.68" height="108" fill="#2563eb"/>
+<rect class="redplot-fill-2563eb-60a5fa" x="267.77" y="151.75" width="63.68" height="137.25" fill="#2563eb"/>
+<rect class="redplot-fill-2563eb-60a5fa" x="340.75" y="123.63" width="63.68" height="165.38" fill="#2563eb"/>
+<rect class="redplot-fill-2563eb-60a5fa" x="413.72" y="133.75" width="63.68" height="155.25" fill="#2563eb"/>
+<rect class="redplot-fill-2563eb-60a5fa" x="486.7" y="104.5" width="63.68" height="184.5" fill="#2563eb"/>
+<rect class="redplot-fill-2563eb-60a5fa" x="559.67" y="85.38" width="63.68" height="203.63" fill="#2563eb"/>
+<path class="redplot-stroke-ffffff-0f172a" d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#ffffff" stroke-width="5"/>
+<path class="redplot-stroke-f97316-fb923c" d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2"/>
+<text class="redplot-fill-64748b-94a3b8" x="80.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jan</text>
+<text class="redplot-fill-64748b-94a3b8" x="153.66" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Feb</text>
+<text class="redplot-fill-64748b-94a3b8" x="226.64" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mar</text>
+<text class="redplot-fill-64748b-94a3b8" x="299.61" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Apr</text>
+<text class="redplot-fill-64748b-94a3b8" x="372.59" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">May</text>
+<text class="redplot-fill-64748b-94a3b8" x="445.56" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jun</text>
+<text class="redplot-fill-64748b-94a3b8" x="518.54" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Jul</text>
+<text class="redplot-fill-64748b-94a3b8" x="591.51" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Aug</text>
+</svg>

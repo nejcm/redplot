@@ -16,6 +16,24 @@ Give `redplot.themed` the colours of your page and your text. It mixes the grid,
 
 The colour of one layer is its `color` option. Other parts of the look, such as line widths and fonts, cannot be changed yet.
 
+## One SVG for light and dark
+
+Give `Chart.svg` a second style as `dark`, and one file follows the reader's light or dark setting:
+
+<<< ../../demo/src/docs.blood#svg-auto
+
+Any two styles work, also your own from `redplot.themed`. This picture is such a file:
+
+![Bars of monthly revenue with a line for the goal, in the colours of the reader's setting](../../gallery/bar-line-auto.svg)
+
+Use it like any other picture, in an `<img>` or in Markdown, such as a README. Which look the reader sees:
+
+- **In an `<img>`:** the one for the reader's system setting. If the page sets `color-scheme` in its CSS, newer browsers follow the page instead. So a page with its own light and dark switch needs both: `color-scheme: light` while it is light and `color-scheme: dark` while it is dark.
+- **As inline SVG in the page:** always the one for the system setting. If your page has its own switch, use an `<img>`, or make two files and show the right one.
+- **In a program that does not read CSS:** the light one, or whatever style you gave first.
+
+A live chart does not need this: your app picks the style and calls `restyle`, as below.
+
 ## Follow the theme of a Blood UI app
 
 `redplot.ui.style` makes a style from a `ui.Theme`. Blood UI does not announce a change of theme, so call `restyle` where your app changes it:

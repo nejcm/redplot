@@ -491,9 +491,10 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     ]
 }
 
-/// Prints every gallery chart and its hover table. `scripts/snapshots.sh` splits the output into files.
+/// Prints every gallery chart and its hover table, and one chart as a single file for light and dark. `scripts/snapshots.sh` splits the output into files.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     for (name, s) in demo.hover.scenes() {
         std.sys.Stdio.write_out("==> $name.svg\n${s.svg()}==> $name.json\n${demo.hover.table_json(s)}")?
     }
+    std.sys.Stdio.write_out("==> bar-line-auto.svg\n${bar_line().svg(WIDTH, HEIGHT, redplot.light(), dark: .Some(redplot.dark()))}")?
 }

@@ -1221,7 +1221,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     let sizes: Option<Sizes> = .None
     let (row, most) = (sized, circle)
     while true {
-        let fresh: Option<(Plot, Ticks, Ticks, Times)> = if row { .Some((plot.clone(), x.clone(), y.clone(), times.clone())) } else { .None }
+        let fresh: Option<(Plot, Ticks, Ticks, Times)> = if row && plot.kind == .Category { .Some((plot.clone(), x.clone(), y.clone(), times.clone())) } else { .None }
         plot.circle = most
         sizes = if row { size_keys(c, plot, z_own.hi, w, legend_end - style.margin - sizes_top, style, measure) } else { .None }
         if sizes is .None {
@@ -1245,7 +1245,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
         y = move own_y
         times = move own_times
     }
-    if sizes is .Some(s) { add_sizes(mut shapes, s, style.margin + sizes_top + s.height / 2.0, style, measure) } else if sized { warnings.push("legend: sizes left out, because there is no room for them") }
+    if sizes is .Some(s) { add_sizes(mut shapes, s, style.margin + sizes_top + s.height / 2.0, style) } else if sized { warnings.push("legend: sizes left out, because there is no room for them") }
     add_bands(mut shapes, plot, c, refs, style)
     add_grid(mut shapes, plot, y, style)
     let series: Vec<Series> = []

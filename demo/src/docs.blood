@@ -183,6 +183,13 @@ fn svg_resize(chart: redplot.Chart) -> str {
     svg
 }
 
+fn svg_auto(chart: redplot.Chart) -> str {
+    // #region svg-auto
+    let svg = chart.svg(640.0, 320.0, redplot.light(), dark: .Some(redplot.dark()))
+    // #endregion svg-auto
+    svg
+}
+
 fn reference_numbers(points: [Point]) -> redplot.Chart {
     // #region reference-numbers
     redplot.new()
@@ -307,6 +314,7 @@ test "the examples draw without a warning" {
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }
     assert svg_resize(bar_color(sales())).contains("width=\"100%\"")
+    assert svg_auto(bar_color(sales())).contains("prefers-color-scheme:dark")
 }
 
 test "the days of the example are counted" {
