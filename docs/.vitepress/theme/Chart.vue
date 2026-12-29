@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useData } from 'vitepress'
-import { parts, pick, step } from './live.js'
+import { changed, parts, pick, step } from './live.js'
 
 const [W, H] = [640, 320]
 const props = defineProps({ name: { type: String, required: true }, alt: { type: String, required: true } })
@@ -91,7 +91,7 @@ const shown = (part) => live.value.table.picks[picked.value]?.[part] ?? ''
       v-bind="live ? { tabindex: 0, role: 'application', 'aria-label': `${alt}. Arrow keys read the values.` } : scrolls ? { tabindex: 0, role: 'group', 'aria-label': `${alt}, scrolls sideways` } : {}"
     >
       <svg v-if="live" :viewBox="`0 0 ${W} ${H}`" aria-hidden="true" @pointermove="move" @pointerleave="leave" @click="click">
-        <g v-html="live.back" /><g pointer-events="none" v-html="shown('under')" /><g v-html="live.shapes" /><g ref="over" pointer-events="none" v-html="shown('over')" />
+        <g v-html="live.back" /><g pointer-events="none" v-html="shown('under')" /><g v-html="changed(live.shapes, live.table.picks[picked]?.changed)" /><g ref="over" pointer-events="none" v-html="shown('over')" />
       </svg>
       <template v-else>
         <img class="light" :src="light" :alt="alt" :width="W" :height="H" loading="lazy">

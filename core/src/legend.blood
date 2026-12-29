@@ -1,7 +1,7 @@
 namespace redplot
 
-// How a layer looks, in the chart and in the legend. `key..key_end` is its legend entry's shapes.
-priv struct Look { ink: redplot.Rgba, dash: Vec<f64> = [], marker: redplot.Marker = .Auto, over_boxes: bool = false, boxes: bool = false, lines: bool = false, points: bool = false, step: bool = false, band: bool = false, lead: u64 = 0, key: u64 = 0, key_end: u64 = 0, faded: bool = false }
+// How a layer looks, in the chart and in the legend. `key..key_end` is its legend entry's shapes, and `tip` its colour in a tooltip, which does not fade.
+priv struct Look { ink: redplot.Rgba, tip: redplot.Rgba, dash: Vec<f64> = [], marker: redplot.Marker = .Auto, over_boxes: bool = false, boxes: bool = false, lines: bool = false, points: bool = false, step: bool = false, band: bool = false, lead: u64 = 0, key: u64 = 0, key_end: u64 = 0, faded: bool = false }
 
 priv const DASHES: [redplot.Dash; 4] = [.Solid, .Dashed, .Dotted, .DashDot]
 priv const MARKERS: [redplot.Marker; 4] = [.Circle, .Frame, .Square, .Ring]
@@ -67,8 +67,9 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style, drawn: [bool] = []) -> 
         let own = l.color ?? base
         own_colors.push(own)
         let (boxes, lines, points, band) = kind[i]
+        let ink = mix(own, opacity(own), style.background)
         let look = Look {
-            ink: mix(own, opacity(own), style.background), dash: [], marker: l.marker, over_boxes: out.any({ k => k.boxes })
+            ink, tip: ink, dash: [], marker: l.marker, over_boxes: out.any({ k => k.boxes })
             boxes, lines, points, step: l.step, band, lead: first
         }
         if look.lines {

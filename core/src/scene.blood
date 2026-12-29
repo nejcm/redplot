@@ -53,7 +53,13 @@ pub struct Scene {
     priv series: Vec<Series>
     priv plot: Plot
     priv style: redplot.Style
+    // Both point into `shapes`: what dims with its place on the x axis, and the labels along that axis with their places.
+    priv columns: Vec<Column> = []
+    priv labels: Vec<Column> = []
 }
+
+// Shapes of one bar, or one label, and the part of the x axis it stands for. `behind` is the colour of the bar that a name lies on.
+@derive(Copy) priv struct Column { from: u64, to: u64, lo: f64, hi: f64, behind: Option<redplot.Rgba> = .None }
 
 priv struct Plot {
     left: f64 = 0.0
@@ -826,6 +832,23 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
 // At most a quarter of a bar's width, so that a narrow one stays a bar.
 priv fn corner(w: f64, h: f64, style: redplot.Style) -> f64 { std.f64.min(style.bar_radius, std.f64.min(w / 4.0, h / 2.0)) }
 
+priv fn column_of(p: Plot, shapes: [redplot.Shape], from: u64) -> Column {
+    let (lo, hi) = (std.f64.INFINITY, std.f64.NEG_INFINITY)
+    for i in from..shapes.len {
+        let ends: Vec<f64> = match shapes[i] {
+            .Rect { x, y, w, h, .. } => [turn(p, x, y).x, turn(p, x + w, y + h).x]
+            .Path { pts, .. } => [turn(p, pt.x, pt.y).x for pt in pts]
+            .Area { upper, .. } => [turn(p, pt.x, pt.y).x for pt in upper]
+            .Text { .. } => []
+        }
+        for at in ends { lo = std.f64.min(lo, at); hi = std.f64.max(hi, at) }
+    }
+    Column { from, to: shapes.len, lo, hi }
+}
+
+// A whole category counts as one place.
+priv fn place_on(p: Plot, x: f64) -> f64 { if p.kind == .Category && p.round is .None { slot_center(p, x) } else { x } }
+
 priv fn bar_px(p: Plot) -> f64 { p.bar_room / (p.x.hi - p.x.lo) * p.x_axis().1 }
 
 priv fn crowded(p: Plot, count: u64) -> bool { count.to_f64() > 4.0 * p.x_axis().1 }
@@ -1018,19 +1041,22 @@ priv fn add_boxes(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, 
     out.append_move(move outliers)
 }
 
-priv fn add_bars(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, style: redplot.Style) {
+priv fn add_bars(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, style: redplot.Style, mut columns: Vec<Column>) {
     for t in lane.parts {
         let (start, width, near, far) = p.bar(lane, t, style)
+        let at = p.stop_px(t.stop)
+        columns.push(Column { from: out.len(), to: out.len() + 1, lo: at, hi: at })
         let long = std.f64.abs(far - near)
         out.push(p.rect(start, std.f64.min(near, far), width, long, look.ink, corner(width, long, style)))
     }
 }
 
-priv fn add_errors(mut out: Vec<redplot.Shape>, p: Plot, l: redplot.Layer, errors: [ErrorBar], way: Way, seat: u64, look: Look, style: redplot.Style) {
+priv fn add_errors(mut out: Vec<redplot.Shape>, p: Plot, l: redplot.Layer, errors: [ErrorBar], way: Way, seat: u64, look: Look, style: redplot.Style, mut columns: Vec<Column>) {
     let ink = if !look.boxes { look.ink } else if look.faded { mix(style.text, style.faded, style.background) } else { style.text }
     for b in errors {
         let at = l.targets[b.target].at
         let .Some(px) = p.point(at.x, at.y) else { continue }
+        let from = out.len()
         let (middle, room) = if way.place == .Grouped {
             let (start, width) = p.seat(b.stop, seat, style)
             (start + width / 2.0, width)
@@ -1058,6 +1084,10 @@ priv fn add_errors(mut out: Vec<redplot.Shape>, p: Plot, l: redplot.Layer, error
             }
         }
         out.push(Shape.path(move pts, ink, style.error_width))
+        if look.boxes && !way.boxed && l.pick == .SharedX {
+            let along = place_on(p, if way.place == .Grouped { p.stop_px(b.stop) } else { middle })
+            columns.push(Column { from, to: out.len(), lo: along, hi: along })
+        }
     }
 }
 
@@ -1111,7 +1141,7 @@ priv fn placed_as(t: redplot.Target, way: Way, share: Option<f64>, move rows: Ve
 }
 
 // Writes each layer's name once, on its first bar with room, so that the bars can be told apart without their colours.
-priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: [Way], lanes: [Lane], errors: [Vec<ErrorBar>], looks: [Look], style: redplot.Style, measure: (str, f64, bool) -> f64) {
+priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: [Way], lanes: [Lane], errors: [Vec<ErrorBar>], looks: [Look], style: redplot.Style, mut columns: Vec<Column>, measure: (str, f64, bool) -> f64) {
     let named = [i for i in 0..ways.len if ways[i].place != .Overlaid && !ways[i].area && c.layers[i].name != ""]
     if named.len() < 2 { return }
     let edge = turn(p, p.left, p.top).y
@@ -1135,6 +1165,7 @@ priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: 
             }
             let middle = (near + inner) / 2.0
             let ink = readable_on(looks[i].ink)
+            let behind: Option<redplot.Rgba> = .Some(looks[i].ink)
             if ways[i].boxed {
                 if t.five is .None || turn(p, width, style.label_line).x > room { continue }
                 let .Some(beside) = beside_box(p, lanes[i], t, need.y, edge, end, style.dot_radius) else { continue }
@@ -1146,9 +1177,12 @@ priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: 
                 if beyond < edge || beyond > end { continue }
                 middle = (outer + beyond) / 2.0
                 ink = style.text
+                behind = .None
             }
             if looks[i].faded { ink = mix(ink, style.faded, style.background) }
             let at = turn(p, start + room / 2.0, middle)
+            let along = p.stop_px(t.stop)
+            if !ways[i].boxed { columns.push(Column { from: out.len(), to: out.len() + 1, lo: along, hi: along, behind }) }
             out.push(Shape.text(at.x, at.y, name, style.label_size, ink, align: .Center))
             break
         }
@@ -1256,7 +1290,7 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
     if parted(c) is .Some((same, kept, dropped)) {
         let s = scene_of(same, w, h, style, measure, kept, o.highlight)
         if s.series.len() > 0 {
-            let full: Vec<Series> = [Series { name: "", pick: .SharedX, look: Look { ink: style.background }, spots: [], placed: [] } for _l in c.layers]
+            let full: Vec<Series> = [Series { name: "", pick: .SharedX, look: Look { ink: style.background, tip: style.background }, spots: [], placed: [] } for _l in c.layers]
             let k: u64 = 0
             for item in move std.mem.take(mut s.series) {
                 full[kept[k]] = move item
@@ -1333,14 +1367,14 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
     if !c.bare { head += add_legend(mut shapes, c, names, mut looks, w, h, head, legend_end, style, measure, mut warnings) }
     if !c.bare && e.cells && !round && z_own.lo <= z_own.hi && (c.legend ?? true) { head += add_colour_scale(mut shapes, c, e.z, w, head, legend_end, style, measure, mut warnings) }
     let names_end = head
+    let columns: Vec<Column> = []
     if head > 0.0 { head += style.title_gap }
     head += above_room
     if round {
         let plot = Plot { bare: c.bare, round: .Some(round_in(margin_box(w, h, head, top, right, bottom, left, style), style.bar_radius)), part_format: c.z_axis.clone(), numbers: c.numbers.clone(), kind: .Category }
-        let (series, words) = add_slices(mut shapes, c, e, plot.round ?? Round {}, looks, style, measure, orig)
-        if c.bare { shapes.retain({ s => !(s is .Text { .. }) }) }
+        let (series, words) = add_slices(mut shapes, c, e, plot.round ?? Round {}, looks, style, mut columns, measure, orig)
         let description = description(c, e.ways, words, orig)
-        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
+        return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone(), columns: move columns }
     }
     let circle = if e.bubbles { std.f64.min(style.bubble_radius, style.bubble_share * std.f64.min(w, h)) } else { 0.0 }
     let frame = Frame { w, h, head, side: ref_side, row: ref_row, above: move above, below: move below, margins: Margins { top, right, bottom, left } }
@@ -1391,10 +1425,18 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
         let l = c.layers[i]
         let way = e.ways[i]
         if first_bubble == .Some(i) { add_bubbles(mut shapes, c, plot, looks, style) }
-        if !looks[i].boxes { add_errors(mut shapes, plot, l, e.errors[i], way, 0, looks[i], style) }
+        if !looks[i].boxes { add_errors(mut shapes, plot, l, e.errors[i], way, 0, looks[i], style, mut columns) }
         if way.place == .Overlaid {
-            for m in l.marks { add_mark(mut shapes, plot, m, looks[i], style, mut dots) }
-            if e.cells { add_numbers(mut shapes, l, plot, style, measure) }
+            for m in l.marks {
+                let start = shapes.len()
+                add_mark(mut shapes, plot, m, looks[i], style, mut dots)
+                if !looks[i].boxes || l.pick != .SharedX || shapes.len() == start { continue }
+                let own = column_of(plot, shapes, start)
+                // A wick belongs to its candle, but a line through several bars to none.
+                if m is .Box { .. } || own.hi - own.lo < SLACK { columns.push(Column { lo: place_on(plot, own.lo), hi: place_on(plot, own.hi), ..own }) }
+            }
+            // A sparkline has no texts, and taking them out later would move the places in `columns`.
+            if e.cells && !c.bare { add_numbers(mut shapes, l, plot, style, measure) }
         } else if way.area {
             // All fills of a stack come first, because a later one would tint the line below it.
             if first == .Some(i) {
@@ -1404,9 +1446,9 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
         } else if way.boxed {
             add_boxes(mut shapes, plot, e.lanes[i], looks[i], style, mut dots)
         } else {
-            add_bars(mut shapes, plot, e.lanes[i], looks[i], style)
+            add_bars(mut shapes, plot, e.lanes[i], looks[i], style, mut columns)
         }
-        if looks[i].boxes { add_errors(mut shapes, plot, l, e.errors[i], way, e.lanes[i].seat, looks[i], style) }
+        if looks[i].boxes { add_errors(mut shapes, plot, l, e.errors[i], way, e.lanes[i].seat, looks[i], style, mut columns) }
         if limit_dashes(mut shapes, from, looks[i], style.dash_most) {
             looks[i].dash = []
             warnings.push("${layer_name(c, i, orig)}: drawn solid, because it is too long for dashes")
@@ -1415,10 +1457,13 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
         series.push(Series { name: l.name.clone(), pick: l.pick, look: looks[i].clone(), spots: move spots, placed: move placed, errors: e.errors[i].clone() })
     }
     add_lines(mut shapes, plot, c, refs, looks.any({ l => l.boxes }), style)
-    if c.bare {
-        shapes.retain({ s => !(s is .Text { .. }) })
-    } else {
-        add_names(mut shapes, plot, c, e.ways, e.lanes, e.errors, looks, style, measure)
+    let labels: Vec<Column> = []
+    if !c.bare {
+        add_names(mut shapes, plot, c, e.ways, e.lanes, e.errors, looks, style, mut columns, measure)
+        for i in 0..x.shown.len() {
+            let (place, along) = (shapes.len() + i, plot.x_axis().0 + x.at[x.shown[i]] * plot.x_axis().1)
+            labels.push(Column { from: place, to: place + 1, lo: along, hi: along })
+        }
         add_x_labels(mut shapes, plot, x, style)
         add_axis_titles(mut shapes, plot, frame, style, measure)
         add_reference_labels(mut shapes, plot, c, refs, w, h, style, measure, mut warnings)
@@ -1445,7 +1490,7 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
     // Named as they are seen, because the reader does not know which one the caller calls x.
     let (x_log, y_log) = if flip { (plot.y.log, plot.x.log) } else { (plot.x.log, plot.y.log) }
     let description = description(c, e.ways, "${axis_name("x", frame.below, x_log)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above, y_log)}: ${if flip { across } else { up }}$z_words${if e.errors.any({ l => l.len() > 0 }) { ", with error bars" } else { "" }}${reference_words(plot, c, refs)}", orig)
-    Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
+    Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone(), columns: move columns, labels: move labels }
 }
 
 /// A text's width without a font. It counts bytes, so text outside ASCII comes out too wide rather than cut off.

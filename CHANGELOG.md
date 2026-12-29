@@ -5,6 +5,7 @@
 ### New
 
 - Set chart colours, line width, bar corner radius, area opacity and the SVG font with `redplot.Theme` in Blood or JSON. Call `.style()` to use it in an SVG or a live chart.
+- `Hover.changed` lists the shapes of the chart that look different while something is picked. If you draw a `Scene` yourself, draw these in their place. Existing code compiles as before.
 - `Shape.Area` has a `fade` between two points. Existing code compiles as before.
 
 ### Changed
@@ -14,6 +15,9 @@
 - Bars have more space between them, and heatmap cells lie 2 pixels apart instead of 1.
 - Plain areas fade to clear at zero. Stacked areas and range bands stay flat.
 - The box of a box plot is one `Shape.Rect` with a border in `Scene.shapes`, instead of a rectangle and a path.
+- Pointing at a bar or a slice, or picking it with the arrow keys, turns the others paler. Bars no longer get a stripe behind them, and slices no longer get an outline. With `highlight: true`, series fade instead.
+- The label of the picked place on the x axis turns bold.
+- Tooltips have the colour of the text, with a soft shadow. Values are bold and the title is grey.
 - Pie slices are separated only along the sides they share, without an outline around the pie.
 
 ## 0.6.0 (not released yet)

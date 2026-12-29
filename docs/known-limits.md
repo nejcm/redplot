@@ -33,8 +33,8 @@
 
 ## Look
 
-- [Highlighting](./guides/tooltips-and-clicks#highlight-a-series) works only in live charts. Pointing at a legend entry does nothing. The charts on this site do not fade.
-- [Sparklines](./guides/sparklines) have no tooltip box. Show the picked value beside the chart.
+- [Highlighting](./guides/tooltips-and-clicks#highlight-a-series) works only in live charts. Pointing at a legend entry does nothing. The charts on this site do not fade series.
+- [Sparklines](./guides/sparklines) have no tooltip box. Bars and slices still turn paler beside the picked one. Show the picked value beside the chart.
 - Bars and histograms that overlap differ only by colour.
 - In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.
 - In a group or stack with little room, a series' name can be missing on the bars. Then only the order tells them apart without colour: it is the same in the legend, the tooltip, the group and the stack.
@@ -46,7 +46,7 @@
 - A title wider than the chart is cut off in an SVG. A live chart ends it with `…`.
 - SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. In live charts, emoji get a little too little space.
 - Translucent areas over other shapes look different in SVG and in live charts.
-- A chart less than about 90 pixels wide can have a tooltip wider than itself.
+- In a narrow chart, a long value can make the tooltip wider than the chart, which cuts off its right side.
 
 ## Live charts
 

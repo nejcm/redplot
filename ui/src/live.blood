@@ -128,7 +128,7 @@ pub enum Event {
 /// Use 0 for the prepared size. Set `highlight` to fade the other series.
 pub struct Show { w: f64 = 0.0, h: f64 = 0.0, highlight: bool = false }
 
-/// Draws the chart and, for `hover`, its stripe and tooltip. `on` makes the app's message for an event.
+/// Draws the chart and what `hover` changes in it, such as paler bars, a stripe and the tooltip. `on` makes the app's message for an event.
 pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>,
                  on: |redplot.ui.Event| -> Msg from { on }, o: redplot.ui.Show = .{}) {
     let (w, h) = (wanted(o.w, l.drawing.scene.w), wanted(o.h, l.drawing.scene.h))
@@ -179,25 +179,35 @@ priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Opti
     let s = d.scene
     let picked: Option<redplot.Hover> = if hover is .Some(sel) { s.hover(sel) } else { .None }
     v.stack(key, ui.Box { w: ui.Sizing.fixed(s.w.to_f32()), h: ui.Sizing.fixed(s.h.to_f32()) }) { mut v =>
-        if picked is .Some(p) { paint(mut v, p.under, s.w, false) }
+        if picked is .Some(p) { paint(mut v, p.under, s.w, false, d.page) }
         let (shape, tri): (u64, u64) = (0, 0)
         for i in 0..d.groups.len() {
             let (shapes, tris) = d.groups[i]
-            let part = s.shapes.view_of()[shape..shapes]
+            let own: Vec<redplot.Shape> = []
+            let bent = false
+            if picked is .Some(p) {
+                for (at, next) in p.changed {
+                    if at < shape || at >= shapes { continue }
+                    if own.len() == 0 { own = s.shapes.view_of()[shape..shapes].to_vec() }
+                    own[at - shape] = next.clone()
+                    bent = bent || next is .Path { .. } | .Area { .. }
+                }
+            }
+            let part = if own.len() > 0 { own.view_of() } else { s.shapes.view_of()[shape..shapes] }
+            let fresh: Vec<ui.engine.TriInst> = []
+            if bent { for one in part { add_tris(mut fresh, one, d.page) } }
             let text_over = tris > tri && part.any({ x => x is .Text { .. } })
             v.stack("group $i", ui.Box { h: .Fill }) { mut v =>
-                paint(mut v, part, s.w, text_over)
-                if tris > tri { v.tris(d.tris.view_of()[tri..tris]) }
+                paint(mut v, part, s.w, text_over, d.page)
+                if bent { v.tris(fresh) } else if tris > tri { v.tris(d.tris.view_of()[tri..tris]) }
                 if text_over { v.stack("text", ui.Box { h: .Fill }) { mut v => paint_texts(mut v, part, s.w) } }
             }
             shape = shapes
             tri = tris
         }
         if picked is .Some(p) {
-            let own: Vec<ui.engine.TriInst> = []
-            for shape in p.over { add_tris(mut own, shape, d.page) }
-            if own.len() > 0 { v.stack("outline", ui.Box { h: .Fill }) { mut v => v.tris(own) } }
-            v.stack("hover", ui.Box { h: .Fill }) { mut v => paint(mut v, p.over, s.w, false) }
+            // Its shadow may not reach beyond the chart.
+            v.stack("hover", ui.Box { h: .Fill, style: v.style(ui.Style { clip_children: true }) }) { mut v => paint(mut v, p.over, s.w, false, d.page) }
         }
     }
     // Screen readers put ", image" after it.
@@ -206,12 +216,12 @@ priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Opti
     if picked is .Some(p) { v.describe(0u8, p.text) }
 }
 
-priv fn paint<Msg>(mut v: ui.View<Msg>, shapes: [redplot.Shape], room: f64, bare: bool) {
+priv fn paint<Msg>(mut v: ui.View<Msg>, shapes: [redplot.Shape], room: f64, bare: bool, page: redplot.Rgba) {
     for s in shapes {
         match s {
             .Rect { x, y, w, h, fill, radius, border, border_ink } => {
                 let _ = v.paint_rect(ui.PaintRect {
-                    at: area(x, y, w, h), fill: color(fill), radius: radius.to_f32()
+                    at: area(x, y, w, h), fill: if fill.a > 0.0 && fill.a < 1.0 { tint(fill, page) } else { color(fill) }, radius: radius.to_f32()
                     border_w: border.to_f32(), border_color: color(border_ink)
                 })
             }

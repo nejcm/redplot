@@ -299,7 +299,7 @@ test "two charts in a window each get their own pointer and keys" {
 test "the hover band is painted before the chart" {
     let sales: Vec<Sale> = [Sale { month: "Jan", revenue: 40.0 }, Sale { month: "Feb", revenue: 80.0 }]
     // The plot is 400 px wide at 40, so February's band starts at 243.
-    let chart = redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }).margins(left: .Some(40.0), right: .Some(12.0))
+    let chart = redplot.new().line(sales, { r => r.month.clone() }, { r => r.revenue }).margins(left: .Some(40.0), right: .Some(12.0))
     let app = opened(move chart, 452.0, 243.0)
     let _ = app.send([.Move { x: 340.0, y: 100.0 }])
     let first = app.scene.slab.v.decl.paints[0].mark.at
@@ -483,14 +483,19 @@ test "a picked heatmap cell has an outline and a tooltip" {
     assert app.tooltip() && app.scene.slab.v.decl.paints.any({ p => (p.mark.at.x, p.mark.at.y, p.mark.at.w, p.mark.at.h) == (x.to_f32(), y.to_f32(), w.to_f32(), h.to_f32()) })
 }
 
-test "a picked pie slice has an outline, a tooltip, and its label painted over the triangles" {
+test "a picked pie slice has a tooltip and no outline, the others turn pale, and leaving brings them back" {
     let rows = [Sale { month: "Chrome", revenue: 60.0 }, Sale { month: "Safari", revenue: 40.0 }]
     let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue })
     let app = opened(move chart, 400.0, 200.0)
     assert app.scene.rect_of(ui.key("chart").child("group 0").child("text")) is .Some(_)
     let plain = app.shell.core.fb.tris.len()
-    let _ = app.send([.Move { x: 250.0, y: 100.0 }])
-    assert app.tooltip() && app.shell.core.fb.tris.len() > plain
+    assert app.paints(238, 108, 77)
+    assert app.send([.Move { x: 250.0, y: 100.0 }]) == [.Hover(at(0, 0))]
+    assert app.tooltip() && app.shell.core.fb.tris.len() == plain
+    assert app.paints(143, 97, 240) && app.paints(247, 189, 175) && !app.paints(238, 108, 77)
+    assert app.scene.rect_of(ui.key("chart").child("group 0").child("text")) is .Some(_)
+    assert app.send([.Move { x: 500.0, y: 100.0 }]) == [.Hover(.None)]
+    assert app.paints(238, 108, 77) && !app.paints(247, 189, 175)
 }
 
 fn pt2(v: simd<f32, 2>) -> (f32, f32) {
@@ -546,6 +551,23 @@ test "highlight follows the pointer and keys without sending a resize" {
     assert app.paints(221, 208, 251) && app.paints(238, 108, 77)
     assert app.send([.Move { x: 500.0, y: 90.0 }]) == [.Hover(.None)]
     assert app.paints(143, 97, 240) && app.paints(238, 108, 77)
+}
+
+fn App.fills(a: App, r: u8, g: u8, b: u8) -> u64 {
+    let ink = color(redplot.Rgba { r, g, b, a: 1.0 })
+    let seen: u64 = 0
+    for p in a.scene.slab.v.decl.paints { if p.mark.fill == ink { seen += 1 } }
+    seen
+}
+
+test "the other bars turn pale under the pointer and get their colour back when it leaves" {
+    let app = opened(quarter(), 400.0, 200.0)
+    assert app.fills(143, 97, 240) == 3 && app.fills(205, 184, 248) == 0
+    assert app.send([.Move { x: 190.0, y: 100.0 }]) == [.Hover(at(0, 1))]
+    // The picked bar, its dot and its key in the tooltip.
+    assert app.fills(143, 97, 240) == 3 && app.fills(205, 184, 248) == 2
+    assert app.send([.Move { x: 500.0, y: 100.0 }]) == [.Hover(.None)]
+    assert app.fills(143, 97, 240) == 3 && app.fills(205, 184, 248) == 0
 }
 
 fn on_dark(ink: simd<f16, 4>) -> Vec<u8> {

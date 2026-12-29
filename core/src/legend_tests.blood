@@ -237,7 +237,7 @@ test "highlight keeps the band and its line together and only changes colours" {
     assert lit.shapes.len() == plain.shapes.len()
     assert lit.svg() == plain.svg().replace("#8f61f0", "#ddd0fb").replace("#ee6c4d", "#fad3ca")
     let .Some(tip) = lit.hover(sel) else { return assert false }
-    assert tip.over.any({ s => s is .Rect { fill, .. } && fill == Rgba { r: 221, g: 208, b: 251, a: 1.0 } })
+    assert tip.over.any({ s => s is .Rect { fill, .. } && fill == BLUE })
 }
 
 test "highlight uses the original layer numbers when a pie is left out" {

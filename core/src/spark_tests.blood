@@ -23,7 +23,7 @@ test "a sparkline marks the pick without a tooltip box and keeps its words" {
     assert s.hover(left) is .Some(a) && a.text == "1: Sales 31" && a.under.len() == 1 && a.over.len() == 1 && a.over[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (0.0, 16.0, 8.0, 8.0)
     assert s.hover(right) is .Some(b) && b.text == "3: Sales 58" && b.over.len() == 1 && b.over[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (92.0, 0.0, 8.0, 8.0)
     let pie = pie_of(parts([("A", 3.0), ("B", 1.0)])).sparkline().scene(100.0, 24.0, redplot.light(), redplot.estimate)
-    assert pie.hover(picked(pie, 54.0, 12.0)) is .Some(p) && p.text == "A: 3 (75%)" && p.over.len() > 0 && p.over.all({ sh => sh is .Path { .. } })
+    assert pie.hover(picked(pie, 54.0, 12.0)) is .Some(p) && p.text == "A: 3 (75%)" && p.over.len() == 0 && p.changed.len() == 1 && p.changed[0].1 is .Area { fill, .. } && fill == Rgba { r: 247, g: 189, b: 175, a: 1.0 }
 }
 
 test "a sparkline needs no ticks or minimum height and centres flat lines" {

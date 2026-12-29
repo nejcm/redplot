@@ -52,6 +52,8 @@ A target is a place that can be selected, together with the number of its row. A
 
 `Pick` says how the pointer finds targets: `.SharedX` by x only, as bars and lines do, `.Nearest` in both directions, as dots do, or `.Inside` for a cell, slice or box that contains the pointer. On a grid (category y), arrow keys step along the row or column across all `.Inside` layers; on a pie, they go round the circle; on a numeric y axis, `.Inside` boxes use the usual arrow keys.
 
+With `.SharedX`, boxes turn paler when another x is picked, as [bars](./tooltips-and-clicks#what-the-pointer-changes) do, and so do paths that stay at one x, such as the thin line of a candle. With `.Nearest` and `.Inside` nothing turns paler.
+
 ## Place
 
 `.place(.Grouped)`, `.Stacked` or `.Percent` puts the layer beside or on top of the [other bars or areas](../charts/bar#groups-and-stacks). It works for two kinds of layers:
@@ -66,6 +68,10 @@ All of the layer's marks must be of one kind. Any other layer is drawn as it is,
 ## Look
 
 `color`, `dash`, `marker`, `step` and `horizontal` change a finished layer. `step` turns lines and the edges of areas into [steps](../charts/line#steps). Without a dash of its own, a layer with lines takes the next free pattern. Candlesticks call `.dash(.Solid)` to avoid that.
+
+## Your own renderer
+
+If you draw a `Scene` yourself, `Scene.hover` gives three lists. Draw `under` behind the chart and `over` in front of it. `changed` holds pairs of a place in `Scene.shapes` and the shape to draw there instead while the selection lasts.
 
 ## Warnings
 

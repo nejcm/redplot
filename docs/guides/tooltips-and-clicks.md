@@ -10,7 +10,7 @@ A live chart does not change itself. It sends events, your `on` function changes
 
 Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a tooltip needs.
 
-Each value stands behind the key its layer has in the legend: a short line with its dash, a marker, a square, or a pale strip for a range band.
+Each value stands behind the key its layer has in the legend: a short line with its dash, a marker, a square, or a strip for a range band. The box has the colour of the text, so it is dark on a light page and light on a dark one. A key too close to that colour gets a thin outline, or turns grey if it is a line or a dot.
 
 - An [error bar](../charts/error-bars) adds its ends after the value, as in `Drug 5.8 (5 to 6.6)`. A click still gives the same row.
 - Bars, lines and areas: the tooltip lists all of their values at the same x.
@@ -21,11 +21,21 @@ Each value stands behind the key its layer has in the legend: a short line with 
 - Scatter: it shows the dot nearest to the pointer.
 - [Bubbles](../charts/bubble): it shows the smallest circle under the pointer, or the one whose edge is nearest, with both y and the size.
 - [Heatmaps](../charts/heatmap): it outlines the cell under the pointer and shows its row name, colour and value.
-- [Pies and donuts](../charts/pie): it outlines the slice under the pointer and shows its name, colour, value and share, as in `640 (64%)`. Nothing is picked in the hole of a donut.
+- [Pies and donuts](../charts/pie): it shows the name, colour, value and share of the slice under the pointer, as in `640 (64%)`. Nothing is picked in the hole of a donut.
 - [Candles](./custom-layers#example-candlesticks): it shows open, high, low and close, also beside other layers.
 - A number on the x axis, or the edges of a bin, stand behind the title of that axis, as in `Income per person $9k`. Categories and dates stand alone.
 - A layer without a name gets the title of the y axis. If there is none either, its value stands alone, so give layers a name when there are several.
 - Numbers are rounded to six significant digits, or more for whole parts, bin edges and narrow-range heatmaps. They follow the [number format](./axes#numbers) of their axis.
+
+## What the pointer changes
+
+- Bars, histograms and range bars: the bars at the picked x keep their colour. The others turn paler, with their error bars and the names on them. Lines over the bars stay as they are.
+- Pies and donuts: the picked slice keeps its colour, and the others turn paler with their names.
+- Lines, areas, dots and box plots: nothing turns paler. A stripe behind the chart marks the category, or a thin line the place on a number or time axis.
+- Bubbles and heatmaps: a ring or an outline marks the pick.
+- The label of the picked place on the x axis turns bold, if there is one exactly there.
+
+Arrow keys do the same. When the pointer leaves or you press Escape, everything goes back.
 
 ## Highlight a series
 
@@ -33,7 +43,7 @@ With several series, pass `highlight: true` to keep the one under the pointer in
 
 <<< ../../demo/src/docs.blood#highlight
 
-The other series fade, including their error bars, names on bars and keys in the legend and tooltip. At a shared x the tooltip still lists every value. Look for the key in full colour. A range band and line with the same name stay together.
+The other series fade, including their error bars, names on bars and keys in the legend. Bars at another x then do not turn paler as well, and the stripe marks the category. At a shared x the tooltip still lists every value, each key in its full colour. A range band and line with the same name stay together.
 
 Move off the chart or press Escape to bring all the colours back.
 

@@ -165,8 +165,8 @@ zoom light line.svg 2 0 0 "SVG, twice the size"; zoom light line-light-2.png 2 0
 echo "</div><h3>8. The right edge</h3>"
 echo "<p>A dot at the end of the axis lies half outside the plot, and so does the last label below it. This is the same in the SVG and live. Shown at four times the size.</p><div class=row>"
 zoom light scatter-light-2.png 4 480 30 "Live, the last dot"; zoom light line-light-2.png 4 480 260 "Live, the last label"
-echo "</div><h3>9. The box with the values, in dark</h3>"
-echo "<p>In dark, the box has the page's colour and a faint border, so over lines it barely stands out. Light is next to it to compare.</p><div class=row>"
+echo "</div><h3>9. The box with the values</h3>"
+echo "<p>The box has the colour of the text, so it is dark on a light page and light on a dark one. A key close to that colour gets a thin outline, or takes the grey of the title if it is a line or a dot. See tooltip keys under <a href='#charts'>Every chart</a>.</p><div class=row>"
 pic light line-light-2-hover.png "Live, light"; pic dark line-dark-2-hover.png "Live, dark"
 echo "</div><h3>10. Sharp corners of a line</h3>"
 echo "<p>At a sharp bend the line's corner is round in the SVG and square in the live chart. First at real size, then eight times as large.</p><div class=row>"
@@ -179,7 +179,7 @@ for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative gr
   pic "light grey" "$name-light-2.png" "$name, light"; pic "dark grey" "$name-dark-2.png" "$name, dark"
 done
 echo "</div><h2 id=highlight>Highlight</h2>"
-echo "<p>The picked series keeps its colour. Compare its key in the legend and the tooltip, also in grey.</p>"
+echo "<p>The picked series keeps its colour. Compare its key in the legend, also in grey. The tooltip keeps all colours.</p>"
 for name in $highlights; do
   echo "<h3>$(echo "$name" | tr - ' ')</h3><div class=row>"
   for shade in "" grey; do

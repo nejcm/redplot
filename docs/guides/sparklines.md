@@ -30,7 +30,7 @@ Give pies and charts with [error bars](../charts/error-bars) more than 24 pixels
 
 ## Show the picked value
 
-In a [live chart](./tooltips-and-clicks), the pointer and arrow keys mark the selection. A tooltip box would cover the chart, so show the words beside it. Screen readers still get them, and a click gives the same rows as usual.
+In a [live chart](./tooltips-and-clicks), the pointer and arrow keys mark the selection. Bars and slices beside the picked one turn paler. A tooltip box would cover the chart, so show the words beside it. Screen readers still get them, and a click gives the same rows as usual.
 
 Keep the selection from `.Hover` in `s.hover`, as in [Tooltips and clicks](./tooltips-and-clicks). In `draw`, use `sales_text(s)` for the text beside the chart.
 

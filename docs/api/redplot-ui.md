@@ -61,7 +61,7 @@ pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Optio
                  on: |redplot.ui.Event| -> Msg from { on }, o: redplot.ui.Show = .{})
 ```
 
-Draws the chart, with the stripe and tooltip for `hover`. `key` names the chart among its neighbours, and `on` turns an event into your app's message.
+Draws the chart with what `hover` changes, such as paler bars, a stripe and the tooltip. `key` names the chart among its neighbours, and `on` turns an event into your app's message.
 
 ### Show
 

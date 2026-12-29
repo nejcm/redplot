@@ -24,8 +24,8 @@ test "a heatmap has its first row at the top, a gap for a missing value, and the
     assert h.text == "Tue: 9 6" && h.under.len() == 0
     assert h.over[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (240.0, 12.0, 200.0, 100.0)
     // The tooltip starts beyond the picked cell and its swatch has the cell's colour.
-    assert h.over[1] is .Rect { x, w, .. } && x + w <= 240.0 - 12.0
-    assert h.over[3] is .Rect { fill, .. } && fill == middle
+    assert h.over[5] is .Rect { x, w, .. } && x + w <= 240.0 - 12.0
+    assert h.over[7] is .Rect { fill, .. } && fill == middle
 }
 
 test "arrow keys stay in the row or the column of a heatmap and jump over missing cells" {
@@ -263,7 +263,7 @@ test "Inside picks a Target.box by its real ends, and a dot right under the poin
     ]).horizontal()
     let hs = prepared(redplot.new().legend(false).margins(right: .Some(12.0)).add(move horiz))
     let hh = hs.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }
-    assert hh.over[1] is .Rect { x, .. } && x == 252.0
+    assert hh.over[5] is .Rect { x, .. } && x == 252.0
 }
 
 test "cells lie in the middle of their places, with a gap and corners that shrink with them" {

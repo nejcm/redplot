@@ -29,3 +29,10 @@ export function parts(svg) {
   if (!match) throw new Error('unexpected SVG structure')
   return { back: match[1], shapes: match[2] }
 }
+
+// The picture's shapes, with the lines a pick changes.
+export function changed(shapes, lines = []) {
+  const all = shapes.split('\n')
+  for (const { at, svg } of lines) all[at] = svg
+  return all.join('\n')
+}

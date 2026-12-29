@@ -1,0 +1,185 @@
+namespace redplot
+
+const INK: redplot.Rgba = Rgba { r: 17, g: 17, b: 19, a: 1.0 }
+const WHITE: redplot.Rgba = Rgba { r: 255, g: 255, b: 255, a: 1.0 }
+const TITLE: redplot.Rgba = Rgba { r: 168, g: 166, b: 173, a: 1.0 }
+
+fn rgb(r: u8, g: u8, b: u8) -> redplot.Rgba { Rgba { r, g, b, a: 1.0 } }
+
+fn tip_of(s: redplot.Scene, layer: u64, target: u64) -> redplot.Hover { s.hover(Selection { layer, target }) ?? Hover { under: [], over: [], text: "gone" } }
+
+fn words_in(shapes: [redplot.Shape]) -> Vec<(str, redplot.Rgba, bool)> {
+    let out: Vec<(str, redplot.Rgba, bool)> = []
+    for shape in shapes { if shape is .Text { text, ink, bold, .. } { out.push((text.clone(), ink, bold)) } }
+    out
+}
+
+fn new_shapes(h: redplot.Hover) -> Vec<redplot.Shape> { [c.1.clone() for c in h.changed] }
+
+// The changed bars, slices and lines: the old colour and the new one.
+fn faded_marks(s: redplot.Scene, h: redplot.Hover) -> Vec<(redplot.Rgba, redplot.Rgba)> {
+    let out: Vec<(redplot.Rgba, redplot.Rgba)> = []
+    for (i, next) in h.changed {
+        if s.shapes[i] is .Rect { fill, .. } && next is .Rect { fill: pale, .. } { out.push((fill, pale)) }
+        if s.shapes[i] is .Area { fill, .. } && next is .Area { fill: pale, .. } { out.push((fill, pale)) }
+        if s.shapes[i] is .Path { ink, .. } && next is .Path { ink: pale, .. } { out.push((ink, pale)) }
+    }
+    out
+}
+
+test "hovering a bar pales the others, sets its label bold and shows a dark tooltip with a soft shadow" {
+    let rows = [("A", 100.0f64), ("B", 1.0), ("C", 50.0), ("D", -20.0)]
+    let s = prepared(redplot.new().legend(false).bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "Sales"))
+    let h = tip_of(s, 0, 1)
+    assert h.under.len() == 0
+    let boxes: Vec<((f64, f64, f64, f64), f64, redplot.Rgba)> = []
+    for shape in h.over { if shape is .Rect { x, y, w, h, radius, fill, .. } && radius >= 10.0 { boxes.push(((cents(x), cents(y), cents(w), cents(h)), radius, fill)) } }
+    let shadow = Rgba { r: 0, g: 0, b: 0, a: 0.035 }
+    assert boxes == [
+        ((190.0, 143.0, 116.2, 76.0), 22.0f64, shadow), ((194.0, 147.0, 108.2, 68.0), 18.0, shadow),
+        ((198.0, 151.0, 100.2, 60.0), 14.0, shadow), ((201.0, 154.0, 94.2, 54.0), 11.0, shadow),
+        ((202.0, 151.0, 92.2, 52.0), 10.0, INK),
+    ]
+    assert words_in(h.over) == [("B", TITLE, false), ("Sales", WHITE, false), ("1", WHITE, true)]
+    let pale = rgb(205, 184, 248)
+    assert faded_marks(s, h) == [(BLUE, pale), (BLUE, pale), (BLUE, pale)]
+    assert [cents(x) for (_, shape) in h.changed if shape is .Rect { x, .. }] == [51.0, 251.0, 351.0]
+    assert h.changed.len() == 4 && words_in(new_shapes(h)) == [("B", INK, true)]
+    // On a middle-grey page the title takes the colour of the other texts.
+    for (text, title) in [(WHITE, INK), (INK, WHITE)] {
+        let grey = redplot.new().bar(rows, { r => r.0.clone() }, { r => r.1 }).scene(452.0, 243.0, redplot.themed(rgb(128, 128, 128), text), redplot.estimate)
+        assert words_in(tip_of(grey, 0, 1).over)[0] == ("B", title, false)
+    }
+}
+
+test "a tooltip in a narrow chart keeps its padding and the space beside its keys" {
+    // The second name decides whether the values stand on the left or on the right.
+    for other in ["", "B"] {
+        let rows = [("Jan", 12345678900.0f64)]
+        let c = redplot.new().legend(false).y_axis(prefix: "$$", suffix: " a year")
+            .line(rows, { r => r.0.clone() }, { r => r.1 }, name: "Sales").line(rows, { r => r.0.clone() }, { _r => 5.0f64 }, name: other.clone())
+        let h = tip_of(c.scene(200.0, 150.0, redplot.light(), redplot.estimate), 0, 0)
+        let (left, wide, key_end) = (0.0f64, 0.0f64, 0.0f64)
+        for shape in h.over { if shape is .Rect { x, w, h: high, radius, .. } { if radius == 10.0 { left = x; wide = w } else if high == 2.0 { key_end = std.f64.max(key_end, x + w - left) } } }
+        assert (cents(wide), cents(key_end)) == (197.2, 34.0) && left >= 0.0 && left + wide <= 200.0
+        let spans: Vec<(f64, f64, bool)> = []
+        for shape in h.over {
+            if shape is .Text { x, text, size, bold, align, .. } && text == "$$12,345,678,900 a year" {
+                let long = redplot.estimate(text, size, bold)
+                let start = x - left - (if align == .Right { long } else { 0.0 })
+                spans.push((cents(start), cents(start + long), bold))
+            }
+        }
+        assert spans == [(42.0, 187.2, false)]
+    }
+}
+
+test "stacked bars pale with the names on them, in light and dark" {
+    let rows = [("A", 40.0f64), ("B", 30.0), ("C", 20.0)]
+    let c = redplot.new().legend(false)
+        .bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "North", place: .Stacked)
+        .bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "South", place: .Stacked)
+    let sides: Vec<(redplot.Style, [redplot.Rgba; 2], [redplot.Rgba; 2], [redplot.Rgba; 3])> = [
+        (redplot.light(), [rgb(205, 184, 248), rgb(247, 189, 175)], [rgb(120, 109, 145), rgb(144, 112, 105)], [INK, TITLE, WHITE]),
+        (redplot.dark(), [rgb(83, 61, 125), rgb(123, 64, 50)], [rgb(160, 148, 184), rgb(182, 150, 142)], [WHITE, rgb(102, 100, 106), INK]),
+    ]
+    for (style, pale, names, tip) in sides {
+        let s = c.scene(452.0, 243.0, style) { _t, _s, _b => 20.0 }
+        let h = tip_of(s, 0, 2)
+        assert [f.1 for f in faded_marks(s, h)] == [pale[0], pale[0], pale[1], pale[1]]
+        let said = words_in(new_shapes(h))
+        assert said.len() == 3 && said.contains(("North", names[0], false)) && said.contains(("South", names[1], false)) && said.contains(("C", style.text, true))
+        assert [fill for shape in h.over if shape is .Rect { radius, fill, .. } && radius == 10.0] == [tip[0]]
+        assert words_in(h.over) == [("C", tip[1], false), ("North", tip[2], false), ("20", tip[2], true), ("South", tip[2], false), ("20", tip[2], true)]
+    }
+}
+
+test "with a highlighted series only the label changes and the stripe stays" {
+    let c = named_pair(.Grouped, 40.0, 40.0)
+    let s = c.scene(452.0, 243.0, redplot.light(), redplot.estimate, highlight: .Some(Selection { layer: 0, target: 0 }))
+    let h = tip_of(s, 0, 0)
+    assert h.under.len() == 1 && h.changed.len() == 1 && words_in(new_shapes(h)) == [("Jan", INK, true)]
+}
+
+test "a sparkline of a heatmap under custom boxes pales only the boxes" {
+    let days = ["Mon", "Tue", "Wed"]
+    let marks = [Mark.box(Pos.cat(d, -0.3), Pos.cat(d, 0.3), Pos.cat("9", -0.3), Pos.cat("9", 0.3)) for d in days]
+    let targets = [Target.box(Pos.cat(days[i], -0.3), Pos.cat(days[i], 0.3), Pos.cat("9", -0.3), Pos.cat("9", 0.3), [i]).z(Pos.num(1.0)) for i in 0u64..3]
+    let boxes = redplot.layer("Boxes", .SharedX, move marks, move targets).color(ORANGE)
+    let rows = [slot("Mon", "9", 1.0), slot("Tue", "9", 2.0), slot("Wed", "9", 3.0)]
+    let s = grid_of(rows).add(move boxes).sparkline().scene(300.0, 100.0, redplot.light(), redplot.estimate)
+    let h = tip_of(s, 1, 1)
+    let pale = rgb(247, 189, 175)
+    assert faded_marks(s, h) == [(ORANGE, pale), (ORANGE, pale)] && h.changed.len() == 2
+}
+
+test "lines and box plots keep their stripe or guide line, and nothing pales" {
+    let line = prepared(redplot.new().line(sales(), { r => r.month.clone() }, { r => r.revenue }))
+    let numbers = prepared(redplot.new().line([Dot { x: 0.0, y: 1.0 }, Dot { x: 4.0, y: 2.0 }], { r => r.x }, { r => r.y }).x_axis(ticks: 4))
+    let rows = box_rows("Mon", [1.0, 2.0, 3.0, 4.0])
+    for r in box_rows("Tue", [2.0, 3.0, 4.0, 5.0]) { rows.push(r.clone()) }
+    let plot = prepared(redplot.new().legend(false).box_plot(rows, { r => r.day.clone() }, { r => r.value }))
+    let (feb, end, tue) = (tip_of(line, 0, 1), tip_of(numbers, 0, 0), tip_of(plot, 0, 1))
+    assert feb.under[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (143.0, 12.0, 94.0, 200.0)
+    assert end.under[0] is .Rect { x, y, w, h, .. } && (x, y, w, h) == (39.5, 12.0, 1.0, 200.0)
+    assert tue.under[0] is .Rect { x, w, .. } && (x, w) == (243.0, 194.0)
+    assert words_in(new_shapes(feb)) == [("Feb", INK, true)] && feb.changed.len() == 1
+    assert words_in(new_shapes(end)) == [("0", INK, true)] && end.changed.len() == 1
+    assert words_in(new_shapes(tue)) == [("Tue", INK, true)] && tue.changed.len() == 1
+}
+
+test "a bar pales with its error bar and its name, also when it lies flat" {
+    for flat in [false, true] {
+        let rows = [("A", 40.0f64), ("B", 40.0)]
+        let c = redplot.new().legend(false)
+            .bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "Plan", place: .Grouped, horizontal: flat, error_bar: { r => .Some((r.1 - 2.0, r.1 + 2.0)) })
+            .bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "Actual", place: .Grouped, horizontal: flat, error_bar: { r => .Some((r.1 - 2.0, r.1 + 2.0)) })
+        let s = prepared(c)
+        // The first category fills the left half of the plot, or the upper half when flat.
+        let middle = if flat { 112.0 } else { 240.0 }
+        for (target, marks, names) in [(0u64, 4u64, 0u64), (1, 4, 2)] {
+            let h = tip_of(s, 0, target)
+            assert h.under.len() == 0
+            let (rects, paths, words): (u64, u64, u64) = (0, 0, 0)
+            for (_, shape) in h.changed {
+                let at = match shape {
+                    .Rect { x, y, .. } => { rects += 1; if flat { y } else { x } }
+                    .Path { pts, .. } => { paths += 1; if flat { pts[0].y } else { pts[0].x } }
+                    .Text { x, y, bold, .. } => { if !bold { words += 1 }; if bold { continue }; if flat { y } else { x } }
+                    .Area { .. } => return assert false
+                }
+                assert (at < middle) == (target == 1)
+            }
+            assert rects + paths == marks && rects == 2 && words == names
+        }
+    }
+}
+
+test "a key too close to the tooltip's colour gets an outline, or takes that colour when it is thin" {
+    let rows = [("A", 1.0f64), ("B", 2.0)]
+    let c = redplot.new().legend(false)
+        .bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "Bar", color: .Some(rgb(0, 0, 0)))
+        .line(rows, { r => r.0.clone() }, { r => r.1 }, name: "Line", color: .Some(rgb(0, 0, 0)))
+        .bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "Blue", color: .Some(BLUE))
+    let h = tip_of(prepared(c), 0, 0)
+    let keys: Vec<(redplot.Rgba, f64, redplot.Rgba)> = []
+    let tip = false
+    for shape in h.over { if shape is .Rect { fill, border, border_ink, radius, .. } { if tip { keys.push((fill, border, if border > 0.0 { border_ink } else { fill })) } else if radius == 10.0 { tip = true } } }
+    assert keys == [(rgb(0, 0, 0), 1.0, TITLE), (TITLE, 0.0, TITLE), (BLUE, 0.0, BLUE)]
+}
+
+test "hovering a pie slice pales the others and their names, and outlines nothing" {
+    for hole in [0.0f64, 0.6] {
+        let s = prepared(pie_of(parts([("A", 3.0), ("B", 1.0)]), .{ hole }))
+        let by_key = s.step(.None, .Right) ?? Selection { layer: 99, target: 99 }
+        assert by_key == Selection { layer: 0, target: 0 }
+        for h in [tip_of(s, 0, 0), s.hover(by_key) ?? Hover { under: [], over: [], text: "" }] {
+            assert h.under.len() == 0 && !h.over.any({ shape => shape is .Path { .. } | .Area { .. } })
+            assert faded_marks(s, h) == [(ORANGE, rgb(247, 189, 175))]
+            let names = words_in(new_shapes(h))
+            assert h.changed.len() == 2 && names.len() == 1 && names[0].0.starts_with("B") && names[0].1 == rgb(144, 112, 105)
+        }
+        let h = tip_of(prepared(pie_of(parts([("A", 3.0)]), .{ hole })), 0, 0)
+        assert h.text == "A: 3 (100%)" && h.changed.len() == 0
+    }
+}

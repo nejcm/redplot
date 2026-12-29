@@ -225,10 +225,47 @@ priv fn x_text(p: Plot, x: redplot.Pos, gap: f64) -> str {
     }
 }
 
-/// What a selection adds to the chart: `under` is drawn behind it, `over` in front, and `text` says the picked values in words.
-pub struct Hover { pub under: Vec<redplot.Shape>, pub over: Vec<redplot.Shape>, pub text: str }
+/// What a selection adds to the chart: `under` is drawn behind it, `over` in front, and `text` says the picked values in words. `changed` holds places in `Scene.shapes` with what to draw there instead.
+pub struct Hover { pub under: Vec<redplot.Shape>, pub over: Vec<redplot.Shape>, pub text: str, pub changed: Vec<(u64, redplot.Shape)> = [] }
 
-/// The stripe, dot and tooltip for a selection; none when it no longer exists.
+// The bars or slices beside the picked one paler, and its label along the x axis bold.
+priv fn Scene.changes(s: redplot.Scene, sel: redplot.Selection, along: f64) -> Vec<(u64, redplot.Shape)> {
+    let out: Vec<(u64, redplot.Shape)> = []
+    let round = s.plot.round is .Some(_)
+    let at = if round { sel.layer.to_f64() } else { place_on(s.plot, along) }
+    let dims = (round || s.series[sel.layer].pick != .Inside) && s.columns.any({ c => covers(c, at) }) && !s.series.any({ o => o.look.faded })
+    if dims {
+        for c in s.columns {
+            if covers(c, at) { continue }
+            for i in c.from..c.to {
+                let next = paler(s.shapes[i], c.behind, s.style)
+                if next != s.shapes[i] { out.push((i, move next)) }
+            }
+        }
+    }
+    for c in s.labels {
+        if covers(c, at) && s.shapes[c.from] is .Text { x, y, text, size, align, .. } { out.push((c.from, Shape.text(x, y, text, size, s.style.text, bold: true, align: align))) }
+    }
+    out
+}
+
+priv fn covers(c: Column, at: f64) -> bool { at >= c.lo - SLACK && at <= c.hi + SLACK }
+
+priv fn paler(shape: redplot.Shape, behind: Option<redplot.Rgba>, style: redplot.Style) -> redplot.Shape {
+    let (share, page) = (style.dimmed, style.background)
+    match shape {
+        .Rect { x, y, w, h, fill, radius, border, border_ink } => .Rect { x, y, w, h, fill: mix(fill, share, page), radius, border, border_ink: mix(border_ink, share, page) }
+        .Path { pts, ink, width, dash } => .Path { pts: pts.clone(), ink: mix(ink, share, page), width, dash: dash.clone() }
+        .Area { upper, lower, fill, fade } => .Area { upper: upper.clone(), lower: lower.clone(), fill: mix(fill, share, page), fade }
+        .Text { x, y, text, size, bold, ink, align } => {
+            let bar = if behind is .Some(c) { mix(c, share, page) } else { page }
+            let own = if behind is .Some(_) { readable_on(bar) } else { ink }
+            .Text { x, y, text: text.clone(), size, bold, ink: mix(own, share, bar), align }
+        }
+    }
+}
+
+/// What a selection looks like: the stripe, dot and tooltip, and paler bars beside the picked one; none when it no longer exists.
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.Hover> {
     let .Some(from) = spot(s, sel) else { return .None }
     let picked = s.series[sel.layer].spots[from]
@@ -238,7 +275,9 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let ser = s.series[sel.layer]
     let own = ser.placed.get_view(from)
     let inside = ser.pick == .Inside
-    let under: Vec<redplot.Shape> = if inside { [] } else if s.plot.kind == .Category {
+    let changed = s.changes(sel, along)
+    let dims = changed.any({ c => !(c.1 is .Text { .. }) })
+    let under: Vec<redplot.Shape> = if inside || dims { [] } else if s.plot.kind == .Category {
         let slot = slot_of(s.plot)
         let inset = std.f64.min(st.band_inset, slot / 4.0)
         [stripe(s.plot, slot_center(s.plot, along) - slot / 2.0 + inset, slot - 2.0 * inset, st.band, st.band_radius)]
@@ -247,7 +286,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     }
     let r = if s.plot.bare { st.bare_margin } else { st.picked_radius }
     let over: Vec<redplot.Shape> = if inside && own is .Some(t) {
-        if s.plot.round is .Some(round) { slice_edges(round, t, st.text, st.picked_line) } else { cell_frame(s.plot, t, st) }
+        if s.plot.round is .Some(_) { [] } else { cell_frame(s.plot, t, st) }
     } else if own is .Some(t) && t.radius > 0.0 {
         let r = t.radius + st.picked_line
         [Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, Rgba { a: 0.0, ..st.background }, radius: r, border: st.picked_line, border_ink: .Some(st.text))]
@@ -265,7 +304,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         }
     } else if inside && !listed && own is .Some(t) && t.z is .Some(z) {
         let label = if t.ink is .Some(_) { t.line.clone() } else { ser.name.clone() }
-        rows.push((move label, Look { ink: t.ink ?? ser.look.ink, ..ser.look.clone() }, said(z, largest(s.plot.z) * VALUE_NOISE, s.plot.z_format, s.plot.numbers, GROUPED, z_gap(s.plot.z))))
+        rows.push((move label, Look { ink: t.ink ?? ser.look.ink, tip: t.ink ?? ser.look.tip, ..ser.look.clone() }, said(z, largest(s.plot.z) * VALUE_NOISE, s.plot.z_format, s.plot.numbers, GROUPED, z_gap(s.plot.z))))
     } else {
         s.add_rows(mut rows, sel.layer, from, noise)
         if !listed && own is .Some(t) && t.z is .Some(z) { rows.push((if s.plot.z_format.title == "" { "size" } else { s.plot.z_format.title.clone() }, ser.look.clone(), said(z, 0.0, s.plot.z_format, s.plot.numbers))) }
@@ -286,7 +325,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         text.push(rows[i].2)
     }
 
-    if s.plot.bare { return .Some(Hover { under: move under, over: move over, text: move text }) }
+    if s.plot.bare { return .Some(Hover { under: move under, over: move over, text: move text, changed: move changed }) }
 
     // shortcut: estimated widths, a long name in a wide font can touch the edge; measure once hover can reach a font.
     let room = s.w - 2.0 * st.tip_pad_x
@@ -296,8 +335,10 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let names: Vec<str> = []
     let key: f64 = 0.0
     for row in rows { key = std.f64.max(key, key_width(row.1, st)) }
+    // In a chart with little room for a value, all values are regular.
+    let bold = rows.all({ row => key + st.tip_gap + redplot.estimate(row.2, st.tip_size, true) <= room })
     for row in rows {
-        let bare = key + st.tip_gap + redplot.estimate(row.2, st.tip_size, false)
+        let bare = key + st.tip_gap + redplot.estimate(row.2, st.tip_size, bold)
         let rest = bare + 2.0 * st.tip_gap
         let (name, width) = fitted(row.0, room - rest, st.tip_size, false, redplot.estimate) ?? ("", 0.0)
         inner = std.f64.max(inner, if name == "" { bare } else { width + rest })
@@ -310,24 +351,25 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let right = at.x + away
     let x = if right + w <= s.w { right } else { std.f64.max(at.x - away - w, 0.0) }
     let y = std.f64.max(std.f64.min(at.y - h / 2.0, s.h - h), 0.0)
+    for grow in st.tip_shadow_steps { over.push(Shape.rect(x - grow, y - grow + st.tip_shadow_drop, w + 2.0 * grow, h + 2.0 * grow, st.tip_shadow, radius: st.tip_radius + grow)) }
     over.push(Shape.rect(x, y, w, h, st.tip_fill, radius: st.tip_radius, border: st.tip_border_width, border_ink: .Some(st.tip_border)))
 
     let left = x + st.tip_pad_x
     let line = y + st.tip_pad_y + st.tip_line / 2.0
-    over.push(Shape.text(left, line, caption, st.tip_size, st.text, bold: st.tip_title_bold))
+    over.push(Shape.text(left, line, caption, st.tip_size, st.tip_muted, bold: st.tip_title_bold))
     for i in 0..rows.len() {
         let row = rows[i]
         line += st.tip_line
         add_tip_key(mut over, left, line, key, row.1, st)
         let after = left + key + st.tip_gap
         if unnamed {
-            over.push(Shape.text(after, line, row.2, st.tip_size, st.text))
+            over.push(Shape.text(after, line, row.2, st.tip_size, st.tip_text, bold: bold))
             continue
         }
-        over.push(Shape.text(after, line, names[i], st.tip_size, st.muted))
-        over.push(Shape.text(x + w - st.tip_pad_x, line, row.2, st.tip_size, st.text, align: .Right))
+        over.push(Shape.text(after, line, names[i], st.tip_size, st.tip_text))
+        over.push(Shape.text(x + w - st.tip_pad_x, line, row.2, st.tip_size, st.tip_text, bold: bold, align: .Right))
     }
-    .Some(Hover { under: move under, over: move over, text: move text })
+    .Some(Hover { under: move under, over: move over, text: move text, changed: move changed })
 }
 
 priv fn lists(own: Option<view Placed>) -> bool { own is .Some(t) && t.values.any({ p => usable(p.1) }) }
@@ -345,7 +387,11 @@ priv fn Scene.add_rows(s: redplot.Scene, mut rows: Vec<(str, Look, str)>, i: u64
 // The legend's key, but its lines are rectangles, because a live chart draws every path of a tooltip below its box.
 priv fn add_tip_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, width: f64, look: Look, style: redplot.Style) {
     let key: Vec<redplot.Shape> = []
-    add_key(mut key, x, y, width, look, style)
+    let weak = contrast(look.tip, style.tip_fill) < style.tip_contrast
+    // A thin key has no room for an outline, so it takes the outline's colour.
+    let thin = !look.boxes && (look.lines || look.points)
+    let ink = if weak && thin { style.tip_muted } else { look.tip }
+    add_key(mut key, x, y, width, Look { ink, ..look.clone() }, Style { background: style.tip_fill, ..style.clone() })
     for shape in key {
         match shape {
             .Path { pts, ink, width: thick, dash } => {
@@ -359,7 +405,8 @@ priv fn add_tip_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, width: f64, loo
                 }
             }
             // Blood UI blends a pale colour differently, so it is mixed here.
-            .Rect { x, y, w, h, fill, .. } if opacity(fill) < 1.0 => { out.push(Shape.rect(x, y, w, h, mix(fill, opacity(fill), style.tip_fill))) }
+            .Rect { x, y, w, h, fill, radius, .. } if opacity(fill) < 1.0 => { out.push(Shape.rect(x, y, w, h, mix(fill, opacity(fill), style.tip_fill), radius: radius)) }
+            .Rect { x, y, w, h, fill, radius, .. } if weak && !thin => { out.push(Shape.rect(x, y, w, h, fill, radius: radius, border: style.tip_border_width, border_ink: .Some(style.tip_muted))) }
             _ => { out.push(shape.clone()) }
         }
     }

@@ -1,6 +1,6 @@
 # Performance
 
-How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new stripe and tooltip is ready. SVG export is not timed here.
+How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new tooltip, and the paler bars or the stripe, is ready. SVG export is not timed here.
 
 ## macOS
 

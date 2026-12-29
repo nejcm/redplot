@@ -377,6 +377,15 @@ fn error_mixed() -> redplot.Chart {
         .title("Negative bars and a line over them")
 }
 
+fn tooltip_keys() -> redplot.Chart {
+    redplot.new().title("Series in the tooltip's own colours")
+        .bar(months(), { r => r.name.clone() }, { r => r.income }, name: "Black bar", color: .Some(redplot.Rgba { r: 0x15, g: 0x15, b: 0x18, a: 1.0 }))
+        .bar(months(), { r => r.name.clone() }, { r => r.costs }, name: "White bar", color: .Some(redplot.Rgba { r: 0xfa, g: 0xfa, b: 0xfa, a: 1.0 }))
+        .line(months(), { r => r.name.clone() }, { r => r.goal }, name: "Black line", color: .Some(redplot.Rgba { r: 0x20, g: 0x20, b: 0x20, a: 1.0 }), marker: .Ring)
+        .line(months(), { r => r.name.clone() }, { r => r.goal + 80.0 }, name: "White line", color: .Some(redplot.Rgba { r: 0xf0, g: 0xf0, b: 0xf0, a: 1.0 }), dash: .Dashed)
+        .line(months(), { r => r.name.clone() }, { r => r.goal + 120.0 }, name: "Ring", marker: .Ring)
+}
+
 fn charts() -> Vec<(str, redplot.Chart)> {
     let all = demo.gallery.charts()
     all.push(("overlapping-bars", overlapping_bars()))
@@ -425,6 +434,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     all.push(("error-lines", error_lines()))
     all.push(("error-log", error_log()))
     all.push(("error-mixed", error_mixed()))
+    all.push(("tooltip-keys", tooltip_keys()))
     all
 }
 

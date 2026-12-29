@@ -121,10 +121,11 @@ priv fn hole_of(asked: f64) -> f64 { if asked > 0.0 && asked < 1.0 { asked } els
 priv fn share_text(share: f64, m: redplot.Numbers) -> str { "${grouped(number(std.f64.round(share * 1000.0) / 10.0 + 0.0), GROUPED, m)}%" }
 
 // Draws the slices, then the gaps between them, then their names, and says what they show.
-priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: Round, looks: [Look], style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64] = []) -> (Vec<Series>, str) {
+priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: Round, looks: [Look], style: redplot.Style, mut columns: Vec<Column>, measure: (str, f64, bool) -> f64, orig: [u64] = []) -> (Vec<Series>, str) {
     let series: Vec<Series> = []
     let gaps: Vec<redplot.Shape> = []
     let names: Vec<redplot.Shape> = []
+    let named: Vec<Column> = []
     let words: str = ""
     let positive: u64 = 0
     for i in 0..c.layers.len() { for t in e.lanes[i].parts { if t.value > 0.0 { positive += 1 } } }
@@ -133,6 +134,8 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
     for i in 0..c.layers.len() {
         let (spots, placed): (Vec<Spot>, Vec<Placed>) = ([], [])
         let name = layer_name(c, i, orig)
+        // The slices share no axis, so each stands for its own layer.
+        let place = (if i < orig.len { orig[i] } else { i }).to_f64()
         let hole = if c.layers[i].marks.len() > 0 && c.layers[i].marks[0] is .Slice { hole, .. } { hole_of(hole) } else { 0.0 }
         for t in e.lanes[i].parts {
             if words != "" { words.push(", ") }
@@ -144,13 +147,15 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             if t.to > t.from {
                 let (upper, lower) = ring(r, t.from, t.to, inner)
                 if !single { gaps.push(Shape.path([r.point(t.from, inner), r.point(t.from, r.radius)], style.background, style.stack_gap)) }
+                columns.push(Column { from: out.len(), to: out.len() + 1, lo: place, hi: place })
                 out.push(Shape.area(move upper, move lower, looks[i].ink))
             }
             let middle = if single && hole == 0.0 { r.at } else { r.point((t.from + t.to) / 2.0, std.f64.max((inner + r.radius) / 2.0, style.slice_label * r.radius)) }
-            if t.to > t.from {
+            if t.to > t.from && !c.bare {
                 for text in ["$name ${share_text(t.share ?? 0.0, c.numbers)}", name.clone()] {
                     let width = measure(text, style.label_size, false)
                     if !holds(r, t.from, t.to, inner, middle, width / 2.0 + style.bar_label_pad, style.label_line / 2.0) { continue }
+                    named.push(Column { from: names.len(), to: names.len() + 1, lo: place, hi: place, behind: .Some(looks[i].ink) })
                     names.push(Shape.text(middle.x, middle.y, text, style.label_size, readable_on(looks[i].ink), align: .Center))
                     break
                 }
@@ -163,8 +168,9 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
         series.push(Series { name: c.z_axis.title.clone(), pick: .Inside, look: looks[i].clone(), spots: move spots, placed: move placed })
     }
     out.append_move(move gaps)
+    for n in named { columns.push(Column { from: out.len() + n.from, to: out.len() + n.to, ..n }) }
     out.append_move(move names)
-    if empty > 0.0 { add_total(mut out, said(total, 0.0, c.z_axis, c.numbers), c.z_axis.title, r.at, empty, style, measure) }
+    if empty > 0.0 && !c.bare { add_total(mut out, said(total, 0.0, c.z_axis, c.numbers), c.z_axis.title, r.at, empty, style, measure) }
     (move series, move words)
 }
 
@@ -176,13 +182,6 @@ priv fn add_total(mut out: Vec<redplot.Shape>, total: str, title: str, at: redpl
     let up = if both { style.label_line / 2.0 } else { 0.0 }
     out.push(Shape.text(at.x, at.y - up, total, style.total_size, style.text, align: .Center, bold: true))
     if both { out.push(Shape.text(at.x, at.y + style.total_line / 2.0, title, style.label_size, style.muted, align: .Center)) }
-}
-
-priv fn outline_of(upper: [redplot.Pt], lower: [redplot.Pt]) -> Vec<redplot.Pt> {
-    let out = upper.to_vec()
-    for k in 0..lower.len { out.push(lower[lower.len - 1 - k]) }
-    out.push(upper[0])
-    out
 }
 
 priv fn holds(r: Round, from: f64, to: f64, inner: f64, at: redplot.Pt, half_w: f64, half_h: f64) -> bool {
@@ -206,16 +205,4 @@ priv fn slice_at(s: redplot.Scene, r: Round, x: f64, y: f64) -> Option<redplot.S
         }
     }
     .None
-}
-
-// The outline of a picked slice. A single full slice has no radial seam.
-priv fn slice_edges(r: Round, t: Placed, ink: redplot.Rgba, width: f64) -> Vec<redplot.Shape> {
-    let .Some((from, to)) = t.bar else { return [] }
-    let (upper, lower) = ring(r, from, to, t.low)
-    if to - from >= 1.0 {
-        let out: Vec<redplot.Shape> = [Shape.path(move upper, ink, width)]
-        if t.low > 0.0 { out.push(Shape.path(move lower, ink, width)) }
-        return move out
-    }
-    [Shape.path(outline_of(upper, lower), ink, width)]
 }

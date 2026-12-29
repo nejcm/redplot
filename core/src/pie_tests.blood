@@ -57,13 +57,12 @@ test "one slice has no outline and shows a legend only when asked, and all zero 
     assert slice_fills(plain).len() == 1 && slice_outlines(plain) == 0
     assert texts(plain.shapes, .Left).len() == 0
     assert texts(plain.shapes, .Center) == ["Only 100%"]
-    // Hovering a full circle outlines only the rim, without a radial line to the centre.
+    // Hovering a full circle or donut only adds the tooltip.
     let tip = plain.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }
-    assert tip.over[0] is .Path { pts, .. } && pts.all({ p => std.f64.hypot(p.x - 226.0, p.y - 121.5) > 100.0 })
-    // Hovering a full donut outlines both rings without a radial seam.
+    assert tip.text == "Only: 3 (100%)" && tip.changed.len() == 0 && !tip.over.any({ sh => sh is .Path { .. } })
     let full_donut = prepared(pie_of(parts([("Only", 3.0)]), .{ hole: 0.5 }))
     let dtip = full_donut.hover(Selection { layer: 0, target: 0 }) ?? Hover { under: [], over: [], text: "" }
-    assert [1u64 for sh in dtip.over if sh is .Path { .. }].len() == 2
+    assert dtip.text == "Only: 3 (100%)" && dtip.changed.len() == 0 && !dtip.over.any({ sh => sh is .Path { .. } })
     assert texts(prepared(one.legend(true)).shapes, .Left) == ["Only 100%"]
     let zeros = prepared(pie_of(parts([("A", 0.0), ("B", 0.0)])))
     assert slice_fills(zeros).len() == 0 && texts(zeros.shapes, .Center) == ["No data"]

@@ -668,15 +668,15 @@ An arrow key, for `Scene.step`.
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.Hover>
 ```
 
-Gives the stripe, dot and tooltip for a selection, or `.None` when it no longer exists.
+Gives what a selection looks like: the stripe, dot and tooltip, and paler bars or slices beside the picked one. `.None` when it no longer exists.
 
 ### Hover
 
 ```blood
-pub struct Hover { pub under: Vec<redplot.Shape>, pub over: Vec<redplot.Shape>, pub text: str }
+pub struct Hover { pub under: Vec<redplot.Shape>, pub over: Vec<redplot.Shape>, pub text: str, pub changed: Vec<(u64, redplot.Shape)> = [] }
 ```
 
-What a selection adds to the chart: shapes to draw behind it, shapes to draw in front of it, and the values in words.
+What a selection adds to the chart: shapes to draw behind it, shapes to draw in front of it, the values in words, and the places in `Scene.shapes` that get another shape, such as a paler bar.
 
 ## Custom layers
 

@@ -9,9 +9,10 @@ test "shapes written alone are the ones inside the picture" {
     assert shapes_svg(mut page, []) == ""
 }
 
-test "a table holds the arrows, the stripe and the tooltip" {
+test "a table holds the arrows, the tooltip and the lines that change" {
     let t = table(demo.gallery.bar().scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light(), redplot.estimate))
     assert t.start == [7, 0, 0, 7]
-    assert t.picks[0].under.contains("height=\"247\"") && !t.picks[0].under.contains("<text ")
+    assert t.picks[0].under == "" && t.picks[0].changed.len() == 8
+    assert t.picks[0].changed.any({ l => l.svg.contains(">Jan</text>") && l.svg.contains("font-weight") })
     assert t.picks[0].over.contains(">Jan</text>")
 }

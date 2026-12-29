@@ -111,6 +111,7 @@ pub struct Style {
     priv bar_radius: f64
     priv bar_min: f64
     priv faded: f64
+    priv dimmed: f64
     priv area_opacity: f32
     priv line_width: f64
     priv line_join: str
@@ -139,6 +140,12 @@ pub struct Style {
     priv picked_radius: f64
     priv picked_ring: f64
     priv tip_fill: redplot.Rgba
+    priv tip_text: redplot.Rgba
+    priv tip_muted: redplot.Rgba
+    priv tip_shadow: redplot.Rgba
+    priv tip_shadow_drop: f64
+    priv tip_shadow_steps: [f64; 4]
+    priv tip_contrast: f64
     priv tip_border: redplot.Rgba
     priv tip_border_width: f64
     priv tip_radius: f64
@@ -162,10 +169,10 @@ priv fn mix(ink: redplot.Rgba, share: f64, back: redplot.Rgba) -> redplot.Rgba {
 
 priv fn mix_byte(ink: u8, share: f64, back: u8) -> u8 { std.f64.round(ink.to_f64() * share + back.to_f64() * (1.0 - share)).to_u8() }
 
-pub fn light() -> redplot.Style { exact(srgb(0xffffff, 1.0), srgb(0x111113, 1.0), srgb(0x76747a, 1.0), srgb(0xeeeeee, 1.0)) }
-pub fn dark() -> redplot.Style { exact(srgb(0x22201f, 1.0), srgb(0xffffff, 1.0), srgb(0x98948f, 1.0), srgb(0x32302e, 1.0)) }
+pub fn light() -> redplot.Style { exact(srgb(0xffffff, 1.0), srgb(0x111113, 1.0), srgb(0x76747a, 1.0), srgb(0xeeeeee, 1.0), srgb(0xa8a6ad, 1.0)) }
+pub fn dark() -> redplot.Style { exact(srgb(0x22201f, 1.0), srgb(0xffffff, 1.0), srgb(0x98948f, 1.0), srgb(0x32302e, 1.0), srgb(0x66646a, 1.0)) }
 
-priv fn exact(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba, grid: redplot.Rgba) -> redplot.Style { Style { grid, ..styled(background, text, muted) } }
+priv fn exact(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba, grid: redplot.Rgba, tip_muted: redplot.Rgba) -> redplot.Style { Style { grid, tip_muted, ..styled(background, text, muted) } }
 
 /// A style for a page with these two colours. Everything but the series colours is mixed from them. Both count as opaque.
 pub fn themed(background: redplot.Rgba, text: redplot.Rgba) -> redplot.Style {
@@ -178,7 +185,7 @@ pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
 priv fn recolored(day: redplot.Style, night: redplot.Style) -> redplot.Style {
     Style {
         palette: night.palette.clone(), one_way: night.one_way, two_ways: night.two_ways, background: night.background, text: night.text, muted: night.muted,
-        grid: night.grid, band: night.band, rule: night.rule, tip_fill: night.tip_fill, tip_border: night.tip_border, faded: night.faded, ..day.clone()
+        grid: night.grid, band: night.band, rule: night.rule, tip_fill: night.tip_fill, tip_border: night.tip_border, tip_text: night.tip_text, tip_muted: night.tip_muted, faded: night.faded, dimmed: night.dimmed, ..day.clone()
     }
 }
 
@@ -200,9 +207,13 @@ priv fn black() -> redplot.Rgba { srgb(0x000000, 1.0) }
 // White or the dark text colour, whichever has more contrast with a bar or cell in this colour.
 priv fn readable_on(c: redplot.Rgba, ink: redplot.Rgba = srgb(0x111113, 1.0)) -> redplot.Rgba {
     let white = srgb(0xffffff, 1.0)
-    // As WCAG defines it: (lighter + 0.05) / (darker + 0.05).
-    let here = luminance(c) + 0.05
-    if (luminance(white) + 0.05) / here >= here / (luminance(ink) + 0.05) { white } else { ink }
+    if contrast(white, c) >= contrast(c, ink) { white } else { ink }
+}
+
+// As WCAG defines it: (lighter + 0.05) / (darker + 0.05).
+priv fn contrast(a: redplot.Rgba, b: redplot.Rgba) -> f64 {
+    let (one, other) = (luminance(a) + 0.05, luminance(b) + 0.05)
+    std.f64.max(one, other) / std.f64.min(one, other)
 }
 
 priv fn luminance(c: redplot.Rgba) -> f64 { 0.2126 * linear_light(c.r) + 0.7152 * linear_light(c.g) + 0.0722 * linear_light(c.b) }
@@ -214,6 +225,7 @@ priv fn linear_light(v: u8) -> f64 {
 
 priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba) -> redplot.Style {
     let dark = brightness(text) > brightness(background)
+    let tip_muted = mix(background, 0.64, text)
     Style {
         one_way: if dark { [srgb(0x362a55, 1.0), srgb(0x5539a0, 1.0), srgb(0x8f61f0, 1.0), srgb(0xb99bf7, 1.0), srgb(0xe9e0fd, 1.0)] } else { [srgb(0xebe3fd, 1.0), srgb(0xc9b4f9, 1.0), srgb(0xa37cf3, 1.0), srgb(0x7443d9, 1.0), srgb(0x43218f, 1.0)] }
         two_ways: if dark { [srgb(0xfdc49c, 1.0), srgb(0xd57a40, 1.0), srgb(0x3a4252, 1.0), srgb(0x4b83dd, 1.0), srgb(0xbcd6fd, 1.0)] } else { [srgb(0x9a3412, 1.0), srgb(0xec8a50, 1.0), srgb(0xdfe0e4, 1.0), srgb(0x6ba0f3, 1.0), srgb(0x1e4fae, 1.0)] }
@@ -285,6 +297,8 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         bar_radius: 5.0
         bar_min: 1.0
         faded: if dark { 0.4 } else { 0.3 }
+        // Bars beside the picked one.
+        dimmed: 0.45
         area_opacity: 0.28
         line_width: 2.0
         line_join: "round"
@@ -319,14 +333,23 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         rule_width: 1.0
         picked_radius: 5.0
         picked_ring: 1.5
-        tip_fill: background
-        tip_border: mix(text, 0.12, background)
+        tip_fill: text
+        tip_text: readable_on(text)
+        // On a middle-grey page the mix is too close to the tooltip to read.
+        tip_muted: if contrast(tip_muted, text) < 4.5 { readable_on(text) } else { tip_muted }
+        tip_shadow: srgb(0x000000, 0.035)
+        tip_shadow_drop: 4.0
+        // Each step is a rectangle this much larger. Together they look blurred.
+        tip_shadow_steps: [12.0, 8.0, 4.0, 1.0]
+        // A series colour with less contrast on the tooltip gets help.
+        tip_contrast: 2.0
+        tip_border: text
         tip_border_width: 1.0
         tip_radius: 10.0
         tip_pad_x: 10.0
         tip_pad_y: 8.0
         tip_size: 12.0
-        tip_title_bold: true
+        tip_title_bold: false
         tip_line: 18.0
         tip_gap: 8.0
         tip_offset: 12.0
