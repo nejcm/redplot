@@ -40,7 +40,7 @@ Traps met in this repository:
 
 - `core` and `candle` keep `caps: []` and no dependency besides `redplot` itself: no files, clock, network or printing. `blood check` does not catch a function with `needs`.
 - Every colour, width, size and distance of a chart's look belongs in `core/src/style.blood`.
-- SVG and live charts must look the same, apart from the differences `scripts/look.sh` describes. Blood UI paints and blends differently, so read the comments in `ui/src/live.blood` before changing how shapes are drawn or ordered.
+- SVG and live charts must look the same, apart from the differences `scripts/look.sh` describes. Blood UI paints and blends differently, so read the comments in `ui/src/live.blood` before changing how shapes are drawn or ordered. `scripts/look.sh --against <commit>` lists the live pictures your change moved.
 - A chart never fails on bad data. It skips the value and adds a text to `warnings`.
 - `gallery/` (pictures and hover tables) is generated. Never edit it by hand, and accept new pictures only after you looked at them. A picture that changed without being meant to is a bug.
 - `scripts/check-maths.py` follows the rules in `docs/charts/`, never the library's code. Keep it independent.
