@@ -41,6 +41,7 @@ export default defineConfig({
         ],
       },
       { text: 'API reference', items: [page('redplot', '/api/redplot'), page('redplot.ui', '/api/redplot-ui')] },
+      page('Performance', '/performance'),
       page('Known limits', '/known-limits'),
     ],
   },
