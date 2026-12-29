@@ -1,6 +1,6 @@
 namespace redplot
 
-priv fn Scene.spot(s: redplot.Scene, sel: redplot.Selection) -> Option<u64> {
+priv fn spot(s: redplot.Scene, sel: redplot.Selection) -> Option<u64> {
     if sel.layer >= s.series.len() { return .None }
     s.series[sel.layer].spots.find_index({ t => t.target == sel.target })
 }
@@ -159,7 +159,7 @@ pub fn Scene.step(s: redplot.Scene, from: Option<redplot.Selection>, a: redplot.
     let ahead = match a { .Right => true, .Left => false, .Up => !s.plot.flip, .Down => s.plot.flip }
     let along = (a is .Left | .Right) != s.plot.flip
     let .Some(sel) = from else { return s.end(ahead) }
-    let .Some(from) = s.spot(sel) else { return s.end(ahead) }
+    let .Some(from) = spot(s, sel) else { return s.end(ahead) }
     let now = s.series[sel.layer].spots[from]
     if s.series[sel.layer].pick == .Inside && s.plot.y_kind == .Category { return .Some(s.grid_step(.Some(now.px), a) ?? sel) }
     let at = turn(s.plot, now.px.x, now.px.y)
@@ -186,12 +186,12 @@ pub fn Scene.step(s: redplot.Scene, from: Option<redplot.Selection>, a: redplot.
 pub fn Scene.can_highlight(s: redplot.Scene, sel: redplot.Selection) -> bool {
     if s.series.len() < 2 || sel.layer >= s.series.len() { return false }
     let lead = s.series[sel.layer].look.lead
-    s.series.any({ other => other.look.lead != lead }) && s.spot(sel).is_some()
+    s.series.any({ other => other.look.lead != lead }) && spot(s, sel).is_some()
 }
 
 /// The caller's row numbers behind a selection: several when they share one bin or one part of a group or stack, and none when it no longer exists.
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
-    let .Some(j) = s.spot(sel) else { return [] }
+    let .Some(j) = spot(s, sel) else { return [] }
     if s.series[sel.layer].placed.get_view(j) is .Some(t) { t.rows.clone() } else { [s.series[sel.layer].spots[j].row] }
 }
 
@@ -230,7 +230,7 @@ pub struct Hover { pub under: Vec<redplot.Shape>, pub over: Vec<redplot.Shape>, 
 
 /// The stripe, dot and tooltip for a selection; none when it no longer exists.
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.Hover> {
-    let .Some(from) = s.spot(sel) else { return .None }
+    let .Some(from) = spot(s, sel) else { return .None }
     let picked = s.series[sel.layer].spots[from]
     let at = picked.px
     let along = picked.along

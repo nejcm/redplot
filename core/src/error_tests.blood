@@ -59,14 +59,19 @@ test "error bars follow the row in the tooltip and the axes in the description" 
 
 test "bar names stay clear of error bars inside and beyond the bar" {
     let rows = [4.0f64]
-    let s = prepared(redplot.new().legend(false).y_axis(max: .Some(10.0))
+    let c = redplot.new().legend(false).y_axis(max: .Some(10.0))
         .bar(rows, { _ => "Jan" }, { y => y }, name: "Drug", place: .Grouped, error_bar: { _ => .Some((2.0, 6.0)) })
-        .bar(rows, { _ => "Jan" }, { y => y }, name: "Placebo", place: .Grouped, error_bar: { _ => .Some((0.5, 7.0)) }))
+        .bar(rows, { _ => "Jan" }, { y => y }, name: "Placebo", place: .Grouped, error_bar: { _ => .Some((0.5, 7.0)) })
+    let s = prepared(c)
     let names: Vec<(str, f64)> = []
     for shape in s.shapes {
         if shape is .Text { text, y, .. } && (text == "Drug" || text == "Placebo") { names.push((text.clone(), y)) }
     }
     assert names == [("Drug", 192.0), ("Placebo", 65.0)]
+    let lit = c.scene(452.0, 243.0, light(), estimate, highlight: .Some(Selection { layer: 0, target: 0 }))
+    let pale = Rgba { r: 183, g: 185, b: 191, a: 1.0 }
+    assert lit.shapes.any({ s => s is .Path { width, ink, .. } && width == 1.5 && ink == pale })
+    assert lit.shapes.any({ s => s is .Text { text, ink, .. } && text == "Placebo" && ink == pale })
 }
 
 fn error_edges(s: redplot.Scene) -> Vec<Vec<redplot.Pt>> {
@@ -90,6 +95,9 @@ test "a narrow bar keeps its error bar without an edge and limits the cap to its
     let rows = [i for i in 0u64..40]
     let s = prepared(redplot.new().legend(false).bar(rows, { i => "$i" }, { _ => 4.0f64 }, error_bar: { _ => .Some((2.0, 6.0)) }))
     assert error_edges(s).len() == 0
+    let exact = redplot.new().legend(false).margins(left: .Some(40.0), right: .Some(22.0))
+        .bar(rows[0..27], { i => "$i" }, { _ => 4.0f64 }, error_bar: { _ => .Some((2.0, 6.0)) })
+    assert error_edges(prepared(exact)).len() == 81
     let paths = error_paths(s)
     assert paths.len() == 40
     assert bars(s)[0].1 == 7.0

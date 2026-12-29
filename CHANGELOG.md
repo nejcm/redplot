@@ -4,7 +4,7 @@
 
 ### New
 
-- In live charts, pass `highlight: true` to `redplot.ui.show` to fade the other series when the pointer or arrow keys pick one.
+- In live charts, pass `highlight: true` to `redplot.ui.show` to fade the other series when the pointer or arrow keys pick one. `Scene.can_highlight` tells you whether the selection exists and there is another series.
 - Turn any chart into a sparkline for a table or dashboard with `.sparkline()`.
 - Error bars on bars, grouped bars, lines, plain areas and dots. Give both ends with `error_bar: { r => .Some((r.low, r.high)) }`.
 

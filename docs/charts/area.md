@@ -17,6 +17,7 @@
 | `dash` | How the line along the values is broken up: `.Solid`, `.Dashed`, `.Dotted` or `.DashDot` | `.Auto`: a pattern no earlier layer has, the first one solid |
 | `marker` | The shape of a lone dot, which is a value with a gap on both sides | a circle |
 | `step` | [Steps](#steps) instead of slanted edges | `false` |
+| `error_bar` | The two ends of an [error bar](./error-bars) for each row, except on stacked and 100% areas | none |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
 <<< ../../demo/src/docs.blood#area-line

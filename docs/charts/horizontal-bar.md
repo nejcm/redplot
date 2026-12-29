@@ -14,6 +14,7 @@ Add `horizontal: true` to a bar layer. The x values then run down the left side,
 | `by` | A function that names the series of a row, for [many series from one table](./combined#one-table-many-series) | one series |
 | `place` | How the bars of several layers share the chart: `.Grouped`, `.Stacked` or `.Percent`, as for [upright bars](./bar#side-by-side) | `.Overlaid`: over each other |
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
+| `error_bar` | The two ends of an [error bar](./error-bars) for each row, except on stacked and 100% bars | none |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
 ## Good to know

@@ -260,6 +260,12 @@ test "highlight needs another series to fade" {
     let first = Selection { layer: 0, target: 0 }
     let line = rising(redplot.new(), "Sales")
     assert !prepared(line).can_highlight(first)
+    let target = Target.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(1.0), [])
+    let custom = line.clone().add(redplot.layer("Interval", .Inside, [], [move target])).legend(false)
+    let sel = Selection { layer: 1, target: 0 }
+    let plain = custom.scene(640.0, 320.0, light(), estimate)
+    assert plain.rows(sel) == [] && plain.can_highlight(sel)
+    assert custom.scene(640.0, 320.0, light(), estimate, highlight: .Some(sel)).svg() == plain.svg().replace("#2563eb", "#bed0f9")
     assert !prepared(grid_of([slot("Mon", "9", 2.0), slot("Tue", "9", 6.0)])).can_highlight(first)
     let band = line.clone().range_band([0.0f64, 1.0], { x => x }, { x => x }, { x => x + 1.0 }, name: "Sales")
     assert !prepared(band).can_highlight(first)

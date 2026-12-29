@@ -1023,7 +1023,7 @@ priv fn add_errors(mut out: Vec<redplot.Shape>, p: Plot, l: redplot.Layer, error
             pts.push(turn(p, middle - half, high))
             pts.push(turn(p, middle + half, high))
         }
-        if (look.boxes || look.over_boxes) && width >= style.error_cap + 2.0 * style.halo {
+        if (look.boxes || look.over_boxes) && width + SLACK >= style.error_cap + 2.0 * style.halo {
             // A path that doubles back extends only the turning end of each cap.
             let edge = style.error_width + 2.0 * style.halo
             let reach = half + style.halo
@@ -1252,7 +1252,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
         if i < c.layers.len() && sel.target < c.layers[i].targets.len() {
             let s = layout(c, w, h, style, measure, orig, .Some(i))
             // A target can still exist but be skipped, for example on a log axis.
-            if s.rows(Selection { layer: i, target: sel.target }).len() > 0 { return move s }
+            if spot(s, Selection { layer: i, target: sel.target }).is_some() { return move s }
         }
     }
     layout(c, w, h, style, measure, orig, .None)

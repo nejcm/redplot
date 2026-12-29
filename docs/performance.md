@@ -1,6 +1,6 @@
 # Performance
 
-How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new highlight and tooltip is ready. SVG export is not timed here.
+How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new stripe and tooltip is ready. SVG export is not timed here.
 
 ## macOS
 
@@ -38,7 +38,7 @@ The time before the app receives the event, and the time until the screen shows 
 ## Keeping charts fast
 
 - Keep the `redplot.ui.Live` in your app's state. It lays the chart out on `prepare`, `update`, `resize` and `restyle`, not on hover.
-- `highlight: true` is the exception: with more than one series, it lays the chart out again in every frame while a series is picked. For two lines of 5,000 points each, that raised the encoded p95 from 6.3 to 10.3 ms on the Mac above.
+- `highlight: true` is the exception: with more than one series, it lays the chart out again in every frame while a series is picked. In one run of 0.6.0 on the Mac above, highlighting two lines of 5,000 points each raised the encoded p95 from 6.3 to 10.3 ms. `scripts/bench.sh` has no two-line chart.
 - Answer `Event.Resized` with `Live.resize`. Until then the chart is laid out again in every frame.
 - A line or area with many points per pixel is drawn with fewer: the first, lowest, highest and last of each pixel column. Tooltips still use all the data.
 - Charts are made for up to about 10,000 points; see [Known limits](./known-limits).

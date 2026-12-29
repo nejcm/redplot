@@ -283,8 +283,6 @@ fn sales_text(s: State) -> str {
 }
 // #endregion spark-value
 
-fn error_bar_chart() -> redplot.Chart { demo.gallery.error_bars() }
-
 test "the examples draw without a warning" {
     let (numbers, categories) = years([Year { year: 2024, revenue: 3.0 }, Year { year: 2025, revenue: 4.0 }])
     let slots = [Slot { day: "Mon", at: "08:00", orders: .Some(12) }, Slot { day: "Tue", at: "08:00", orders: .Some(24) }]
@@ -293,7 +291,7 @@ test "the examples draw without a warning" {
     let charts: Vec<redplot.Chart> = [
         bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), box_horizontal([Wait { day: "Mon", minutes: 12.0 }, Wait { day: "Mon", minutes: 24.0 }]), area_line(points(), points()), area_step(points()),
         count_days(visits()), move numbers, move categories,
-        described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), pie_custom(), clock()?, prices(), error_bar_chart(),
+        described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), pie_custom(), clock()?, prices(), demo.gallery.error_bars(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
         number_marks(sales()),
         reference_numbers(points()), reference_dates(daily),
