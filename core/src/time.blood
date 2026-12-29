@@ -111,20 +111,19 @@ priv fn clock(t: i64, step: f64) -> str {
 priv fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
 
 // The full date for tooltips and descriptions, with the time of day when `detail` is under a day.
-priv fn time_name(t: i64, detail: f64) -> str {
-    let day = time_label(t, .None, DAY)
-    if detail >= DAY { return day }
+priv fn time_name(t: i64, detail: f64, d: Dates) -> str {
+    let day = if d.pattern == "" { time_label(t, .None, DAY) } else { dated(t, d.pattern) }
+    if detail >= DAY || (d.unit > 0.0 && d.unit < DAY) { return day }
     "$day, ${clock(t, std.f64.min(detail, if on_step(t, MINUTE) { MINUTE } else { 1.0 }))}"
 }
 
 // The ticks of a time axis, in microseconds since 1970 on the axis's own clock. A `step` of zero means they are bars or a lone point.
 priv struct Times { at: Vec<i64>, step: f64, unit: f64, lo: i64, hi: i64, week: i64, every: u64 = 1 }
 
-priv fn steady_times(lo: i64, hi: i64, count: f64, days: bool, week: i64) -> Times {
+priv fn steady_times(lo: i64, hi: i64, count: f64, least: f64, week: i64) -> Times {
     let span = (hi - lo).to_f64() / 1e6
-    let step = time_step(span / count)
-    // Data of whole days has nothing to show between them.
-    if days { step = std.f64.max(step, DAY) }
+    // Data of whole days has nothing to show between them, and a pattern cannot tell finer steps than its own apart.
+    let step = std.f64.max(time_step(span / count), least)
     let at = time_ticks(lo, hi, step, week)
     let more = count
     while at.len() < 2 && more < 64.0 {
@@ -138,12 +137,12 @@ priv fn steady_times(lo: i64, hi: i64, count: f64, days: bool, week: i64) -> Tim
 priv fn marked_times(move at: Vec<i64>) -> Times { Times { unit: unit_of(at), at: move at, step: 0.0, lo: 0, hi: 0, week: MONDAY } }
 
 // `marked` holds the only times that need a name: the bars, if nothing lies beyond them, or a lone point. More than `count` of them get calendar ticks.
-priv fn choose_times(r: Range, move marked: Vec<i64>, shift: i64, count: f64, days: bool) -> Times {
+priv fn choose_times(r: Range, move marked: Vec<i64>, shift: i64, count: f64, least: f64) -> Times {
     let few = marked.len() > 0 && (marked.len() == 1 || marked.len().to_f64() <= count)
     if few { return marked_times(move marked) }
     // Weekly bars that start on a Sunday get their ticks on Sundays.
     let weekly = marked.len() > 0 && marked.all({ t => on_step(t - marked[0], WEEK) && on_step(t, DAY) })
-    steady_times(micros(r.lo) + shift, micros(r.hi) + shift, count, days, if weekly { marked[0] } else { MONDAY })
+    steady_times(micros(r.lo) + shift, micros(r.hi) + shift, count, least, if weekly { marked[0] } else { MONDAY })
 }
 
 // Fewer ticks: the next coarser step while it has at least three, then every second one, every third one and so on.
@@ -162,7 +161,7 @@ priv fn thin_times(mut t: Times) {
     t.every += 1
 }
 
-priv fn time_labels(t: Times, r: Range, shift: i64) -> Ticks {
+priv fn time_labels(t: Times, r: Range, shift: i64, d: Dates) -> Ticks {
     let out = Ticks { at: [], labels: [], mixed: true }
     let before: Option<i64> = .None
     // Every second tick of 6 hours is midnight and noon, not 06:00 and 18:00.
@@ -177,9 +176,65 @@ priv fn time_labels(t: Times, r: Range, shift: i64) -> Ticks {
     for i in start..t.at.len() {
         if (i - start) % t.every != 0 { continue }
         let at = t.at[i]
+        let text = if d.pattern == "" { time_label(at, before, t.unit) } else { dated(at, d.pattern) }
+        if d.pattern != "" && out.labels.len() > 0 && out.labels[out.labels.len() - 1] == text {
+            out.alike = true
+            continue
+        }
         out.at.push(part(r, (at - shift).to_f64() / 1e6))
-        out.labels.push(time_label(at, before, t.unit))
+        out.labels.push(move text)
         before = .Some(at)
+    }
+    out
+}
+
+// A `date_format` that can be used, and the finest unit it names in seconds. Without one, both are empty.
+priv struct Dates { pattern: str = "", unit: f64 = 0.0 }
+
+priv const PARTS: [(str, f64); 13] = [("Y", YEAR), ("y", YEAR), ("m", MONTH), ("b", MONTH), ("B", MONTH), ("d", DAY), ("a", DAY), ("A", DAY), ("F", DAY), ("H", 3600.0), ("M", MINUTE), ("S", 1.0), ("T", 1.0)]
+
+priv fn dates_of(pattern: str, mut warnings: Vec<str>) -> Dates {
+    if pattern == "" { return Dates {} }
+    let unit = std.f64.INFINITY
+    let why: str = ""
+    let literal = true
+    for piece in pattern.split("%") {
+        if literal { literal = false; continue }
+        if piece == "" { literal = true; continue }
+        let part = piece.strip_prefix("-") ?? piece
+        let known: Option<f64> = .None
+        for (name, size) in PARTS { if part.starts_with(name) { known = .Some(size) } }
+        if known is .Some(size) { unit = std.f64.min(unit, size) } else if why == "" { why = "it has a % part that redplot does not know" }
+    }
+    if literal { why = "it ends with a %" }
+    if why == "" && !std.f64.is_finite(unit) { why = "it has no part such as %Y, %m or %d" }
+    if why == "" { return Dates { pattern: pattern.clone(), unit } }
+    warnings.push("x_axis: date_format \"$pattern\" ignored, because $why")
+    Dates {}
+}
+
+priv fn dated(t: i64, pattern: str) -> str {
+    let secs = std.i64.rem_floor(t, micros(DAY)) / 1000000
+    let at = std.time.DateTime { date: date_of(t), time: std.time.TimeOfDay { hour: std.time.Hour((secs / 3600).to_u8()), minute: std.time.Minute((secs / 60 % 60).to_u8()), second: std.time.Second((secs % 60).to_u8()), nano: std.time.Nano(0u32) } }
+    let out: str = ""
+    let literal = true
+    for piece in pattern.split("%") {
+        if literal {
+            out.push(piece)
+            literal = false
+        } else if piece == "" {
+            out.push("%")
+            literal = true
+        } else {
+            let part = piece.strip_prefix("-") ?? piece
+            let code = part[0..1]
+            let text = std.time.format_civil(at, "%$code")
+            if part.len < piece.len && code != "F" && code != "T" {
+                while text.len() > 1 && text.starts_with("0") { text = text[1..].clone() }
+            }
+            out.push(text)
+            out.push(part[1..])
+        }
     }
     out
 }

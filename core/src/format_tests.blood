@@ -59,6 +59,9 @@ test "axis labels are never rounded, widening the step first or warning when no 
     let bars3 = prepared(redplot.new().bar(means, { x => x }, { _x => 1.0f64 }).x_axis(decimals: .Some(3)))
     assert texts(bars3.shapes, .Center) == ["17.429", "30.143", "42.857"] && bars3.warnings == []
     assert bars3.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "17.429: 1"
+    let bars1 = prepared(redplot.new().bar(means, { x => x }, { _x => 1.0f64 }).x_axis(decimals: .Some(1)))
+    assert texts(bars1.shapes, .Center) == ["17.43", "30.14", "42.86"]
+    assert bars1.warnings == ["x_axis: labels have more decimals than asked, because rounded ones would stand at the wrong place"]
     let thirds: Vec<f64> = [1.0 / 3.0, 2.0 / 3.0]
     let pct_bars = prepared(redplot.new().bar(thirds, { x => x }, { _x => 1.0f64 }).x_axis(format: .Percent, decimals: .Some(3)))
     assert texts(pct_bars.shapes, .Center) == ["33.333%", "66.667%"] && pct_bars.warnings == []

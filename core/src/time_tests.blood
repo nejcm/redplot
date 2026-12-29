@@ -142,3 +142,108 @@ test "dates and timestamps give a time axis, and other kinds or times in millise
     assert texts(s.shapes, .Center) == ["Mar 5, 2026", "Mar 6"]
     assert s.warnings == ["Numbers: skipped 1 that do not fit the time axis", "Milliseconds: skipped 1 with a NaN, infinite or too large value; times are in seconds, not milliseconds"]
 }
+
+test "date_format shapes labels, tooltips and descriptions across spans and clock parts" {
+    let start = std.time.days_from_civil(date(2026, 12, 13))
+    let sixty = [std.time.civil_from_days(start + i.to_i64()) for i in 0u64..60]
+    let s60 = redplot.new().line(sixty, { d => d }, { _d => 5.0f64 }, name: "Orders").x_axis(date_format: "%Y-%m-%d").scene(450.0, 243.0, redplot.light(), redplot.estimate)
+    assert s60.warnings == []
+    assert texts(s60.shapes, .Center) == ["2026-12-21", "2027-01-04", "2027-01-18", "2027-02-01"]
+    assert s60.hover(Selection { layer: 0, target: 10 }) is .Some(h) && h.text == "2026-12-23: Orders 5"
+    assert s60.description().contains("x axis: 2026-12-13 to 2027-02-10")
+
+    let h72 = [at(2026, 12, 28) + i.to_f64() * HOUR for i in 0u64..72]
+    let s72 = times(h72).x_axis(date_format: "%Y-%m-%d").scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    assert s72.warnings == []
+    assert texts(s72.shapes, .Center) == ["2026-12-28", "2026-12-29", "2026-12-30"]
+    assert s72.hover(Selection { layer: 0, target: 14 }) is .Some(h) && h.text == "2026-12-28, 14:00: 1"
+    assert s72.description().contains("x axis: 2026-12-28, 00:00 to 2026-12-30, 23:00")
+
+    // Equal labels that are not neighbours stay without a warning.
+    let clock72 = times(h72).x_axis(date_format: "%H:%M").scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    assert clock72.warnings == []
+    assert texts(clock72.shapes, .Center) == ["00:00", "06:00", "12:00", "18:00", "00:00", "06:00", "12:00", "18:00", "00:00", "06:00", "12:00", "18:00"]
+    assert clock72.hover(Selection { layer: 0, target: 14 }) is .Some(h) && h.text == "14:00: 1"
+
+    let h10 = [at(2026, 12, 28) + i.to_f64() * HOUR for i in 0u64..11]
+    let s10 = times(h10).x_axis(date_format: "%Y-%m-%d").scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    assert texts(s10.shapes, .Center) == ["2026-12-28"]
+    assert s10.warnings == ["x_axis: labels left out, because date_format writes them like the one before"]
+
+    let both = times(h10).x_axis(date_format: "%Y-%m-%d %H:%M").scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    assert both.warnings == []
+    assert both.hover(Selection { layer: 0, target: 2 }) is .Some(h) && h.text == "2026-12-28 02:00: 1"
+    assert both.description().contains("x axis: 2026-12-28 00:00 to 2026-12-28 10:00")
+}
+
+test "date_format handles leading-zero stripping, non-ASCII literals, escaped percents and month-only tooltips" {
+    let few = [date(2026, 3, 5), date(2026, 3, 6)]
+    let cases: Vec<(str, Vec<str>, str)> = [
+        ("%-d.%-m.", ["5.3.", "6.3."], "5.3.: 1"),
+        ("%d. %B г.", ["05. March г.", "06. March г."], "05. March г.: 1"),
+        ("100%% %d", ["100% 05", "100% 06"], "100% 05: 1"),
+        ("%a, %F", ["Thu, 2026-03-05", "Fri, 2026-03-06"], "Thu, 2026-03-05: 1"),
+        ("%b %y", ["Mar 26"], "Mar 26: 1"),
+    ]
+    for (pat, want, tip) in cases {
+        let s = redplot.new().bar(few, { d => d }, { _d => 1.0f64 }).x_axis(date_format: pat.clone()).scene(640.0, 320.0, redplot.light(), redplot.estimate)
+        assert texts(s.shapes, .Center) == want
+        assert s.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == tip
+    }
+    let moment = prepared(times([at(2026, 3, 5) + 9.0 * HOUR + 5.0 * MINUTE + 7.0, at(2026, 3, 5) + 10.0 * HOUR]).x_axis(date_format: "%-H:%-M:%-S %-T"))
+    assert moment.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "9:5:7 09:05:07: 1"
+}
+
+test "invalid date_format patterns warn and fall back to default labels" {
+    let base = times([at(2026, 3, 5), at(2026, 3, 10)])
+    let usual = prepared(base.clone())
+    let cases: Vec<(str, str)> = [
+        ("yyyy-MM-dd", "it has no part such as %Y, %m or %d"),
+        ("100%%", "it has no part such as %Y, %m or %d"),
+        ("%Y-%Q", "it has a % part that redplot does not know"),
+        ("%ü", "it has a % part that redplot does not know"),
+        ("%-", "it has a % part that redplot does not know"),
+        ("%e", "it has a % part that redplot does not know"),
+        ("%Y-%m-%", "it ends with a %"),
+        ("%", "it ends with a %"),
+    ]
+    for (pat, why) in cases {
+        let s = prepared(base.clone().x_axis(date_format: pat.clone()))
+        assert s.warnings == ["x_axis: date_format \"$pat\" ignored, because $why"]
+        assert s.shapes == usual.shapes
+    }
+}
+
+test "date_format works with utc_offset, bars, horizontal charts and reference lines" {
+    let shifted = times([at(2026, 3, 5) + 23.0 * HOUR, at(2026, 3, 6) + 23.0 * HOUR]).x_axis(utc_offset: 7200, date_format: "%Y-%m-%d %H:%M").scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    assert shifted.warnings == []
+    assert shifted.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "2026-03-06 01:00: 1"
+    assert shifted.description().contains("x axis: 2026-03-06 01:00 to 2026-03-07 01:00")
+
+    let d_bars = prepared(daily(0).x_axis(date_format: "%d.%m.%Y"))
+    assert d_bars.warnings == []
+    assert texts(d_bars.shapes, .Center) == ["01.03.2026", "02.03.2026", "03.03.2026"]
+    assert d_bars.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "01.03.2026: 1"
+
+    let horiz = prepared(redplot.new()
+        .bar([date(2026, 3, 1), date(2026, 3, 2), date(2026, 3, 3)], { d => d }, { _d => 1.0f64 }, horizontal: true)
+        .x_axis(date_format: "%Y-%m-%d"))
+    assert horiz.warnings == []
+    assert texts(horiz.shapes, .Right) == ["2026-03-01", "2026-03-02", "2026-03-03"]
+    assert horiz.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "2026-03-01: 1"
+    assert horiz.description().contains("y axis: 2026-03-01 to 2026-03-03")
+
+    let with_ref = prepared(daily(0).x_axis(date_format: "%d.%m.%Y").x_line(date(2026, 3, 2), label: "Launch"))
+    assert with_ref.warnings == []
+    assert texts(with_ref.shapes, .Center).contains("Launch")
+    assert with_ref.description().ends_with("Marked: Launch 02.03.2026.")
+
+    let ref_time = prepared(times([at(2026, 3, 5), at(2026, 3, 6)])
+        .x_axis(date_format: "%Y-%m-%d")
+        .x_line(Clock { secs: at(2026, 3, 5) + 14.5 * HOUR }, label: "Cut"))
+    assert ref_time.description().ends_with("Marked: Cut 2026-03-05, 14:30.")
+    let ref_clock = prepared(times([at(2026, 3, 5), at(2026, 3, 6)])
+        .x_axis(date_format: "%Y-%m-%d %H:%M")
+        .x_line(Clock { secs: at(2026, 3, 5) + 14.5 * HOUR }, label: "Cut"))
+    assert ref_clock.description().ends_with("Marked: Cut 2026-03-05 14:30.")
+}

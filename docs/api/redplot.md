@@ -259,6 +259,7 @@ pub struct Axis {
     prefix: str = "",
     suffix: str = "",
     decimals: Option<u64> = .None,
+    date_format: str = "",
 }
 ```
 
@@ -270,6 +271,7 @@ The options of `x_axis`, `y_axis` and `z_axis`. One that the axis cannot use is 
 - `log`: uses a logarithmic scale on a number axis whose layers do not start at zero. See [Logarithmic scale](../guides/axes#logarithmic-scale).
 - `utc_offset`: the time zone of a time axis, in seconds east of UTC.
 - `format`, `prefix`, `suffix`, `decimals`: how the axis writes its numbers, also in tooltips and in the description. `decimals` fixes how many digits follow the decimal mark, up to 10. See [Numbers](../guides/axes#numbers).
+- `date_format`: writes the dates of a time axis by a pattern such as `"%Y-%m-%d"`. See [Date formats](../guides/axes#date-formats).
 
 ### Format
 
@@ -298,8 +300,8 @@ pub struct Numbers {
 
 The options of `numbers`.
 
-- `decimal_mark`: the single character between the whole part and the decimals, not a digit or `-`.
-- `thousands_mark`: the single character between thousands, different from `decimal_mark` and not a digit or `-`, or `""` for none.
+- `decimal_mark`: the single character between the whole part and the decimals, not a digit or a minus sign.
+- `thousands_mark`: the single character between thousands, different from `decimal_mark` and not a digit or a minus sign, or `""` for none.
 
 ### Chart.legend
 

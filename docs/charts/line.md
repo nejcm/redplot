@@ -42,3 +42,4 @@ With `step: true` a value holds until the next x, then jumps to the next value. 
 - A long line is drawn with fewer points, but keeps its highest and lowest ones. The tooltip still finds every row.
 - To mark a threshold, a range or an event across the chart, see [Reference lines](../guides/reference-lines).
 - Either axis can use a [logarithmic scale](../guides/axes#logarithmic-scale) with `log: true`.
+- On a time axis, set `date_format` on [the x axis](../guides/axes#date-formats) to choose how dates are written.

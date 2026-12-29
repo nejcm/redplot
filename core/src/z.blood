@@ -216,5 +216,5 @@ priv fn see_ends(c: redplot.Chart, mut e: Extent, round: bool, mut warnings: Vec
 }
 
 priv fn is_set(o: redplot.Axis) -> bool {
-    o.title != "" || o.min is .Some(_) || o.max is .Some(_) || o.ticks > 0 || o.log || o.utc_offset != 0 || o.format != .Plain || o.prefix != "" || o.suffix != "" || o.decimals is .Some(_)
+    o.title != "" || o.min is .Some(_) || o.max is .Some(_) || o.ticks > 0 || o.log || o.utc_offset != 0 || o.format != .Plain || o.prefix != "" || o.suffix != "" || o.decimals is .Some(_) || o.date_format != ""
 }

@@ -6,10 +6,11 @@
 
 - Fixed decimals on axes and `z_axis` (`decimals: .Some(2)` in `Axis`, up to 10); tooltips round once, and axis labels are never rounded.
 - Chart-wide decimal and thousands marks: `.numbers(decimal_mark: ",", thousands_mark: ".")` (`Numbers`).
+- Date formats on time axes: `date_format: "%Y-%m-%d"` in `Axis`, with strftime parts and `-` to drop leading zeros.
 
 ### Changed
 
-- `Axis` has a new `decimals: Option<u64> = .None` field.
+- `Axis` has new `decimals: Option<u64> = .None` and `date_format: str = ""` fields.
 - Linear x axes with at least two whole numbers and no fractions now stay on whole-number steps unless `decimals` is set, so years read `2018 2019 2020` instead of `2018.0 2018.5 ...`.
 - On an x or y axis where any label has a thousands mark, four-digit numbers in tooltips, descriptions and reference words for that axis now use the mark too (`$2,469.14` beside `$2,000.00`).
 

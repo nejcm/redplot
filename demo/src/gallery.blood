@@ -453,6 +453,29 @@ fn log() -> redplot.Chart {
 }
 // #endregion log
 
+// #region formats
+struct Weekly { week: std.time.Date, revenue: f64 }
+
+fn on_day(year: i32, month: u8, day: u8) -> std.time.Date {
+    std.time.Date { year, month: std.time.Month(month), day: std.time.Day(day) }
+}
+
+fn formats() -> redplot.Chart {
+    let weeks: Vec<Weekly> = [
+        Weekly { week: on_day(2026, 1, 5), revenue: 2469.14 }, Weekly { week: on_day(2026, 1, 12), revenue: 3180.50 },
+        Weekly { week: on_day(2026, 1, 19), revenue: 2895.00 }, Weekly { week: on_day(2026, 1, 26), revenue: 4612.80 },
+        Weekly { week: on_day(2026, 2, 2), revenue: 5340.25 }, Weekly { week: on_day(2026, 2, 9), revenue: 6910.60 },
+        Weekly { week: on_day(2026, 2, 16), revenue: 8125.40 }, Weekly { week: on_day(2026, 2, 23), revenue: 9480.75 },
+    ]
+    redplot.new()
+        .line(weeks, { r => r.week }, { r => r.revenue }, name: "Revenue")
+        .title("Weekly revenue")
+        .x_axis(date_format: "%Y-%m-%d")
+        .y_axis(suffix: " €", decimals: .Some(2), min: .Some(0.0))
+        .numbers(decimal_mark: ",", thousands_mark: ".")
+}
+// #endregion formats
+
 const WIDTH: f64 = 640.0
 const HEIGHT: f64 = 320.0
 
@@ -464,7 +487,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
         ("pie", pie()), ("donut", donut()), ("box-plot", box_plot()), ("box-plot-grouped", box_plot_grouped()),
-        ("reference-lines", reference_lines()), ("log", log()),
+        ("reference-lines", reference_lines()), ("log", log()), ("formats", formats()),
     ]
 }
 

@@ -202,8 +202,8 @@ priv fn x_text(p: Plot, x: redplot.Pos, gap: f64) -> str {
     match x {
         .Cat { name, .. } => name.clone()
         .Num(n) => said(n, x_noise(p), p.x_format, p.numbers, p.x_from, gap)
-        .Time(t) => time_name(micros(t) + p.shift, if p.days { DAY } else { std.f64.min(p.detail, DAY / 2.0) })
-        .Day(t) => time_name(micros(t), DAY)
+        .Time(t) => time_name(micros(t) + p.shift, if p.days { DAY } else { std.f64.min(p.detail, DAY / 2.0) }, p.dates)
+        .Day(t) => time_name(micros(t), DAY, p.dates)
         .Missing => ""
     }
 }

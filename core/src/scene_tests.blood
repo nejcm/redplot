@@ -976,6 +976,8 @@ test "a setting that cannot be used is ignored with a warning" {
         (slope().x_axis(min: .Some(3.0)).y_axis(max: .Some(30.0)), ["x_axis: min ignored, because there are values below it", "y_axis: max ignored, because there are values above it"]),
         (slope().x_axis(min: .Some(nan), max: .Some(std.f64.INFINITY)), ["x_axis: min ignored, because it is NaN, infinite or too large", "x_axis: max ignored, because it is NaN, infinite or too large"]),
         (slope().x_axis(utc_offset: 3600), ["x_axis: utc_offset ignored, because the axis has no times"]),
+        (slope().x_axis(date_format: "%Y-%m-%d").y_axis(date_format: "%Y"), ["x_axis: date_format ignored, because the axis has no times", "y_axis: date_format ignored, because the axis has no times"]),
+        (slope().z_axis(date_format: "%Y"), ["z_axis: ignored, because the chart has no colours or sizes"]),
         (slope().z_axis(title: "People"), ["z_axis: ignored, because the chart has no colours or sizes"]),
         (slope().margins(top: .Some(-1.0), left: .Some(nan)), ["margins: left ignored, because it is negative, NaN or infinite", "margins: top ignored, because it is negative, NaN or infinite"]),
         (slope().margins(left: .Some(300.0), right: .Some(200.0)), ["margins: left and right ignored, because they leave no room for the plot"]),
@@ -1015,8 +1017,8 @@ test "a setting that cannot be used is ignored with a warning" {
     ], []))
     assert prepared(mixed_box).warnings == ["Custom: its lines, areas and bars are left out, because box plots only have boxes and dots"]
     let plain_bubble = redplot.new().legend(false).bubble(band_rows, { r => r.x }, { r => r.y }, { r => r.y })
-    let bad_z = prepared(plain_bubble.clone().z_axis(ticks: 3, min: .Some(1.0)))
-    assert bad_z.warnings == ["z_axis: ticks ignored, because colours and sizes have no ticks", "z_axis: min ignored, because sizes start at zero"] && bad_z.shapes == prepared(plain_bubble).shapes
+    let bad_z = prepared(plain_bubble.clone().z_axis(ticks: 3, min: .Some(1.0), date_format: "%Y"))
+    assert bad_z.warnings == ["z_axis: ticks ignored, because colours and sizes have no ticks", "z_axis: min ignored, because sizes start at zero", "z_axis: date_format ignored, because the axis has no times"] && bad_z.shapes == prepared(plain_bubble).shapes
     let no_bubbles: Vec<Dot> = []
     assert prepared(slope().bubble(no_bubbles, { r => r.x }, { r => r.y }, { r => r.y }).z_axis(title: "People")).warnings.len() == 0
     assert prepared(slope().heatmap(no_bubbles, { r => r.x }, { _r => "9" }, { r => r.y }).z_axis(title: "Orders")).warnings.len() == 0
@@ -1049,8 +1051,8 @@ test "a setting that cannot be used is ignored with a warning" {
         "pie: hole ignored, because it is not at least 0 and below 1",
     ]
     assert bad_pie.shapes == prepared(plain_pie).shapes
-    let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2))
-    assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories"]
+    let names = prepared(sales_and_goals().x_axis(min: .Some(0.0), ticks: 2, date_format: "%Y-%m-%d"))
+    assert names.warnings == ["x_axis: min ignored, because the axis has categories", "x_axis: ticks ignored, because the axis has categories", "x_axis: date_format ignored, because the axis has no times"]
     let sign = Axis { format: .Compact, prefix: "$", suffix: " km", decimals: .Some(2) }
     let months = prepared(sales_and_goals().x_axis(sign))
     assert months.warnings == ["x_axis: $what ignored, because the axis has no numbers" for what in ["format", "prefix", "suffix", "decimals"]]

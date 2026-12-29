@@ -161,7 +161,7 @@ priv fn reference_text(p: Plot, r: Reference, at: redplot.Pos, noise: f64) -> st
     if r.on_y && at is .Num(v) { return said(v, noise, p.y_format, p.numbers, p.y_from) }
     if at is .Time(t) {
         let local = micros(t) + p.shift
-        if !on_step(local, DAY) { return time_name(local, std.f64.min(p.detail, DAY / 2.0)) }
+        if !on_step(local, DAY) { return time_name(local, std.f64.min(p.detail, DAY / 2.0), p.dates) }
     }
     x_text(p, at, std.f64.INFINITY)
 }
