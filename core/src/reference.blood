@@ -27,8 +27,10 @@ priv fn usable_references(c: redplot.Chart, mut e: Extent, round: bool, mut warn
             "a heatmap has no reference lines"
         } else if worst == .Value {
             "it is NaN, infinite or too large"
+        } else if worst == .Low {
+            "a log axis only shows values above zero"
         } else if worst != .Fine {
-            "it does not fit the ${match kind { .Number => "number", .Time => "time", .Category => "category" }} axis"
+            "it does not fit the ${match kind { .Number | .Log => "number", .Time => "time", .Category => "category" }} axis"
         } else if (r.from is .Cat { name, .. } && e.names.index_of_str_opt(name) is .None) || (to is .Cat { name, .. } && e.names.index_of_str_opt(name) is .None) {
             "no row has that category"
         } else { "" }
@@ -144,7 +146,7 @@ priv fn add_reference_labels(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Ch
 
 priv fn reference_words(p: Plot, c: redplot.Chart, refs: [u64]) -> str {
     let out: str = ""
-    let noise = largest(p.y) * VALUE_NOISE
+    let noise = y_noise(p)
     for i in refs {
         let r = c.references[i]
         out.push(if out == "" { ". Marked: " } else { ", " })

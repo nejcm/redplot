@@ -11,13 +11,22 @@ priv const PLACE_NOISE: f64 = 1e-14
 
 priv fn usable(v: f64) -> bool { std.f64.abs(v) <= LIMIT }
 
-@derive(Copy) priv struct Range { lo: f64 = std.f64.INFINITY, hi: f64 = std.f64.NEG_INFINITY }
+// With `log`, equal steps along the axis multiply the value, and both ends are above zero.
+@derive(Copy) priv struct Range { lo: f64 = std.f64.INFINITY, hi: f64 = std.f64.NEG_INFINITY, log: bool = false, ln_lo: f64 = 0.0, ln_span: f64 = 0.0 }
 
-priv fn grow(r: Range, v: f64) -> Range {
-    Range { lo: std.f64.min(r.lo, v), hi: std.f64.max(r.hi, v) }
+priv fn log_range(lo: f64, hi: f64) -> Range {
+    let ln_lo = std.f64.ln(lo)
+    Range { lo, hi, log: true, ln_lo, ln_span: std.f64.ln(hi) - ln_lo }
 }
 
-priv fn part(r: Range, v: f64) -> f64 { (v - r.lo) / (r.hi - r.lo) }
+priv fn grow(r: Range, v: f64) -> Range {
+    Range { lo: std.f64.min(r.lo, v), hi: std.f64.max(r.hi, v), log: r.log }
+}
+
+priv fn part(r: Range, v: f64) -> f64 { if r.log { (std.f64.ln(v) - r.ln_lo) / r.ln_span } else { (v - r.lo) / (r.hi - r.lo) } }
+
+// The value at a share of the axis, as `part` in reverse.
+priv fn value_at(r: Range, share: f64) -> f64 { if r.log { std.f64.exp(r.ln_lo + share * r.ln_span) } else { r.lo + share * (r.hi - r.lo) } }
 
 priv fn largest(r: Range) -> f64 { std.f64.max(std.f64.abs(r.lo), std.f64.abs(r.hi)) }
 
@@ -25,13 +34,60 @@ priv fn wide(r: Range, noise: f64) -> bool { r.hi - r.lo > std.f64.max(largest(r
 
 priv fn open(r: Range, noise: f64) -> Range {
     let size = largest(r)
-    if wide(r, noise) { return r }
+    if wide(r, noise) { return if r.log { log_range(r.lo, r.hi) } else { r } }
+    if r.log {
+        if size <= TINY { return log_range(r.lo, r.hi * 10.0) }
+        return log_range(r.lo * 0.9, r.hi * 1.1)
+    }
     if size <= TINY { return Range { lo: r.lo, hi: r.lo + 1.0 } }
     Range { lo: r.lo - size * 0.1, hi: r.hi + size * 0.1 }
 }
 
 priv fn nice(r: Range, step: f64) -> Range {
     Range { lo: std.f64.floor(r.lo / step + SLACK) * step, hi: std.f64.ceil(r.hi / step - SLACK) * step }
+}
+
+priv fn within(v: f64, r: Range) -> bool { v >= r.lo * (1.0 - SLACK) && v <= r.hi * (1.0 + SLACK) }
+
+priv fn log_grid(r: Range, count: f64) -> Vec<f64> {
+    let (first, last) = (std.f64.floor(std.f64.log10(r.lo) + SLACK), std.f64.ceil(std.f64.log10(r.hi) - SLACK))
+    let every = std.f64.max(std.f64.ceil((last - first) / (2.0 * count) - SLACK), 1.0)
+    let digits: Vec<u64> = if r.hi < r.lo * 10.0 || 3.0 * (std.f64.log10(r.hi) - std.f64.log10(r.lo)) <= 2.0 * count { [1, 2, 5] } else { [1] }
+    let all: Vec<f64> = []
+    for i in 0..((last - first) / every).to_u64() + 2 {
+        for d in digits {
+            let v = std.num.parse_f64("${d}e${(first + i.to_f64() * every).to_i64()}") ?? 0.0
+            if v > 0.0 && usable(v) { all.push(v) }
+        }
+    }
+    all
+}
+
+// Ticks of a log axis: 1, 2 and 5 of every power of ten, only the powers if those are too many, or every second, third ... power. Under one decade, between fewer than two of them, round steps as on any other axis. With `rounded_out`, both ends move out to a tick.
+priv fn log_ticks(r: Range, count: f64, rounded_out: bool) -> (Range, Vec<f64>) {
+    let all = log_grid(r, count)
+    if r.hi < r.lo * 10.0 && [v for v in all if within(v, r)].len() < 2 {
+        let step = axis_step(r, count)
+        let out = if rounded_out {
+            let n = nice(r, step)
+            log_range(if n.lo > 0.0 { n.lo } else { r.lo }, n.hi)
+        } else { r }
+        let raw = ticks(out, step)
+        let clean = tick_labels(raw, step)
+        return (out, [std.num.parse_f64(clean[i]) ?? raw[i] for i in 0..raw.len()])
+    }
+    let more = count
+    while !rounded_out && more < 5.0 && [v for v in all if within(v, r)].len() < 2 {
+        more += 1.0
+        all = log_grid(r, more)
+    }
+    let (lo, hi) = (r.lo, r.hi)
+    if rounded_out {
+        for v in all { if v <= r.lo * (1.0 + SLACK) { lo = v } }
+        for v in all { if v >= r.hi * (1.0 - SLACK) { hi = v; break } }
+    }
+    let out = log_range(lo, hi)
+    (out, [v for v in all if within(v, out)])
 }
 
 priv fn tick_step(r: Range, count: f64) -> f64 {

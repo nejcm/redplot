@@ -180,8 +180,8 @@ pub fn Layer.warn(move l: redplot.Layer, text: str) -> redplot.Layer {
 /// How an axis writes its numbers: as they are, 0.25 as 25%, or 1200 as 1.2k, with M, B and T for the larger ones.
 @derive(Copy, Eq, Show) pub enum Format { Plain, Percent, Compact }
 
-/// Settings of one axis. `min` and `max` can only widen it; on a time axis they are seconds since 1970-01-01 UTC, or, when every x is a `Date`, the midnight of a day as if it were UTC, whatever the offset. `ticks` is about how many to draw, up to 50, and 0 leaves it to the chart. `utc_offset` is the time zone of a time axis, in seconds east of UTC, without daylight saving; it moves times but not a `Date`. `format`, `prefix` and `suffix` shape the numbers in the axis's labels, in tooltips and in the description. A setting the axis cannot use is ignored with a warning.
-pub struct Axis { title: str = "", min: Option<f64> = .None, max: Option<f64> = .None, ticks: u64 = 0, utc_offset: i64 = 0, format: redplot.Format = .Plain, prefix: str = "", suffix: str = "" }
+/// Settings of one axis. `min` and `max` can only widen it; on a time axis they are seconds since 1970-01-01 UTC, or, when every x is a `Date`, the midnight of a day as if it were UTC, whatever the offset. `ticks` is about how many to draw, up to 50, and 0 leaves it to the chart. `log` uses a logarithmic scale on a number axis whose layers do not start at zero. `utc_offset` is the time zone of a time axis, in seconds east of UTC, without daylight saving; it moves times but not a `Date`. `format`, `prefix` and `suffix` shape the numbers in the axis's labels, in tooltips and in the description. A setting the axis cannot use is ignored with a warning.
+pub struct Axis { title: str = "", min: Option<f64> = .None, max: Option<f64> = .None, ticks: u64 = 0, log: bool = false, utc_offset: i64 = 0, format: redplot.Format = .Plain, prefix: str = "", suffix: str = "" }
 
 /// The space between the chart's edges and the plot area, in pixels. A side left out fits its labels.
 pub struct Margins { top: Option<f64> = .None, right: Option<f64> = .None, bottom: Option<f64> = .None, left: Option<f64> = .None }

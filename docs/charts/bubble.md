@@ -29,3 +29,4 @@ Bubbles have no lines and do not stack, so `place`, `step` and `dash` are ignore
 - Circles are drawn largest first across all bubble layers, with a thin ring in the page's colour around filled shapes so overlapping ones stay apart.
 - The pointer picks the smallest circle under it, and otherwise the one whose edge is nearest. The tooltip shows both y and the size.
 - `.legend(false)` also hides the line that states the largest size.
+- Either x or y can use a [logarithmic scale](../guides/axes#logarithmic-scale) with `log: true` (`z_axis` cannot).

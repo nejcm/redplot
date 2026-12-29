@@ -439,6 +439,20 @@ fn reference_lines() -> redplot.Chart {
 }
 // #endregion reference-lines
 
+// #region log
+struct Case { day: u64, fast: f64, slow: f64 }
+
+fn log() -> redplot.Chart {
+    let rows = [Case { day: i, fast: std.f64.round(3.0 * std.f64.pow(1.55, i.to_f64())), slow: std.f64.round(40.0 * std.f64.pow(1.2, i.to_f64())) } for i in 0u64..25]
+    redplot.new()
+        .line(rows, { r => r.day }, { r => r.fast }, name: "Fast")
+        .line(rows, { r => r.day }, { r => r.slow }, name: "Slow")
+        .y_axis(log: true)
+        .y_line(1000.0, label: "Beds")
+        .title("Cases")
+}
+// #endregion log
+
 const WIDTH: f64 = 640.0
 const HEIGHT: f64 = 320.0
 
@@ -450,7 +464,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
         ("pie", pie()), ("donut", donut()), ("box-plot", box_plot()), ("box-plot-grouped", box_plot_grouped()),
-        ("reference-lines", reference_lines()),
+        ("reference-lines", reference_lines()), ("log", log()),
     ]
 }
 

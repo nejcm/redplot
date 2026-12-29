@@ -238,7 +238,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     ] }
 
     let rows: Vec<(str, redplot.Rgba, str)> = []
-    let noise = largest(s.plot.y) * VALUE_NOISE
+    let noise = y_noise(s.plot)
     let listed = own is .Some(t) && t.values.any({ p => usable(p.1) })
     if listed && own is .Some(t) {
         for (name, v) in t.values { if usable(v) { rows.push((name.clone(), s.series[sel.layer].ink, written(brief(v, noise), s.plot.y_format))) } }

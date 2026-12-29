@@ -102,7 +102,7 @@ priv fn stops_of(c: redplot.Chart, e: Extent) -> Vec<f64> {
     at.sort()
     let least = least_gap(e.x)
     let out: Vec<f64> = []
-    for i in 0..at.len() { if i == 0 || at[i] - at[i - 1] > least { out.push(at[i]) } }
+    for i in 0..at.len() { if i == 0 || at[i] - at[i - 1] > (if e.kind == .Log { std.f64.min(at[i] * SLACK, least) } else { least }) { out.push(at[i]) } }
     out
 }
 
@@ -160,20 +160,20 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
 priv fn ranges(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>) -> Vec<Part> {
     let parts: Vec<Part> = []
     for m in l.marks {
-        if m is .Box { x0, x1, y0, y1 } && std.num.max(fault(x0, y0, e.kind), fault(x1, y1, e.kind)) == .Fine && stop_of(e, x0) is .Some(stop) && y0 is .Num(from) && y1 is .Num(to) {
+        if m is .Box { x0, x1, y0, y1 } && std.num.max(fault(x0, y0, e.kind, e.y_kind), fault(x1, y1, e.kind, e.y_kind)) == .Fine && stop_of(e, x0) is .Some(stop) && y0 is .Num(from) && y1 is .Num(to) {
             parts.push(Part { stop, value: to, from, to })
         }
-        if m is .Quartiles { x, five } && five.all({ v => usable(v) }) && stop_of(e, x) is .Some(stop) {
+        if m is .Quartiles { x, five } && five.all({ v => x_fault(Pos.num(v), e.y_kind) == .Fine }) && stop_of(e, x) is .Some(stop) {
             parts.push(Part { stop, value: five[2], from: five[0], to: five[4], five: .Some(five) })
         }
-        if m is .Point { at } && fault(at.x, at.y, e.kind) == .Fine && stop_of(e, at.x) is .Some(stop) && at.y is .Num(v) {
+        if m is .Point { at } && fault(at.x, at.y, e.kind, e.y_kind) == .Fine && stop_of(e, at.x) is .Some(stop) && at.y is .Num(v) {
             parts.push(Part { stop, value: v, from: v, to: v })
         }
     }
     parts.sort_by_key { t => t.stop }
     for k in 0..parts.len() { if index[parts[k].stop] is .None { index[parts[k].stop] = .Some(k) } }
     for j in 0..l.targets.len() {
-        if target_fault(l.targets[j], e.kind) != .Fine { continue }
+        if target_fault(l.targets[j], e.kind, e.y_kind) != .Fine { continue }
         let .Some(stop) = stop_of(e, l.targets[j].at.x) else { continue }
         let .Some(k) = index[stop] else { continue }
         parts[k].rows = rows_of(l.targets[j])

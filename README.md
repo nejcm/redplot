@@ -16,7 +16,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 - Bars side by side, stacked or as shares of 100%, and stacked areas.
 - Step lines, histograms, box plots, heatmaps, pies and donuts, range bands, and bars between two values, which also make waterfalls.
 - Reference lines and shaded bands with labels, and SVGs that resize with the page.
-- Number, category and time axes, chosen by the type of your x values.
+- Number, category and time axes, chosen by the type of your x values, and a logarithmic scale for numbers.
 - Light, dark, or matched to your app's theme.
 - The core package has no dependencies and no access to files, network or anything else outside.
 

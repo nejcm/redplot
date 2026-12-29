@@ -25,3 +25,4 @@ Dots have no lines, so `step` and `dash` are ignored with a [warning](../guides/
 - The pointer selects the nearest dot in both directions, and the tooltip shows only that one.
 - Neither axis has to include zero.
 - All dots have the same size. For circles sized by a third number, see [Bubble](./bubble).
+- Either axis can use a [logarithmic scale](../guides/axes#logarithmic-scale) with `log: true`.

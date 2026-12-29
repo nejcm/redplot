@@ -102,7 +102,9 @@ priv fn Plot.rect(p: Plot, x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, r
 }
 
 // A computed zero on the x axis is smaller than this. The second part is the limit that `bar_label` has.
-priv fn x_noise(p: Plot) -> f64 { std.f64.max(largest(p.x) * VALUE_NOISE, p.bar_room * SLACK) }
+priv fn x_noise(p: Plot) -> f64 { if p.x.log { 0.0 } else { std.f64.max(largest(p.x) * VALUE_NOISE, p.bar_room * SLACK) } }
+
+priv fn y_noise(p: Plot) -> f64 { if p.y.log { 0.0 } else { largest(p.y) * VALUE_NOISE } }
 
 priv fn stripe(p: Plot, x: f64, w: f64, fill: redplot.Rgba, radius: f64) -> redplot.Shape {
     let corner = turn(p, p.left, p.top)
@@ -153,14 +155,14 @@ priv fn Plot.point(p: Plot, x: redplot.Pos, y: redplot.Pos) -> Option<redplot.Pt
     .Some(turn(p, px, p.level(part(p.y, n))))
 }
 
-@derive(Copy, Eq) priv enum Kind { Number, Time, Category }
+@derive(Copy, Eq) priv enum Kind { Number, Log, Time, Category }
 
 // Worst last: a mark is counted once, for the worst fault of all its positions.
-@derive(Copy, Eq, Ord) priv enum Fault { Fine, Missing, Kind, Value }
+@derive(Copy, Eq, Ord) priv enum Fault { Fine, Missing, Low, Kind, Value }
 
 priv fn x_fault(x: redplot.Pos, kind: Kind) -> Fault {
     match x {
-        .Num(n) => if !usable(n) { .Value } else if kind == .Number { .Fine } else { .Kind }
+        .Num(n) => if !usable(n) { .Value } else if kind == .Number || (kind == .Log && n > 0.0) { .Fine } else if kind == .Log { .Low } else { .Kind }
         .Time(t) | .Day(t) => if !(std.f64.abs(t) <= TIME_LIMIT) { .Value } else if kind == .Time { .Fine } else { .Kind }
         .Cat { shift, .. } => if !(std.f64.abs(shift) <= 0.5) { .Value } else if kind == .Category { .Fine } else { .Kind }
         .Missing => .Kind
@@ -198,7 +200,7 @@ priv struct Extent {
 }
 
 // The marks of one layer that cannot be drawn.
-priv struct Skips { other_kind: u64 = 0, other_y: u64 = 0, bad_value: u64 = 0, unpaired: u64 = 0, negative: u64 = 0, milliseconds: bool = false }
+priv struct Skips { low: u64 = 0, other_kind: u64 = 0, other_y: u64 = 0, bad_value: u64 = 0, unpaired: u64 = 0, negative: u64 = 0, milliseconds: bool = false }
 
 priv fn Extent.see_x(mut e: Extent, x: redplot.Pos) {
     if place(x, e.shift) is .Some(n) { e.x = grow(e.x, n) }
@@ -248,6 +250,7 @@ priv fn Extent.see(mut e: Extent, mut k: Skips, tall: bool, x0: redplot.Pos, y0:
             }
         }
         .Missing => {}
+        .Low => { k.low += 1 }
         .Kind => {
             k.other_kind += 1
             if e.y_kind == .Category && x_fits(x0, x1, e.kind) { k.other_y += 1 }
@@ -318,7 +321,12 @@ priv fn layer_name(c: redplot.Chart, i: u64, orig: [u64] = []) -> str {
 priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
     let kind = first_kind(c)
     let rows = named_rows(c)
-    let e = Extent { kind, shift: if kind == .Time && offset_fits(c.x_axis) { c.x_axis.utc_offset * 1000000 } else { 0 }, ways: if rows { [Way {} for _l in c.layers] } else { ways_of(c, kind) }, y_kind: if rows { .Category } else { .Number } }
+    let ways = if rows { [Way {} for _l in c.layers] } else { ways_of(c, kind) }
+    let y_kind: Kind = if rows { .Category } else { .Number }
+    let (no_x, no_y) = (log_refused(c, ways, kind, false), log_refused(c, ways, y_kind, true))
+    if c.x_axis.log && no_x == "" { kind = .Log }
+    if c.y_axis.log && no_y == "" { y_kind = .Log }
+    let e = Extent { kind, shift: if kind == .Time && offset_fits(c.x_axis) { c.x_axis.utc_offset * 1000000 } else { 0 }, ways: move ways, y_kind, x: Range { log: kind == .Log }, y: Range { log: y_kind == .Log } }
     let skips: Vec<Skips> = []
     for i in 0..c.layers.len() {
         let k = Skips {}
@@ -360,7 +368,7 @@ priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
                     if z is .Num(n) && usable(n) && n < 0.0 { k.negative += 1 }
                 }
                 .Quartiles { x, five } => {
-                    let worst = Pos.num(if five.all({ v => usable(v) }) { five[2] } else { std.f64.NAN })
+                    let worst = Pos.num(if five.all({ v => usable(v) }) { if five.all({ v => v > 0.0 }) { five[2] } else { 0.0 } } else { std.f64.NAN })
                     e.see(mut k, false, x, worst, x, worst)
                     if x_fits(x, x, kind) && keeps_x(e.y_kind, fault(x, worst, kind, e.y_kind)) && place(x, e.shift) is .Some(n) { e.bars.push(n) }
                 }
@@ -372,9 +380,10 @@ priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
     for i in 0..c.layers.len() {
         let k = skips[i]
         let name = layer_name(c, i, orig)
-        let axis = match if k.other_y > 0 && k.other_kind == k.other_y { e.y_kind } else { kind } { .Number => "number", .Time => "time", .Category => "category" }
+        let axis = match if k.other_y > 0 && k.other_kind == k.other_y { e.y_kind } else { kind } { .Number | .Log => "number", .Time => "time", .Category => "category" }
         if k.other_kind > 0 { e.warnings.push("$name: skipped ${k.other_kind} that do not fit the $axis axis") }
         if k.bad_value > 0 { e.warnings.push("$name: skipped ${k.bad_value} with a NaN, infinite or too large value${if k.milliseconds { HINT } else { "" }}") }
+        if k.low > 0 { e.warnings.push("$name: skipped ${k.low} that a log axis cannot show, because they are not above zero") }
         if k.negative > 0 { e.warnings.push("$name: skipped ${k.negative} below zero") }
         if k.unpaired > 0 { e.warnings.push("$name: skipped ${k.unpaired} without a partner at the same x on the other edge") }
         if !rows && !e.ways[i].round && c.layers[i].horizontal && !flipped(c) { e.warnings.push("$name: drawn vertically, like the first layer") }
@@ -392,24 +401,43 @@ priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
     move e
 }
 
+// Why an axis cannot have a log scale, or nothing.
+priv fn log_refused(c: redplot.Chart, ways: [Way], kind: Kind, on_y: bool) -> str {
+    if kind == .Category { return "the axis has categories" }
+    if kind == .Time { return "the axis has times" }
+    for i in 0..c.layers.len() {
+        if on_y && stacks(ways[i]) { return "stacks start at zero" }
+        for m in c.layers[i].marks {
+            if !on_y && m is .Box { .. } | .Quartiles { .. } | .Cell { .. } { return "bars and boxes have a width along it" }
+            if on_y && m is .Box { y0, .. } && y0 == Pos.num(0.0) { return "bars start at zero" }
+            if on_y && m is .Area { lower, both, .. } && !both && lower.any({ at => at.y == Pos.num(0.0) }) { return "areas start at zero" }
+        }
+    }
+    ""
+}
+
 priv fn first_area(ways: [Way]) -> Option<u64> { ways.find_index({ w => w.area }) }
 
 // Offsets of real time zones stay well within a day.
 priv fn offset_fits(o: redplot.Axis) -> bool { o.utc_offset >= -86400 && o.utc_offset <= 86400 }
 
 // The `min` and `max` that can be used. Every setting that cannot be used gives a warning. `noise` is the share of the largest value that counts as a rounding error.
-priv fn limits(o: redplot.Axis, seen: Range, noise: f64, kind: Kind, shift: i64, name: str, mut warnings: Vec<str>) -> (Option<f64>, Option<f64>) {
+priv fn limits(o: redplot.Axis, seen: Range, noise: f64, kind: Kind, shift: i64, name: str, mut warnings: Vec<str>, no_log: str = "") -> (Option<f64>, Option<f64>) {
     let ends: [Option<f64>; 2] = [o.min, o.max]
     let error = largest(seen) * noise
     for i in 0u64..2 {
         let .Some(set) = ends[i] else { continue }
         let v = set - shift.to_f64() / 1e6
         ends[i] = .Some(v)
+        let err = x_fault(if kind == .Time { Pos.time(set) } else { Pos.num(set) }, kind)
+        let lo_err = if kind == .Log { seen.lo * noise } else { error }
         let why = if kind == .Category {
             "the axis has categories"
-        } else if x_fault(if kind == .Time { Pos.time(set) } else { Pos.num(set) }, kind) != .Fine {
+        } else if err == .Value {
             "it is NaN, infinite or too large${if kind == .Time && too_late(Pos.time(set)) { HINT } else { "" }}"
-        } else if i == 0 && v > seen.lo + error {
+        } else if err == .Low {
+            "a log axis only shows values above zero"
+        } else if i == 0 && v > seen.lo + lo_err {
             "there are values below it"
         } else if i == 1 && v < seen.hi - error {
             "there are values above it"
@@ -419,9 +447,10 @@ priv fn limits(o: redplot.Axis, seen: Range, noise: f64, kind: Kind, shift: i64,
         warnings.push("$name: ${if i == 0 { "min" } else { "max" }} ignored, because $why")
         ends[i] = .None
     }
+    if o.log && kind != .Log { warnings.push("$name: log ignored, because $no_log") }
     if o.ticks > 0 && kind == .Category { warnings.push("$name: ticks ignored, because the axis has categories") }
     if o.utc_offset != 0 && kind != .Time { warnings.push("$name: utc_offset ignored, because the axis has no times") }
-    if kind != .Number {
+    if !(kind is .Number | .Log) {
         for (set, what) in [(o.format != .Plain, "format"), (o.prefix != "", "prefix"), (o.suffix != "", "suffix")] {
             if set { warnings.push("$name: $what ignored, because the axis has no numbers") }
         }
@@ -453,6 +482,8 @@ priv fn ticks_of(r: Range, step: f64) -> Ticks {
     let at = ticks(r, step)
     Ticks { labels: tick_labels(at, step), at: [part(r, v) for v in at] }
 }
+
+priv fn log_labels(r: Range, at: [f64], o: redplot.Axis) -> Ticks { Ticks { labels: [written(number(v), o) for v in at], at: [part(r, v) for v in at] } }
 
 priv fn formatted(move t: Ticks, o: redplot.Axis) -> Ticks {
     t.labels = [written(l, o) for l in t.labels]
@@ -492,8 +523,21 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
     let seen = e.x
     for n in e.bars { e.x = grow(grow(e.x, n - bar_room / 2.0), n + bar_room / 2.0) }
 
+    let y_marks: Vec<f64> = []
     let (y, y_step): (Range, f64) = if e.y_kind == .Category {
         (Range { lo: 0.0, hi: 1.0 }, 1.0)
+    } else if e.y_kind == .Log {
+        let count = tick_count(c.y_axis, style.y_ticks)
+        let (nice_y, marks) = log_ticks(open(e.y, VALUE_NOISE), count, true)
+        let set = log_range(y_ends.0 ?? nice_y.lo, y_ends.1 ?? nice_y.hi)
+        if wide(set, VALUE_NOISE) {
+            let kept = [v for v in marks if within(v, set)]
+            y_marks = if kept.len() < 2 { log_ticks(set, count, false).1 } else { move kept }
+            (set, 0.0)
+        } else {
+            y_marks = move marks
+            (nice_y, 0.0)
+        }
     } else {
         let y_range = open(e.y, VALUE_NOISE)
         let step = axis_step(y_range, tick_count(c.y_axis, style.y_ticks))
@@ -520,6 +564,11 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
             plot.x = open(e.x, PLACE_NOISE)
             formatted(if covered { bar_ticks(plot.x, e.bars, bar_room, x_count) } else { ticks_of(plot.x, axis_step(plot.x, x_count)) }, c.x_axis)
         }
+        .Log => {
+            // `ln` of two numbers closer than `VALUE_NOISE` can be equal above 1e55.
+            plot.x = open(e.x, VALUE_NOISE)
+            log_labels(plot.x, log_ticks(plot.x, x_count, false).1, c.x_axis)
+        }
         .Time => {
             plot.x = if long_enough(e.x) { e.x } else { Range { lo: e.x.lo - DAY / 2.0, hi: e.x.hi + DAY / 2.0 } }
             let bars: Vec<f64> = if !long_enough(seen) { [seen.lo] } else if covered { apart(e.bars, bar_room / 2.0) } else { [] }
@@ -533,7 +582,8 @@ priv fn choose_axes(mut e: Extent, c: redplot.Chart, y_ends: (Option<f64>, Optio
         let count = plot.y_names.len().to_f64()
         return (move plot, move x_ticks, Ticks { labels: [n.clone() for n in plot.y_names.keys_view()], at: [1.0 - (i.to_f64() + 0.5) / count for i in 0..plot.y_names.len()] }, move times)
     }
-    (move plot, move x_ticks, formatted(ticks_of(y, y_step), y_format), move times)
+    let y_ticks = if y.log { log_labels(y, y_marks, y_format) } else { formatted(ticks_of(y, y_step), y_format) }
+    (move plot, move x_ticks, move y_ticks, move times)
 }
 
 // Labels never touch, and each is shown unless it would touch the last one shown.
@@ -1089,8 +1139,8 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
         for (o, name) in [(c.x_axis.clone(), "x_axis"), (c.y_axis.clone(), "y_axis")] { if is_set(o) { warnings.push("$name: ignored, because a pie has no axes") } }
         if c.layers.any({ l => l.marks.any({ m => m is .Slice { hole, .. } && !(hole >= 0.0 && hole < 1.0) }) }) { warnings.push("pie: hole ignored, because it is not at least 0 and below 1") }
     }
-    let x_ends: (Option<f64>, Option<f64>) = if round { (.None, .None) } else { limits(c.x_axis, e.x, PLACE_NOISE, e.kind, if e.dates { e.shift } else { 0 }, "x_axis", mut warnings) }
-    let y_ends: (Option<f64>, Option<f64>) = if round { (.None, .None) } else { limits(c.y_axis, e.y, VALUE_NOISE, e.y_kind, 0, "y_axis", mut warnings) }
+    let x_ends: (Option<f64>, Option<f64>) = if round { (.None, .None) } else { limits(c.x_axis, e.x, PLACE_NOISE, e.kind, if e.dates { e.shift } else { 0 }, "x_axis", mut warnings, log_refused(c, e.ways, e.kind, false)) }
+    let y_ends: (Option<f64>, Option<f64>) = if round { (.None, .None) } else { limits(c.y_axis, e.y, VALUE_NOISE, e.y_kind, 0, "y_axis", mut warnings, log_refused(c, e.ways, e.y_kind, true)) }
     for v in [x_ends.0, x_ends.1] { if v is .Some(end) { e.x = grow(e.x, end) } }
     for v in [y_ends.0, y_ends.1] { if v is .Some(end) { e.y = grow(e.y, end) } }
     let seen = e.x
@@ -1168,7 +1218,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     add_reference_labels(mut shapes, plot, c, refs, w, h, style, measure, mut warnings)
     let across = match plot.kind {
         .Category => span(x.labels[0], x.labels[x.labels.len() - 1])
-        .Number => span(written(brief(seen.lo, x_noise(plot)), c.x_axis), written(brief(seen.hi, x_noise(plot)), c.x_axis))
+        .Number | .Log => span(written(brief(seen.lo, x_noise(plot)), c.x_axis), written(brief(seen.hi, x_noise(plot)), c.x_axis))
         .Time => span(time_name(micros(seen.lo) + plot.shift, plot.detail), time_name(micros(seen.hi) + plot.shift, plot.detail))
     }
     let up = span(y.labels[0], y.labels[y.labels.len() - 1])
@@ -1178,7 +1228,8 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
         ", ${if e.cells { "values" } else { "sizes" }}${if c.z_axis.title == "" { "" } else { " (${c.z_axis.title})" }}: ${span(written(brief(z_own.lo, z_noise, gap), c.z_axis), written(brief(z_own.hi, z_noise, gap), c.z_axis))}"
     } else { "" }
     // Named as they are seen, because the reader does not know which one the caller calls x.
-    let description = description(c, e.ways, "${axis_name("x", frame.below)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above)}: ${if flip { across } else { up }}$z_words${reference_words(plot, c, refs)}", orig)
+    let (x_log, y_log) = if flip { (plot.y.log, plot.x.log) } else { (plot.x.log, plot.y.log) }
+    let description = description(c, e.ways, "${axis_name("x", frame.below, x_log)}: ${if flip { up } else { across }}, ${axis_name("y", frame.above, y_log)}: ${if flip { across } else { up }}$z_words${reference_words(plot, c, refs)}", orig)
     Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone() }
 }
 

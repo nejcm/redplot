@@ -32,6 +32,7 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 | `title` | A text beside the axis | no title |
 | `min`, `max` | Where the axis starts and ends. They cannot cut off values | chosen from the values |
 | `ticks` | About how many labels to draw, up to 50 | chosen by the chart |
+| `log` | Use a [logarithmic scale](#logarithmic-scale) (base 10) | `false` |
 | `utc_offset` | The time zone of a time axis, in seconds east of UTC | UTC |
 | `format`, `prefix`, `suffix` | How the axis writes [its numbers](#numbers) | as they are |
 
@@ -48,7 +49,22 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 
 - `title`, `format`, `prefix` and `suffix` shape the colour strip or size line below the legend, cell numbers, tooltips and the description.
 - `min` and `max` widen a heatmap's colour scale; `max` widens a bubble chart's size scale so two charts can share one.
-- `ticks`, `utc_offset`, `min` on a bubble chart, `min` and `max` on a pie, or any `z_axis` setting on a chart without colours, sizes or slices, are ignored with a [warning](./missing-data#warnings).
+- `ticks`, `log`, `utc_offset`, `min` on a bubble chart, `min` and `max` on a pie, or any `z_axis` setting on a chart without colours, sizes or slices, are ignored with a [warning](./missing-data#warnings).
+
+## Logarithmic scale
+
+Set `log: true` on `y_axis` or `x_axis` for values that span several powers of ten, or when steady growth in percent should appear as a straight line:
+
+<Chart name="log" alt="Two lines of growing case numbers on a logarithmic y axis with a dashed reference line for beds at 1000" />
+
+<<< ../../demo/src/gallery.blood#log
+
+Equal steps along a logarithmic axis multiply the value by the same factor, so there is no place for zero or negative numbers.
+
+- **Which layers can use it:** lines, scatter dots, bubbles and range bands work on both x and y. Range bars, box plots and custom boxes that do not start at zero work on y, but not on x because they have a width along x. Areas and stacked areas work on x, not on y.
+- **Not allowed:** bars, histograms, areas and stacks start at zero, so they cannot use a log y axis; bars, histograms, range bars, box plots and heatmaps cannot use a log x axis; category, time and `z_axis` scales have no log scale. One layer that cannot use it decides for the whole axis, which stays linear with a [warning](./missing-data#warnings).
+- **Zero and negative values:** skipped with a warning, leaving a gap in a line and no selectable point. In a box plot, a low outlier loses its dot; if a whisker is not above zero, the whole box is skipped. A `min`, `max` or reference line that is not above zero is ignored with a warning.
+- **Ticks:** 1, 2 and 5 of each power of ten while they fit, then powers of ten, then every second or third power. Under one decade, round linear steps are placed on the log scale. `format`, `prefix` and `suffix` work as on linear axes.
 
 ## Numbers
 

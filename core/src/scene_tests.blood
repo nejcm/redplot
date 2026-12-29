@@ -965,6 +965,14 @@ test "a setting that cannot be used is ignored with a warning" {
         assert s.warnings == want
         assert s.shapes == usual.shapes
     }
+    let log_base = prepared(slope().y_axis(log: true))
+    let log_bad = prepared(slope().y_axis(log: true, min: .Some(0.0), max: .Some(-1.0)).y_line(0.0, label: "Zero").y_band(-2.0, 10.0, label: "Low"))
+    assert log_bad.warnings == [
+        "y_line \"Zero\": ignored, because a log axis only shows values above zero",
+        "y_band \"Low\": ignored, because a log axis only shows values above zero",
+        "y_axis: min ignored, because a log axis only shows values above zero",
+        "y_axis: max ignored, because a log axis only shows values above zero",
+    ] && log_bad.shapes == log_base.shapes
     let bad_cat = prepared(sales_and_goals().x_band("Jan", "Dec", label: "Missing"))
     assert bad_cat.warnings == ["x_band \"Missing\": ignored, because no row has that category"] && bad_cat.shapes == prepared(sales_and_goals()).shapes
     let band_rows: Vec<Dot> = [Dot { x: 0.0, y: 10.0 }, Dot { x: 1.0, y: 20.0 }]

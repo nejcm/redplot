@@ -37,7 +37,7 @@ Dates and times use the same type as the x values, and follow `utc_offset` on a 
 
 <<< ../../demo/src/docs.blood#reference-dates
 
-On a time axis, a band runs from midnight to midnight; to shade whole days, end the band at the next day.
+A band between two dates runs from midnight to midnight; to shade whole days, end it at the next day.
 
 ## Labels
 

@@ -18,6 +18,7 @@
 
 - Time zones are fixed offsets from UTC, without daylight saving.
 - `min` and `max` cannot cut off values.
+- Logarithmic scales are base 10 only (no symmetric log for zero or negative values), and are not available on y for bars, areas and stacks, on x for bars and boxes, or for categories, times, colours and sizes (`z_axis`).
 - A function that returns a constant needs its type: `{ r => 4.0f64 }`.
 - You cannot set the format of dates, and numbers have no thousands separators.
 - `by` cannot use variables from outside. Every name is a layer of its own, so keep it to a few dozen names.

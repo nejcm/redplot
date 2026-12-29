@@ -6,12 +6,14 @@
 
 - Box plots with quartiles, Tukey whiskers and outliers, also grouped with `by` and horizontal: `.box_plot(rows, x, y)`.
 - Reference lines and shaded bands with labels: `.y_line`, `.y_band`, `.x_line`, `.x_band` and `ReferenceOpts`.
+- Logarithmic scale for number axes: `log: true` in `x_axis` and `y_axis`.
 - Resizing SVGs: `resize: true` on `Chart.svg` and `Scene.svg` (`SvgOpts`).
 - For custom layers: `Mark.quartiles` and `Target.values`.
 
 ### Changed
 
 - `Mark` has a new `Quartiles` variant. Only code that matches `Mark` exhaustively has to change.
+- `Axis` has a new `log: bool = false` field.
 - `Chart.svg` and `Scene.svg` take an optional `SvgOpts` (`resize: false` by default). Existing calls keep the same output.
 
 ## 0.3.0 (not released yet)

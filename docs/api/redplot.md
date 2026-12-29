@@ -253,6 +253,7 @@ pub struct Axis {
     min: Option<f64> = .None,
     max: Option<f64> = .None,
     ticks: u64 = 0,
+    log: bool = false,
     utc_offset: i64 = 0,
     format: redplot.Format = .Plain,
     prefix: str = "",
@@ -265,6 +266,7 @@ The options of `x_axis`, `y_axis` and `z_axis`. One that the axis cannot use is 
 - `title`: a text beside the axis.
 - `min`, `max`: the ends of the axis, which cannot cut off values. On a time axis they are seconds since 1970-01-01 UTC. If every x is a `Date`, use the midnight of a day as if it were UTC.
 - `ticks`: about how many ticks to draw, up to 50. 0 leaves it to the chart.
+- `log`: uses a logarithmic scale on a number axis whose layers do not start at zero. See [Logarithmic scale](../guides/axes#logarithmic-scale).
 - `utc_offset`: the time zone of a time axis, in seconds east of UTC.
 - `format`, `prefix`, `suffix`: how the axis writes its numbers, also in tooltips and in the description. See [Numbers](../guides/axes#numbers).
 

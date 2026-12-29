@@ -132,9 +132,15 @@ priv fn fit_axis(length: f64, circles: [(f64, f64)]) -> (f64, f64) {
 // `low` and `high` are the room at the ends as shares of the axis.
 priv fn widened(r: Range, mut t: Ticks, low: f64, high: f64) -> Range {
     if low + high == 0.0 { return r }
-    let whole = (r.hi - r.lo) / std.f64.max(1.0 - low - high, 0.1)
-    let out = Range { lo: r.lo - low * whole, hi: r.hi + high * whole }
-    t.at = [part(out, r.lo + at * (r.hi - r.lo)) for at in t.at]
+    let left = std.f64.max(1.0 - low - high, 0.1)
+    let out = if r.log {
+        let (lo, hi) = (value_at(r, -low / left), value_at(r, 1.0 + high / left))
+        log_range(if lo > 0.0 { lo } else { r.lo }, if std.f64.is_finite(hi) { hi } else { r.hi })
+    } else {
+        let whole = (r.hi - r.lo) / left
+        Range { lo: r.lo - low * whole, hi: r.hi + high * whole }
+    }
+    t.at = [part(out, value_at(r, at)) for at in t.at]
     out
 }
 
@@ -200,10 +206,10 @@ priv fn see_ends(c: redplot.Chart, mut e: Extent, round: bool, mut warnings: Vec
         warnings.push("z_axis: max ignored, because $why")
         o.max = .None
     }
-    let ends = limits(o, e.z, VALUE_NOISE, .Number, 0, "z_axis", mut warnings)
+    let ends = limits(o, e.z, VALUE_NOISE, .Number, 0, "z_axis", mut warnings, "colours and sizes have no log scale")
     for v in [ends.0, ends.1] { if v is .Some(end) { e.z = grow(e.z, end) } }
 }
 
 priv fn is_set(o: redplot.Axis) -> bool {
-    o.title != "" || o.min is .Some(_) || o.max is .Some(_) || o.ticks > 0 || o.utc_offset != 0 || o.format != .Plain || o.prefix != "" || o.suffix != ""
+    o.title != "" || o.min is .Some(_) || o.max is .Some(_) || o.ticks > 0 || o.log || o.utc_offset != 0 || o.format != .Plain || o.prefix != "" || o.suffix != ""
 }

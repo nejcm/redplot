@@ -1,0 +1,195 @@
+namespace redplot
+
+test "a log y axis places powers of ten evenly, labels and describes them, upright and horizontal" {
+    let rows: Vec<Dot> = [Dot { x: 1.0, y: 1.0 }, Dot { x: 2.0, y: 10.0 }, Dot { x: 3.0, y: 100.0 }]
+    let up = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Load").y_axis(log: true))
+    assert drawn(up, BLUE).0 == [[Pt { x: 40.0, y: 212.0 }, Pt { x: 239.0, y: 112.0 }, Pt { x: 438.0, y: 12.0 }]]
+    assert texts(up.shapes, .Right) == ["1", "2", "5", "10", "20", "50", "100"]
+    assert up.hover(picked(up, 239.0, 112.0)) is .Some(tip) && tip.text == "2: Load 10"
+    assert up.description() == "Line chart. Series: Load (3 rows). x axis: 1 to 3, y axis, logarithmic: 1 to 100."
+
+    let titled = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Load").y_axis(log: true, title: "Load"))
+    assert titled.description() == "Line chart. Series: Load (3 rows). x axis: 1 to 3, y axis (Load), logarithmic: 1 to 100."
+
+    let flat = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Load", horizontal: true).y_axis(log: true))
+    assert drawn(flat, BLUE).0 == [[Pt { x: 40.0, y: 12.0 }, Pt { x: 239.0, y: 112.0 }, Pt { x: 438.0, y: 212.0 }]]
+    assert texts(flat.shapes, .Center) == ["1", "2", "5", "10", "20", "50", "100"]
+    assert flat.hover(picked(flat, 239.0, 112.0)) is .Some(ftip) && ftip.text == "2: Load 10"
+    assert flat.description() == "Horizontal line chart. Series: Load (3 rows). x axis, logarithmic: 1 to 100, y axis: 1 to 3."
+}
+
+test "log x places dots evenly and keeps widened bubbles centred on their values" {
+    let rows: Vec<Dot> = [Dot { x: 1.0, y: 10.0 }, Dot { x: 10.0, y: 20.0 }, Dot { x: 100.0, y: 30.0 }]
+    let dots = prepared(redplot.new().scatter(rows, { r => r.x }, { r => r.y }).x_axis(log: true))
+    assert drawn(dots, BLUE).1 == [Pt { x: 40.0, y: 212.0 }, Pt { x: 239.0, y: 112.0 }, Pt { x: 438.0, y: 12.0 }]
+    assert texts(dots.shapes, .Center) == ["1", "2", "5", "10", "20", "50", "100"]
+    assert dots.description().ends_with("x axis, logarithmic: 1 to 100, y axis: 10 to 30.")
+
+    let bubbles: Vec<(f64, f64, f64)> = [(1.0, 10.0, 100.0), (10.0, 20.0, 100.0), (100.0, 10.0, 100.0)]
+    let s = prepared(redplot.new().legend(false).bubble(bubbles, { r => r.0 }, { r => r.1 }, { r => r.2 }).x_axis(log: true))
+    let centres = drawn(s, BLUE).1
+    assert centres.len() == 3
+    let ticks_x: Vec<(str, f64)> = []
+    for sh in s.shapes {
+        if sh is .Text { x, text, align, .. } && align == .Center && (text == "1" || text == "10" || text == "100") {
+            ticks_x.push((text.clone(), x))
+        }
+    }
+    assert ticks_x.len() == 3
+    assert std.f64.abs(centres[0].x - ticks_x[0].1) < 1e-6 && centres[0].x > 59.0
+    assert std.f64.abs(centres[1].x - 240.0) < 1e-6 && std.f64.abs(centres[1].x - ticks_x[1].1) < 1e-6
+    assert std.f64.abs(centres[2].x - ticks_x[2].1) < 1e-6 && centres[2].x < 421.0
+    assert std.f64.abs((centres[0].x + centres[2].x) / 2.0 - centres[1].x) < 1e-6
+}
+
+test "log ticks choose 1-2-5, powers, or round linear steps under one decade" {
+    let cases: Vec<(Vec<f64>, u64, Vec<str>)> = [
+        ([3.0, 18.0], 0, ["2", "5", "10", "20"]),
+        ([0.3, 1.9], 0, ["0.2", "0.5", "1", "2"]),
+        ([1.0, 1000.0], 0, ["1", "2", "5", "10", "20", "50", "100", "200", "500", "1000"]),
+        ([1.5, 4.5], 0, ["1.5", "2", "2.5", "3", "3.5", "4", "4.5"]),
+        ([52.0, 83.0], 0, ["50", "55", "60", "65", "70", "75", "80", "85"]),
+        ([2.01, 9.99], 0, ["2", "4", "6", "8", "10"]),
+        ([3.0, 4e7], 0, ["1", "10", "100", "1000", "10000", "100000", "1000000", "10000000", "100000000"]),
+        ([101.0, 104.0], 0, ["101", "101.5", "102", "102.5", "103", "103.5", "104"]),
+        ([0.11, 0.49], 0, ["0.1", "0.2", "0.3", "0.4", "0.5"]),
+        ([2.0, 80.0], 2, ["1", "10", "100"]),
+        ([3.0, 500.0, 40000.0], 1, ["1", "1000", "1000000"]),
+        ([0.003, 4e7], 1, ["0.001", "1000", "1000000000"]),
+        ([0.11, 0.49], 1, ["0.2", "0.4", "0.6"]),
+        ([0.11, 0.49], 2, ["0.2", "0.4", "0.6"]),
+        ([1.5, 8.0], 1, ["1", "2", "5", "10"]),
+        ([1e-302, 1.0001e-300], 0, ["5e-303", "1e-302", "2e-302", "5e-302", "1e-301", "2e-301", "5e-301", "1e-300", "2e-300"]),
+    ]
+    for (ys, count, labels) in cases {
+        let rows: Vec<Dot> = [Dot { x: (i + 1).to_f64(), y: ys[i] } for i in 0..ys.len()]
+        let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(log: true, ticks: count))
+        assert texts(s.shapes, .Right) == labels
+    }
+
+    let x_few = prepared(redplot.new().line([Dot { x: 3.0, y: 1.0 }, Dot { x: 500.0, y: 2.0 }, Dot { x: 40000.0, y: 3.0 }], { r => r.x }, { r => r.y }).x_axis(log: true, ticks: 1))
+    assert texts(x_few.shapes, .Center) == ["100", "10000"]
+
+    let formatted = prepared(redplot.new().line([Dot { x: 1.0, y: 1.0 }, Dot { x: 2.0, y: 1e4 }], { r => r.x }, { r => r.y }).y_axis(log: true, prefix: "$", format: .Compact))
+    assert texts(formatted.shapes, .Right) == ["$1", "$10", "$100", "$1k", "$10k"]
+
+    // Fixed min/max widens without rounding outward; a single value stays finite even when min == max.
+    let widened = prepared(redplot.new().line([Dot { x: 1.0, y: 10.0 }, Dot { x: 2.0, y: 100.0 }], { r => r.x }, { r => r.y }).y_axis(log: true, min: .Some(1.0), max: .Some(1000.0)).y_line(100.0, label: "Goal"))
+    assert drawn(widened, light().text).0 == [[Pt { x: 40.0, y: 78.66666666666666 }, Pt { x: 412.0, y: 78.66666666666666 }]]
+    let lone = prepared(redplot.new().line([Dot { x: 1.0, y: 5.0 }], { r => r.x }, { r => r.y }).y_axis(log: true, min: .Some(5.0), max: .Some(5.0)))
+    assert texts(lone.shapes, .Right) == ["4.4", "4.6", "4.8", "5", "5.2", "5.4", "5.6"]
+
+    // Setting only one end keeps the first-pass ticks so the free end stays on its tick.
+    let one_end: Vec<(Vec<f64>, Option<f64>, Option<f64>, Vec<str>)> = [
+        ([2.0, 4000.0], .Some(2.0), .None, ["2", "5", "10", "20", "50", "100", "200", "500", "1000", "2000", "5000"]),
+        ([2.01, 9.99], .Some(2.01), .None, ["4", "6", "8", "10"]),
+        ([3.0, 5000.0], .None, .Some(5000.0), ["2", "5", "10", "20", "50", "100", "200", "500", "1000", "2000", "5000"]),
+    ]
+    for (ys, lo, hi, labels) in one_end {
+        let rows: Vec<Dot> = [Dot { x: (i + 1).to_f64(), y: ys[i] } for i in 0..ys.len()]
+        let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(log: true, min: lo, max: hi))
+        assert texts(s.shapes, .Right) == labels
+    }
+}
+
+test "zero, negative and NaN on a log axis give two warnings, gaps, and are skipped by arrow keys" {
+    let rows: Vec<Dot> = [
+        Dot { x: 1.0, y: 1.0 }, Dot { x: 2.0, y: 10.0 }, Dot { x: 3.0, y: 0.0 }, Dot { x: 4.0, y: 100.0 },
+        Dot { x: 5.0, y: -5.0 }, Dot { x: 6.0, y: std.f64.NAN }, Dot { x: 7.0, y: 10.0 }, Dot { x: 8.0, y: 100.0 },
+    ]
+    let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(log: true))
+    assert s.warnings == [
+        "Layer 1: skipped 1 with a NaN, infinite or too large value",
+        "Layer 1: skipped 2 that a log axis cannot show, because they are not above zero",
+    ]
+    let (lines, dots) = drawn(s, BLUE)
+    assert lines.len() == 2 && dots.len() == 1
+    let seen: Vec<u64> = []
+    let at: Option<redplot.Selection> = .None
+    for _ in 0..6 {
+        at = s.step(at, .Right)
+        if at is .Some(sel) { seen.push(sel.target) }
+    }
+    assert seen == [0, 1, 3, 6, 7, 7]
+
+    let none_above: Vec<Dot> = [Dot { x: 1.0, y: 0.0 }, Dot { x: 2.0, y: -5.0 }]
+    let empty = prepared(redplot.new().line(none_above, { r => r.x }, { r => r.y }).y_axis(log: true))
+    assert texts(empty.shapes, .Center) == ["No data"] && empty.shapes.len() == 1
+    assert empty.warnings == ["Layer 1: skipped 2 that a log axis cannot show, because they are not above zero"]
+}
+
+test "layers that cannot use a log axis stay linear with a warning, and allowed ones do not" {
+    let pts: Vec<Dot> = [Dot { x: 1.0, y: 1.0 }, Dot { x: 2.0, y: 100.0 }]
+    let floating: Vec<redplot.Mark> = [Mark.box(Pos.num(1.0), Pos.num(2.0), Pos.num(10.0), Pos.num(100.0))]
+    let day = Clock { secs: 0.0 }
+    let refused: Vec<(redplot.Chart, Vec<str>, Vec<str>)> = [
+        (redplot.new().bar(pts, { r => r.x }, { r => r.y }).y_axis(log: true), ["y_axis: log ignored, because bars start at zero"], ["0", "20", "40", "60", "80", "100"]),
+        (redplot.new().bar(pts, { r => r.x }, { r => r.y }).x_axis(log: true), ["x_axis: log ignored, because bars and boxes have a width along it"], ["0", "20", "40", "60", "80", "100"]),
+        (redplot.new().histogram([1.0f64, 2.0, 3.0], { v => v }).y_axis(log: true), ["y_axis: log ignored, because bars start at zero"], ["0.0", "0.2", "0.4", "0.6", "0.8", "1.0"]),
+        (redplot.new().histogram([1.0f64, 2.0, 3.0], { v => v }).x_axis(log: true), ["x_axis: log ignored, because bars and boxes have a width along it"], ["0.0", "0.2", "0.4", "0.6", "0.8", "1.0"]),
+        (redplot.new().area(pts, { r => r.x }, { r => r.y }).y_axis(log: true), ["y_axis: log ignored, because areas start at zero"], ["0", "20", "40", "60", "80", "100"]),
+        (redplot.new().area(pts, { r => r.x }, { r => r.y }, place: .Stacked).y_axis(log: true), ["y_axis: log ignored, because stacks start at zero"], ["0", "20", "40", "60", "80", "100"]),
+        (redplot.new().area(pts, { r => r.x }, { r => r.y }, place: .Percent).y_axis(log: true), ["y_axis: log ignored, because stacks start at zero"], ["0%", "20%", "40%", "60%", "80%", "100%"]),
+        (redplot.new().range_bar(pts, { r => r.x }, { r => r.y }, { r => r.y * 2.0 }).x_axis(log: true), ["x_axis: log ignored, because bars and boxes have a width along it"], ["0", "50", "100", "150", "200"]),
+        (redplot.new().box_plot(pts, { r => r.x }, { r => r.y }).x_axis(log: true), ["x_axis: log ignored, because bars and boxes have a width along it"], ["0", "20", "40", "60", "80", "100"]),
+        (redplot.new().add(redplot.layer("", .SharedX, move floating, [])).x_axis(log: true), ["x_axis: log ignored, because bars and boxes have a width along it"], ["0", "20", "40", "60", "80", "100"]),
+        (redplot.new().line(sales(), { r => r.month.clone() }, { r => r.revenue }).x_axis(log: true), ["x_axis: log ignored, because the axis has categories"], ["20", "30", "40", "50", "60", "70", "80"]),
+        (redplot.new().line([day], { t => t }, { _t => 10.0f64 }).x_axis(log: true), ["x_axis: log ignored, because the axis has times"], ["9.0", "9.5", "10.0", "10.5", "11.0"]),
+        (redplot.new().legend(false).heatmap(pts, { r => r.x }, { _r => "Row" }, { r => r.y }).y_axis(log: true), ["y_axis: log ignored, because the axis has categories"], ["Row"]),
+        (redplot.new().legend(false).heatmap(pts, { r => r.x }, { _r => "Row" }, { r => r.y }).x_axis(log: true), ["x_axis: log ignored, because bars and boxes have a width along it"], ["Row"]),
+        (redplot.new().legend(false).bubble(pts, { r => r.x }, { r => r.y }, { r => r.y }).z_axis(log: true), ["z_axis: log ignored, because colours and sizes have no log scale"], ["0", "20", "40", "60", "80", "100"]),
+        (redplot.new().line(pts, { r => r.x }, { r => r.y }).bar(pts, { r => r.x }, { r => r.y }).y_axis(log: true), ["y_axis: log ignored, because bars start at zero"], ["0", "20", "40", "60", "80", "100"]),
+    ]
+    for (c, want_warn, want_y) in refused {
+        let s = prepared(c)
+        assert s.warnings == want_warn
+        assert texts(s.shapes, .Right) == want_y
+    }
+
+    // Stacked areas on log x keep stops apart both across decades and when close on a narrow span.
+    let wide: Vec<Dot> = [Dot { x: 1e-6, y: 1.0 }, Dot { x: 1e-5, y: 2.0 }, Dot { x: 1e6, y: 3.0 }]
+    let stacked = prepared(redplot.new().area(wide, { r => r.x }, { r => r.y }, name: "A", place: .Stacked).x_axis(log: true))
+    assert stacked.warnings == [] && drawn(stacked, BLUE).0[0].len() == 3
+    let close: Vec<Dot> = [Dot { x: 1e9, y: 1.0 }, Dot { x: 1e9 + 0.5, y: 10.0 }, Dot { x: 1e9 + 5.0, y: 100.0 }]
+    let narrow = prepared(redplot.new().area(close, { r => r.x }, { r => r.y }, name: "S", place: .Stacked).x_axis(log: true))
+    assert narrow.hover(Selection { layer: 0, target: 0 }) is .Some(first) && first.text == "1000000000: S 1"
+    let huge: Vec<Dot> = [Dot { x: 1e200, y: 1.0 }, Dot { x: 1.00000000000003e200, y: 2.0 }]
+    let flat_x = prepared(redplot.new().scatter(huge, { r => r.x }, { r => r.y }).x_axis(log: true))
+    for sh in flat_x.shapes { assert !"$sh".contains("NaN") && !"$sh".contains("inf") }
+
+    // A range band with a zero lower edge stays on the log y axis and skips only that point.
+    let band_rows: Vec<(f64, f64, f64)> = [(1.0, 0.0, 10.0), (2.0, 10.0, 100.0), (3.0, 10.0, 100.0)]
+    let band = prepared(redplot.new().range_band(band_rows, { r => r.0 }, { r => r.1 }, { r => r.2 }).y_axis(log: true))
+    assert band.warnings == ["Layer 1: skipped 1 that a log axis cannot show, because they are not above zero"]
+    assert texts(band.shapes, .Right) == ["10", "20", "50", "100"]
+
+    // Range bars work on log y.
+    let rbars: Vec<(str, f64, f64)> = [("A", 1.0, 10.0), ("B", 10.0, 100.0)]
+    let rb = prepared(redplot.new().range_bar(rbars, { r => r.0.clone() }, { r => r.1 }, { r => r.2 }).y_axis(log: true))
+    assert rb.warnings == [] && texts(rb.shapes, .Right) == ["1", "2", "5", "10", "20", "50", "100"]
+}
+
+test "a box plot on a log y axis drops a low outlier and skips a box with a low whisker" {
+    let rows = box_rows("A", [-50.0, 10.0, 10.0, 20.0, 30.0, 40.0])
+    rows.append_move(box_rows("B", [0.0, 10.0, 20.0, 30.0, 40.0]))
+    let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }, name: "Wait").y_axis(log: true).legend(false))
+    assert s.warnings == ["Wait: skipped 2 that a log axis cannot show, because they are not above zero"]
+    assert texts(s.shapes, .Center) == ["A", "B"]
+    let tint = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
+    assert boxes(s, tint).len() == 1
+    assert drawn(s, BLUE).1 == []
+    assert s.hover(picked(s, 140.0, 100.0)) is .Some(tip) && tip.text == "A, Wait: Upper whisker 40, Upper quartile 27.5, Median 15, Lower quartile 10, Lower whisker 10"
+    assert s.hover(Selection { layer: 0, target: 1 }) is .None
+    assert s.hover(Selection { layer: 0, target: 2 }) is .None
+}
+
+test "values from 1e-9 to 1e9 keep their tooltip and reference text on a log axis and reject a cutting min" {
+    let tiny = 1e-9 / 3.0
+    let rows: Vec<Dot> = [Dot { x: tiny, y: tiny }, Dot { x: 1e9, y: 1e9 }]
+    let s = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).x_axis(log: true).y_axis(log: true).y_line(tiny, label: "Min"))
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(tip) && tip.text == "3.33333e-10: 3.33333e-10"
+    assert s.description().ends_with("Marked: Min 3.33333e-10.")
+
+    let cut = prepared(redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(log: true, min: .Some(1e-4)))
+    assert cut.warnings == ["y_axis: min ignored, because there are values below it"]
+}

@@ -39,6 +39,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | Warning | What to do |
 |---|---|
 | `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing. In a stack, a sum can be too large as well |
+| `skipped 2 that a log axis cannot show, because they are not above zero` | Filter out zero and negative values, or leave `log: true` out |
 | `skipped 2 below zero` | Bubble sizes and pie slices cannot be negative; filter them out or return `.None` |
 | `skipped 1 whose cell already has a value` | Two heatmap rows fell in the same cell; add them up beforehand if you want a sum or average |
 | `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x, and do not mix numeric-y layers with a heatmap |
@@ -62,6 +63,8 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `max ignored, because there are values above it` | The same |
 | `min ignored, because the axis has categories`, or `max` | Leave it out |
 | `min ignored, because it is NaN, infinite or too large`, or `max` | Give an ordinary number |
+| `min ignored, because a log axis only shows values above zero`, or `max` | Give a value above zero |
+| `log ignored, because bars start at zero`, `areas start at zero`, `stacks start at zero`, `bars and boxes have a width along it`, `the axis has categories`, `the axis has times`, or `colours and sizes have no log scale` | Leave `log: true` out on that axis, or use a layer that supports a [logarithmic scale](./axes#logarithmic-scale) |
 | `ticks ignored, because the axis has categories` | Leave `ticks` out |
 | `ignored, because the chart has no colours or sizes` | Leave `z_axis` out when no layer uses colours or sizes |
 | `ticks ignored, because colours and sizes have no ticks` | Leave `ticks` out of `z_axis` |
@@ -71,6 +74,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `ignored, because a heatmap has no reference lines` | Leave reference lines and bands out for heatmaps |
 | `ignored, because it is NaN, infinite or too large` | Give the reference line or band an ordinary value |
 | `ignored, because it does not fit the category axis`, or `number` or `time` | Pass a value of the same kind as the axis |
+| `ignored, because a log axis only shows values above zero` | Give the reference line or band a value above zero |
 | `ignored, because no row has that category` | Use a category name that appears in the data |
 | `label left out, because there is no room for it` | Shorten the label, widen the right margin, or space reference lines further apart |
 | `hole ignored, because it is not at least 0 and below 1` | Give `hole` a number from 0 up to, but not including, 1 |

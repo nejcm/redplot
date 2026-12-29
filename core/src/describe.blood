@@ -56,4 +56,7 @@ priv fn bins(x0: redplot.Pos, x1: redplot.Pos, y0: redplot.Pos) -> bool { x0 is 
 
 priv fn span(from: str, to: str) -> str { if from == to { from.clone() } else { "$from to $to" } }
 
-priv fn axis_name(letter: str, title: str) -> str { if title == "" { "$letter axis" } else { "$letter axis ($title)" } }
+priv fn axis_name(letter: str, title: str, log: bool = false) -> str {
+    let base = if title == "" { "$letter axis" } else { "$letter axis ($title)" }
+    if log { "$base, logarithmic" } else { move base }
+}

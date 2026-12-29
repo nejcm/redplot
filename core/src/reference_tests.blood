@@ -87,6 +87,13 @@ test "colliding reference labels keep the first with a warning, and both stay in
     assert s.warnings == ["y_line \"Two\": label left out, because there is no room for it"]
     assert s.description().ends_with("Marked: One 20, Two 21.")
 
+    let top = prepared(slope().x_line(4.0f64, label: "First").x_line(4.1f64, label: "Second"))
+    let above = [text.clone() for sh in top.shapes if sh is .Text { text, align, .. } && align == .Center && (text == "First" || text == "Second")]
+    assert above == ["First"]
+    assert drawn(top, light().text).0.len() == 2
+    assert top.warnings == ["x_line \"Second\": label left out, because there is no room for it"]
+    assert top.description().ends_with("Marked: First 4, Second 4.1.")
+
     // A top label at the right edge is moved left so it stays inside the chart.
     let edge = slope().x_line(8.0f64, label: "End").scene(452.0, 243.0, redplot.light(), redplot.estimate)
     let end_x = [x for sh in edge.shapes if sh is .Text { x, text, .. } && text == "End"]
