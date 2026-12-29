@@ -21,8 +21,8 @@ Then fetch them:
 blood pkg lock
 ```
 
-::: warning Before the first release
-The repository is not public yet and has no `v0.5.0` tag. Until then you need access to the repository, and `rev: "<full commit id>"` in place of `tag: "v0.5.0"`.
+::: warning Not public yet
+You need access to the repository until it is public.
 :::
 
 If your app has a `workspace.blood`, put the `toolchain` line there instead.
