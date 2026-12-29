@@ -15,6 +15,8 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 - Bars, horizontal bars, lines, areas, scatter dots and bubbles, which can share one chart.
 - Bars side by side, stacked or as shares of 100%, and stacked areas.
 - Step lines, histograms, box plots, heatmaps, pies and donuts, range bands, and bars between two values, which also make waterfalls.
+- Error bars for values with a low and a high end, and sparklines for table cells.
+- In a live chart, highlight a series with the pointer or arrow keys using `highlight: true`.
 - Reference lines and shaded bands with labels, and SVGs that resize with the page.
 - Number, category and time axes, chosen by the type of your x values, with formats for dates and numbers and a logarithmic scale.
 - Light, dark, or matched to your app's theme.
@@ -22,7 +24,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 
 ## Install
 
-redplot 0.5 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
+redplot 0.6 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
 
 <!-- #region package -->
 <!-- install-check: package.blood -->
@@ -32,9 +34,9 @@ Package {
     entry: "charts.main"
     toolchain: "0.0.25"
     deps: [
-        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.5.0", path: "core" } }
+        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.6.0", path: "core" } }
         // Only for live charts:
-        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.5.0", path: "ui" }, allow_ffi: true }
+        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.6.0", path: "ui" }, allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }

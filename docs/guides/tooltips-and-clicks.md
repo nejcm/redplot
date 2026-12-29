@@ -27,6 +27,18 @@ Each value stands behind the key its layer has in the legend: a short line with 
 - A layer without a name gets the title of the y axis. If there is none either, its value stands alone, so give layers a name when there are several.
 - Numbers are rounded to six significant digits, or more for whole parts, bin edges and narrow-range heatmaps. They follow the [number format](./axes#numbers) of their axis.
 
+## Highlight a series
+
+With several series, pass `highlight: true` to keep the one under the pointer in full colour. Arrow keys do the same. Highlighting is off by default.
+
+<<< ../../demo/src/docs.blood#highlight
+
+The other series fade, including their error bars, names on bars and keys in the legend and tooltip. At a shared x the tooltip still lists every value. Look for the key in full colour. A range band and line with the same name stay together.
+
+Move off the chart or press Escape to bring all the colours back.
+
+If an update removes the picked series, the same point in the series that takes its place stays picked until the pointer moves, so set `s.hover` to `.None` on update to clear it.
+
 ## Clicks
 
 `.Click` arrives when the left button is pressed on a value, or when Enter or Space is pressed. It carries a `Selection`, not your record. `rows` turns that into row numbers in the records you gave to the layer, and `sel.layer` says which layer it was, counted from 0.

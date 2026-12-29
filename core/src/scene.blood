@@ -1003,7 +1003,7 @@ priv fn add_bars(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, s
 }
 
 priv fn add_errors(mut out: Vec<redplot.Shape>, p: Plot, l: redplot.Layer, errors: [ErrorBar], way: Way, seat: u64, look: Look, style: redplot.Style) {
-    let ink = if look.boxes { style.text } else { look.ink }
+    let ink = if !look.boxes { look.ink } else if look.faded { mix(style.text, style.faded, style.background) } else { style.text }
     for b in errors {
         let at = l.targets[b.target].at
         let .Some(px) = p.point(at.x, at.y) else { continue }
@@ -1123,6 +1123,7 @@ priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: 
                 middle = (outer + beyond) / 2.0
                 ink = style.text
             }
+            if looks[i].faded { ink = mix(ink, style.faded, style.background) }
             let at = turn(p, start + room / 2.0, middle)
             out.push(Shape.text(at.x, at.y, name, style.label_size, ink, align: .Center))
             break
@@ -1222,11 +1223,14 @@ priv fn fit_layout(mut plot: Plot, mut x: Ticks, mut y: Ticks, mut times: Times,
 
 priv fn length(size: f64) -> f64 { if size > 0.0 && std.f64.is_finite(size) { size } else { 0.0 } }
 
+/// With a selection, draw the other series in paler colours.
+pub struct SceneOpts { highlight: Option<redplot.Selection> = .None }
+
 /// Lays the chart out in `w` by `h` pixels. A size that is negative, NaN or infinite counts as 0. `measure` gives a text's width from its font size and whether it is bold.
-pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> redplot.Scene {
+pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, o: redplot.SceneOpts = .{}) -> redplot.Scene {
     let (w, h) = (length(w), length(h))
     if parted(c) is .Some((same, kept, dropped)) {
-        let s = scene_of(same, w, h, style, measure, kept)
+        let s = scene_of(same, w, h, style, measure, kept, o.highlight)
         if s.series.len() > 0 {
             let full: Vec<Series> = [Series { name: "", pick: .SharedX, look: Look { ink: style.background }, spots: [], placed: [] } for _l in c.layers]
             let k: u64 = 0
@@ -1239,10 +1243,22 @@ pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measu
         s.warnings.append_move(move dropped)
         return move s
     }
-    scene_of(c, w, h, style, measure, [])
+    scene_of(c, w, h, style, measure, [], o.highlight)
 }
 
-priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64]) -> redplot.Scene {
+priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64], highlight: Option<redplot.Selection>) -> redplot.Scene {
+    if highlight is .Some(sel) {
+        let i = if orig.len == 0 { sel.layer } else { orig.find_index({ n => n == sel.layer }) ?? orig.len }
+        if i < c.layers.len() && sel.target < c.layers[i].targets.len() {
+            let s = layout(c, w, h, style, measure, orig, .Some(i))
+            // A target can still exist but be skipped, for example on a log axis.
+            if s.rows(Selection { layer: i, target: sel.target }).len() > 0 { return move s }
+        }
+    }
+    layout(c, w, h, style, measure, orig, .None)
+}
+
+priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64], picked: Option<u64>) -> redplot.Scene {
     let e = collect(c, orig)
     let warnings = std.mem.take(mut e.warnings)
     if c.marks_ignored { warnings.push("numbers ignored, because the marks must be two different single characters and no digit or minus") }
@@ -1283,6 +1299,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     }
     let drawn_slices: Vec<bool> = if round { [e.lanes[i].parts.any({ t => t.value > 0.0 }) for i in 0..c.layers.len()] } else { [] }
     let looks = looks_of(c, style, drawn_slices)
+    if picked is .Some(i) { fade(mut looks, i, style) }
     let (ref_side, ref_above) = reference_room(c, refs, flip, w, style, measure)
     let ref_row = if ref_above { style.label_line + style.reference_gap } else { 0.0 }
     let above_room = (if above == "" { 0.0 } else { style.label_size + style.axis_title_gap }) + ref_row
@@ -1391,7 +1408,8 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
         .Time => span(time_name(micros(seen.lo) + plot.shift, plot.detail, plot.dates), time_name(micros(seen.hi) + plot.shift, plot.detail, plot.dates))
     }
     let up = if c.bare && plot.y_kind != .Category {
-        let format = Axis { decimals: .None, ..plot.y_format.clone() }
+        let format = plot.y_format.clone()
+        if !keeps([number(e.y.lo), number(e.y.hi)], format) { format.decimals = .None }
         let gap = z_gap(e.y)
         span(said(e.y.lo, y_noise(plot), format, c.numbers, plot.y_from, gap), said(e.y.hi, y_noise(plot), format, c.numbers, plot.y_from, gap))
     } else { span(y.labels[0], y.labels[y.labels.len() - 1]) }

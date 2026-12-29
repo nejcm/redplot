@@ -1,7 +1,7 @@
 namespace demo
 
 struct Cell { name: str, live: redplot.ui.Live, hover: Option<redplot.Selection> = .None }
-struct State { cells: Vec<Cell>, style: redplot.Style }
+struct State { cells: Vec<Cell>, style: redplot.Style, highlight: bool = false }
 @derive(Copy, Eq) enum Msg { Chart(u64, redplot.ui.Event) }
 
 fn columns(count: u64) -> u64 { std.f64.ceil(std.f64.sqrt(count.to_f64())).to_u64() }
@@ -33,7 +33,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         for row in 0..(count + across - 1) / across {
             v.row("row $row", ui.Box {}) { mut v =>
                 for i in row * across..std.num.min((row + 1) * across, count) {
-                    redplot.ui.show(s.cells[i].live, mut v, s.cells[i].name, s.cells[i].hover, { e => Msg.Chart(i, e) }, w: w, h: h)
+                    redplot.ui.show(s.cells[i].live, mut v, s.cells[i].name, s.cells[i].hover, { e => Msg.Chart(i, e) }, w: w, h: h, highlight: s.highlight)
                 }
             }
         }
@@ -63,6 +63,7 @@ fn run(dark: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio } {
     }
     let scene = ui.Scene.open<Msg>(64, 1200.0, 720.0)
     let state = prepared(demo.gallery.charts(), 1200.0, 720.0, if dark { redplot.dark() } else { redplot.light() }, redplot.ui.fonts(sh))
+    state.highlight = true
     for c in state.cells { for w in c.live.scene().warnings { std.sys.Stdio.eprintln("${c.name}: $w") } }
     // Waiting 0 ms would keep a CPU core busy.
     sh.run_with(mut scene, mut state, 16u64, draw, on_printed)

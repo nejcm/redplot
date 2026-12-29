@@ -4,11 +4,13 @@
 
 ### New
 
+- In live charts, pass `highlight: true` to `redplot.ui.show` to fade the other series when the pointer or arrow keys pick one.
 - Turn any chart into a sparkline for a table or dashboard with `.sparkline()`.
 - Error bars on bars, grouped bars, lines, plain areas and dots. Give both ends with `error_bar: { r => .Some((r.low, r.high)) }`.
 
 ### Changed
 
+- `Chart.scene` takes an optional last argument, `SceneOpts`. Calls work as before. If you store the function, add this argument to its type.
 - The error bars page replaces the custom layer recipe. Existing custom layers still work.
 
 ## 0.5.0 (not released yet)

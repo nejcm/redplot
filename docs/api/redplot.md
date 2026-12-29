@@ -523,10 +523,18 @@ A scene is a chart laid out in pixels. For SVG you rarely need one, and for live
 ### Chart.scene
 
 ```blood
-pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> redplot.Scene
+pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, o: redplot.SceneOpts = .{}) -> redplot.Scene
 ```
 
 Lays the chart out. A size that is negative, NaN or infinite counts as 0. `measure` gives the width of a text from its size and whether it is bold. Pass `redplot.estimate` if you have no fonts.
+
+### SceneOpts
+
+```blood
+pub struct SceneOpts { highlight: Option<redplot.Selection> = .None }
+```
+
+Pass a selection from the same chart to keep its series in full colour and fade the others. With this option, put the measuring function inside the parentheses before `highlight`.
 
 ### estimate
 
@@ -577,6 +585,14 @@ pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64>
 
 Gives the numbers of the selected rows in the records you gave to the layer: several when they share a bin, a box, a pie slice, or one part of a group or stack. It is empty when the selection no longer exists.
 
+### Scene.can_highlight
+
+```blood
+pub fn Scene.can_highlight(s: redplot.Scene, sel: redplot.Selection) -> bool
+```
+
+Returns true if the selection exists and the scene has another series, even if that series has no visible marks. A range band and a line with the same name count as one series.
+
 ### Scene.pick
 
 ```blood
@@ -607,7 +623,7 @@ An arrow key, for `Scene.step`.
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.Hover>
 ```
 
-Gives the highlight and tooltip for a selection, or `.None` when it no longer exists.
+Gives the stripe, dot and tooltip for a selection, or `.None` when it no longer exists.
 
 ### Hover
 

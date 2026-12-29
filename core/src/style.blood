@@ -55,6 +55,7 @@ pub struct Style {
     priv bar_inset: f64
     priv bar_radius: f64
     priv bar_min: f64
+    priv faded: f64
     priv area_opacity: f32
     priv line_width: f64
     priv line_join: str
@@ -215,6 +216,7 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         bar_inset: 1.0
         bar_radius: 0.0
         bar_min: 1.0
+        faded: if dark { 0.4 } else { 0.3 }
         area_opacity: 0.2
         line_width: 2.0
         line_join: "round"

@@ -37,3 +37,17 @@ test "a sparkline needs no ticks or minimum height and centres flat lines" {
     let flat = redplot.new().line(rows, { r => r.0 }, { _ => 0.0f64 }).sparkline().scene(100.0, 24.0, redplot.light(), redplot.estimate)
     assert flat.shapes[0] is .Path { pts, .. } && (pts[0].y, pts[1].y) == (12.0, 12.0)
 }
+
+test "a sparkline keeps fixed decimals when they show both ends exactly" {
+    let c = spark_sales().y_axis(prefix: "$$", decimals: .Some(2))
+    assert prepared(c).description().contains("y axis: $$31.00 to $$58.00")
+    let rows = [1.1f64, 1.9]
+    let fractional = redplot.new().line(rows, { v => v }, { v => v }).y_axis(decimals: .Some(0)).sparkline()
+    assert prepared(fractional).description().contains("y axis: 1.1 to 1.9")
+}
+
+test "a sparkline hides pie labels even when the slices have room" {
+    let c = pie_of(parts([("A", 3.0), ("B", 1.0)]))
+    assert prepared(c).shapes.any({ s => s is .Text { .. } })
+    assert !prepared(c.sparkline()).shapes.any({ s => s is .Text { .. } })
+}

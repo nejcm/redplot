@@ -33,6 +33,8 @@
 
 ## Look
 
+- [Highlighting](./guides/tooltips-and-clicks#highlight-a-series) works only in live charts. Pointing at a legend entry does nothing. The charts on this site do not fade.
+- In grey on a dark page, a picked dark red line can look like the faded lines. Look for the ring around the dot and match the dashes in the tooltip.
 - [Sparklines](./guides/sparklines) have no tooltip box. Show the picked value beside the chart.
 - Bars and histograms that overlap differ only by colour.
 - In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.

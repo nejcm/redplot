@@ -28,7 +28,7 @@ all=$(sed -n 's/^==> \(.*\)-dark\.svg$/\1/p' build/look.txt)
 width_of() { case $1 in spark-*) echo 100 ;; bubble-narrow*) echo 260 ;; *) echo 640 ;; esac; }
 height_of() { case $1 in spark-*) echo 24 ;; *) echo 320 ;; esac; }
 
-# Files are named <chart>-<theme>-<scale>[-hover, -keys or -app].png; -app has the colours of Blood's own theme. Tab gives the chart the focus, then come three presses of the right arrow.
+# Files are named <chart>-<theme>-<scale>[-hover, -keys, -highlight or -app].png; -app has the colours of Blood's own theme. Tab gives the chart the focus, then come three presses of the right arrow.
 shoot() {
   case $1 in spark-*) at="52 12" ;; donut) at="390 150" ;; bubble-narrow) at="130 150" ;; *) at="300 150" ;; esac
   {
@@ -38,8 +38,16 @@ shoot() {
       printf '%s\n' "theme $theme" "shot $f-app.png" "style $theme" "shot $f.png" "move $at" "shot $f-hover.png" "move -5 -5" \
         "key 9" "key 63235" "key 63235" "key 63235" "shot $f-keys.png" "key 27"
     done
+    case " $highlights " in
+      *" $1 "*)
+        echo highlight
+        for theme in light dark; do
+          printf '%s\n' "style $theme" "move $at" "shot $out/$1-$theme-$2-highlight.png" "move -5 -5"
+        done ;;
+    esac
   } | build/shots
 }
+highlights="five-lines overlapping-bars error-grouped see-through"
 jobs=
 for name in $all; do shoot "$name" 2 & jobs="$jobs $!"; done
 shoot line 1 & jobs="$jobs $!"
@@ -118,7 +126,7 @@ th:first-child, td:first-child { text-align: left }
 </style>
 <h1>How the charts look</h1>
 <p>SVG is the picture you save to a file. Live is the chart inside an app. Under <a href="#charts">Every chart</a>, each one is shown in both, in light and dark. Live pictures are drawn for a sharp (Retina) screen unless the caption says otherwise. Pairs stand side by side when the window is at least 1350 pixels wide.</p>
-<p>Jump to: <a href="#questions">Worth a closer look</a> · <a href="#charts">Every chart</a> · <a href="#states">Keyboard, ordinary screens and app colours</a> · <a href="#numbers">Colour-blind numbers</a></p>
+<p>Jump to: <a href="#questions">Worth a closer look</a> · <a href="#highlight">Highlight</a> · <a href="#charts">Every chart</a> · <a href="#states">Keyboard, ordinary screens and app colours</a> · <a href="#numbers">Colour-blind numbers</a></p>
 <h2 id="questions">Worth a closer look</h2>
 <h3>1. The closest colours with red-green colour blindness</h3>
 <p>In light these are the third and fifth series, in dark the first and sixth. The names under the swatches are the two kinds of red-green colour blindness. Lines and dots also differ by dash or shape. Bars in a group or stack have names where they fit, and other bars have neither.</p>
@@ -166,7 +174,18 @@ echo "<p>The live pictures in grey. Names, dashes, shapes, numbers, gaps and the
 for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps range-band band-by bubble bubble-overlap heatmap heatmap-two-ways heatmap-dense pie donut pie-nine box-plot box-plot-grouped box-seven box-few reference-lines reference-horizontal log bubble-log-x log-narrow dates-iso dates-german dates-hours candles bubble-categories bubble-narrow no-name no-name-titles; do
   pic "light grey" "$name-light-2.png" "$name, light"; pic "dark grey" "$name-dark-2.png" "$name, dark"
 done
-echo "</div><h2 id=charts>Every chart</h2>"
+echo "</div><h2 id=highlight>Highlight</h2>"
+echo "<p>The picked series keeps its colour. Compare its key in the legend and the tooltip, also in grey.</p>"
+for name in $highlights; do
+  echo "<h3>$(echo "$name" | tr - ' ')</h3><div class=row>"
+  for shade in "" grey; do
+    for theme in light dark; do
+      pic "$theme $shade" "$name-$theme-2-highlight.png" "Live, $theme${shade:+ in grey}"
+    done
+  done
+  echo "</div>"
+done
+echo "<h2 id=charts>Every chart</h2>"
 for name in $all; do
   case $name in overlapping-bars | five-lines | see-through | sharp-bends) continue ;; esac
   echo "<h3>$(echo "$name" | tr - ' ')</h3><div class=row>"
@@ -250,6 +269,7 @@ for file in $(sed -n 's/.*<img src="\([^"]*\)".*/\1/p' "$out/index.html" | sort 
   case $file in *.png) [ "$(gzip -c "$out/$file" | wc -c)" -ge "$minimum" ] || fail "$out/$file is blank" ;; esac
   case $file in
     *.svg) [ "$(tail -n 1 "$out/$file")" = "</svg>" ] || fail "$out/$file is cut off" ;;
+    *-highlight.png) if cmp -s "$out/$file" "$out/${file%-*}-hover.png"; then fail "$out/$file looks the same as a normal hover"; fi ;;
     *-hover.png | *-keys.png | *-app.png) if cmp -s "$out/$file" "$out/${file%-*}.png"; then fail "$out/$file looks the same as the plain chart"; fi ;;
   esac
 done

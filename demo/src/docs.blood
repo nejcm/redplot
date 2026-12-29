@@ -267,9 +267,19 @@ fn prices() -> redplot.Chart {
     // #endregion candle-use
 }
 
+// #region highlight
+fn draw_highlight(s: State, mut v: ui.View<Msg>) {
+    redplot.ui.show(s.live, mut v, "chart", s.hover, { e => Msg.Chart(e) }, highlight: true)
+}
+// #endregion highlight
+
 // #region spark-value
 fn picked_value(live: redplot.ui.Live, sel: redplot.Selection) -> str {
     if live.scene().hover(sel) is .Some(h) { h.text.clone() } else { "" }
+}
+
+fn sales_text(s: State) -> str {
+    if s.hover is .Some(sel) { picked_value(s.live, sel) } else { "" }
 }
 // #endregion spark-value
 

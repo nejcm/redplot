@@ -223,3 +223,64 @@ test "bands and lines from one table with by share colours and legend entries, a
     assert inks == [BLUE, BLUE, ORANGE, ORANGE, BLUE, ORANGE]
     assert [e.0.clone() for e in legend_of(c, 400.0, 320.0).0] == ["A", "B"]
 }
+
+test "highlight keeps the band and its line together and only changes colours" {
+    let rows = [1.0f64, 2.0]
+    let c = redplot.new()
+        .bar(rows, { x => x }, { x => x }, name: "Sales")
+        .bar(rows, { x => x }, { x => x + 1.0 }, name: "Orders")
+        .range_band(rows, { x => x }, { x => x }, { x => x + 2.0 }, name: "Forecast")
+        .line(rows, { x => x }, { x => x + 1.0 }, name: "Forecast")
+    let plain = c.scene(640.0, 320.0, light(), estimate)
+    let sel = Selection { layer: 3, target: 0 }
+    let lit = c.scene(640.0, 320.0, light(), estimate, highlight: .Some(sel))
+    assert lit.shapes.len() == plain.shapes.len()
+    assert lit.svg() == plain.svg().replace("#2563eb", "#bed0f9").replace("#f97316", "#fdd5b9")
+    let .Some(tip) = lit.hover(sel) else { return assert false }
+    assert tip.over.any({ s => s is .Rect { fill, .. } && fill == Rgba { r: 190, g: 208, b: 249, a: 1.0 } })
+}
+
+test "highlight uses the original layer numbers when a pie is left out" {
+    let c = rising(redplot.new(), "Sales").pie(parts([("A", 1.0)]), { r => r.name.clone() }, { r => r.size })
+    let chart = rising(c, "Orders")
+    let plain = chart.scene(640.0, 320.0, light(), estimate)
+    let lit = chart.scene(640.0, 320.0, light(), estimate, highlight: .Some(Selection { layer: 2, target: 0 }))
+    assert lit.svg() == plain.svg().replace("#2563eb", "#bed0f9")
+    let log = chart.clone().y_axis(log: true)
+    let skipped = Selection { layer: 2, target: 0 }
+    let full = log.scene(640.0, 320.0, light(), estimate)
+    assert full.rows(skipped) == []
+    assert log.scene(640.0, 320.0, light(), estimate, highlight: .Some(skipped)).shapes == full.shapes
+    for (layer, target) in [(1u64, 0u64), (3, 0), (2, 9)] {
+        assert chart.scene(640.0, 320.0, light(), estimate, highlight: .Some(Selection { layer, target })).shapes == plain.shapes
+    }
+}
+
+test "highlight needs another series to fade" {
+    let first = Selection { layer: 0, target: 0 }
+    let line = rising(redplot.new(), "Sales")
+    assert !prepared(line).can_highlight(first)
+    assert !prepared(grid_of([slot("Mon", "9", 2.0), slot("Tue", "9", 6.0)])).can_highlight(first)
+    let band = line.clone().range_band([0.0f64, 1.0], { x => x }, { x => x }, { x => x + 1.0 }, name: "Sales")
+    assert !prepared(band).can_highlight(first)
+    let slices = parts([("A", 3.0), ("B", 1.0)])
+    assert prepared(pie_of(slices)).can_highlight(first)
+    let mixed = line.clone().pie(slices, { r => r.name.clone() }, { r => r.size })
+    assert !prepared(mixed).can_highlight(first)
+    let two = prepared(rising(mixed, "Orders"))
+    assert two.can_highlight(first)
+    assert !two.can_highlight(Selection { layer: 1, target: 0 })
+    let dot = Mark.point(At.new(Pos.num(0.0), Pos.num(2.0)))
+    assert prepared(line.add(redplot.layer("", .Nearest, [move dot], []))).can_highlight(first)
+}
+
+test "highlight counts a custom slice without targets when the legend is hidden" {
+    let c = pie_of(parts([("A", 2.0)])).add(redplot.layer("Extra", .Inside, [Mark.slice(Pos.num(1.0))], []))
+    assert prepared(c).can_highlight(Selection { layer: 0, target: 0 })
+}
+
+test "highlight counts a custom series shown only in the tooltip" {
+    let target = Target.new(At.new(Pos.num(0.0), Pos.num(9.0)), 0)
+    let c = rising(redplot.new(), "Sales").add(redplot.layer("Goal", .SharedX, [], [move target])).legend(false)
+    assert prepared(c).can_highlight(Selection { layer: 0, target: 0 })
+}

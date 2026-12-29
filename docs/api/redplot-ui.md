@@ -61,15 +61,15 @@ pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Optio
                  on: |redplot.ui.Event| -> Msg from { on }, o: redplot.ui.Show = .{})
 ```
 
-Draws the chart, with the highlight and tooltip for `hover`. `key` names the chart among its neighbours, and `on` turns an event into your app's message.
+Draws the chart, with the stripe and tooltip for `hover`. `key` names the chart among its neighbours, and `on` turns an event into your app's message.
 
 ### Show
 
 ```blood
-pub struct Show { w: f64 = 0.0, h: f64 = 0.0 }
+pub struct Show { w: f64 = 0.0, h: f64 = 0.0, highlight: bool = false }
 ```
 
-The options of `show`: the size to draw at, where 0 means the prepared size.
+For `w` and `h`, 0 means the prepared size. Set `highlight: true` to [fade the other series](../guides/tooltips-and-clicks#highlight-a-series) while a selection is active. With a selection and more than one series, highlighting lays the chart out again for each frame.
 
 ### Event
 

@@ -182,6 +182,13 @@ pub fn Scene.step(s: redplot.Scene, from: Option<redplot.Selection>, a: redplot.
     .Some(Selection { layer: found.1, target: found.2 })
 }
 
+/// Whether the selection exists and the scene has another series.
+pub fn Scene.can_highlight(s: redplot.Scene, sel: redplot.Selection) -> bool {
+    if s.series.len() < 2 || sel.layer >= s.series.len() { return false }
+    let lead = s.series[sel.layer].look.lead
+    s.series.any({ other => other.look.lead != lead }) && s.spot(sel).is_some()
+}
+
 /// The caller's row numbers behind a selection: several when they share one bin or one part of a group or stack, and none when it no longer exists.
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64> {
     let .Some(j) = s.spot(sel) else { return [] }
@@ -221,7 +228,7 @@ priv fn x_text(p: Plot, x: redplot.Pos, gap: f64) -> str {
 /// What a selection adds to the chart: `under` is drawn behind it, `over` in front, and `text` says the picked values in words.
 pub struct Hover { pub under: Vec<redplot.Shape>, pub over: Vec<redplot.Shape>, pub text: str }
 
-/// The highlight, dot and tooltip for a selection; none when it no longer exists.
+/// The stripe, dot and tooltip for a selection; none when it no longer exists.
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.Hover> {
     let .Some(from) = s.spot(sel) else { return .None }
     let picked = s.series[sel.layer].spots[from]

@@ -4,11 +4,11 @@ struct Sale { month: str, revenue: f64 }
 struct Dot { x: f64, y: f64 }
 
 enum Msg { Chart(redplot.ui.Event) }
-struct State { live: redplot.ui.Live, hover: Option<redplot.Selection> = .None, sent: Vec<redplot.ui.Event> = [] }
+struct State { highlight: bool = false, live: redplot.ui.Live, hover: Option<redplot.Selection> = .None, sent: Vec<redplot.ui.Event> = [] }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
     let (w, h) = (v.width().to_f64(), v.height().to_f64())
-    redplot.ui.show(s.live, mut v, "chart", s.hover, { e => Msg.Chart(e) }, w: w, h: h)
+    redplot.ui.show(s.live, mut v, "chart", s.hover, { e => Msg.Chart(e) }, w: w, h: h, highlight: s.highlight)
 }
 fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg { .Chart(e) => {
@@ -526,4 +526,23 @@ test "neighbouring pie and donut triangles traverse every shared sharp edge in t
         }
         assert shared > 0
     }
+}
+
+fn App.paints(a: App, r: u8, g: u8, b: u8) -> bool {
+    a.shell.core.fb.tris.any({ t =>
+        let c = std.simd.f16x4.to_array(t.ink_a)
+        (ui.linear_to_srgb_u8(c[0].to_f32()), ui.linear_to_srgb_u8(c[1].to_f32()), ui.linear_to_srgb_u8(c[2].to_f32())) == (r, g, b)
+    })
+}
+
+test "highlight follows the pointer and keys without sending a resize" {
+    let app = opened(two_lines(), 400.0, 200.0)
+    app.state.highlight = true
+    assert app.send([key(.Tab), .Move { x: 210.0, y: 90.0 }]) == [.Hover(at(0, 1))]
+    assert app.paints(37, 99, 235) && app.paints(253, 213, 185)
+    assert app.send([.Move { x: 211.0, y: 90.0 }]) == []
+    assert app.send([key(.Up)]) == [.Hover(at(1, 1))]
+    assert app.paints(190, 208, 249) && app.paints(249, 115, 22)
+    assert app.send([.Move { x: 500.0, y: 90.0 }]) == [.Hover(.None)]
+    assert app.paints(37, 99, 235) && app.paints(249, 115, 22)
 }

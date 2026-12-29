@@ -8,9 +8,17 @@ Use `.sparkline()` to fit a chart in a table cell. Here the line shows twelve we
 | South | ![Sales fall from 57 to 34, below the goal](../../gallery/spark-south-sales.svg) | ![Losses outweigh short recoveries](../../gallery/spark-south-change.svg) | 34 |
 | West | ![Sales dip to 32 and recover to 52](../../gallery/spark-west-sales.svg) | ![Early losses give way to steady gains](../../gallery/spark-west-change.svg) | 52 |
 
+<style scoped>
+table img { min-width: 100px }
+</style>
+
 <<< ../../demo/src/gallery.blood#sparkline
 
-The file follows the [light or dark setting](./themes#one-svg-for-light-and-dark). The goal line stays, as do reference bands. There are no axes, grid, labels, title or legend, even with `.legend(true)`. An empty chart says “No data”. The title and description still reach screen readers.
+<<< ../../demo/src/gallery.blood#spark-change
+
+The file follows the [light or dark setting](./themes#one-svg-for-light-and-dark). Each picture has its own background, so it shows as a box on a coloured or striped row. A missing value leaves a gap.
+
+The goal line stays, as do reference bands. There are no axes, grid, labels, title or legend, even with `.legend(true)`. An empty chart says “No data”. The title and description still reach screen readers.
 
 ## Compare rows
 
@@ -23,5 +31,7 @@ Give pies and charts with [error bars](../charts/error-bars) more than 24 pixels
 ## Show the picked value
 
 In a [live chart](./tooltips-and-clicks), the pointer and arrow keys mark the selection. A tooltip box would cover the chart, so show the words beside it. Screen readers still get them, and a click gives the same rows as usual.
+
+Keep the selection from `.Hover` in `s.hover`, as in [Tooltips and clicks](./tooltips-and-clicks). In `draw`, use `sales_text(s)` for the text beside the chart.
 
 <<< ../../demo/src/docs.blood#spark-value
