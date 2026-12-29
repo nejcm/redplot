@@ -52,16 +52,13 @@ Traps met in this repository:
 
 ## Checks
 
-Run what fits the change while you work, and all of these before you call it done:
+Run only the checks your change can affect. Those must pass before you call it done:
 
-```sh
-scripts/blood check
-scripts/blood test                # one test: scripts/blood test -k 'part of its name'
-scripts/snapshots.sh              # after looking at build/snapshots: --accept
-python3 scripts/check-maths.py
-node docs/check-api.js
-```
-
+- Changed `.blood` files: `scripts/blood check`, then `scripts/blood test` with those files, such as `scripts/blood test core/src/pie.blood`. That runs their tests and those of their direct callers. A file that no test reaches exits 2 (`no matching tests`) when it is the only one.
+- Run the whole suite (`scripts/blood test` alone, or `--all-reaching`, which is nearly all of it) only after changing a `package.blood`, `workspace.blood`, the lock file or Blood itself. Otherwise it is the `Checks` workflow's job.
+- Changed `core/`, `candle/`, `demo/`, `gallery/` or `docs/.vitepress/theme/live.js`: `scripts/snapshots.sh`. After looking at `build/snapshots`: `--accept`.
+- Changed `core/`, `candle/`, `demo/src/maths.blood` or a rule in `docs/charts/` or `docs/guides/`: `python3 scripts/check-maths.py`.
+- Changed a public declaration, a `#region` or anything in `docs/`: `node docs/check-api.js`.
 - Changed `ui/` or the look: also `scripts/look.sh`, then look at `build/look/index.html`.
 - Changed the speed of drawing or hovering: also `scripts/bench.sh`, with nothing else running.
 - Changed the README's code or a public function it uses: also `scripts/install-check.sh`, which reads the README as it is, installs the committed `core` and `ui`, and stops if either has uncommitted changes.
