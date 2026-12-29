@@ -126,7 +126,7 @@ pub struct PieOpts {
 
 The options of `pie`.
 
-- `hole`: the empty middle of a donut as a share of the radius, at least 0 and below 1.
+- `hole`: the hole of a donut as a share of the radius, at least 0 and below 1; the total stands in the middle when it fits.
 
 ### Chart.histogram
 

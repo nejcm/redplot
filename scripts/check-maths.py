@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap and range-band charts again from their rows, and compares it with the SVG. Exits 1 on any difference.
+"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts again from their rows, and compares it with the SVG. Exits 1 on any difference.
 
-The rules come from docs/charts, never from the library's code: a mistake copied from there would go unseen.
+The rules come from docs/charts and docs/guides, never from the library's code: a mistake copied from there would go unseen.
 """
 import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from fractions import Fraction
-from math import atan2, ceil, floor, hypot, log2, pi, sqrt
+from math import atan2, ceil, floor, hypot, log10, log2, pi, sqrt
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +29,10 @@ counts = {
     "bubbles": 0,
     "cells": 0,
     "band corners": 0,
+    "boxes": 0,
+    "outliers": 0,
+    "log marks": 0,
+    "references": 0,
     "axis labels": 0,
 }
 
@@ -42,14 +46,20 @@ def close(a, b, by=NEAR):
     return abs(a - b) <= by
 
 
-def line_through(labels, rising):
+def line_through(labels, rising, log=False):
     """The axis as a function from value to pixel, from its first and last label. Every other label must lie on it, and pixels rise with the values or fall."""
     if len({v for v, _ in labels}) < 2:
         raise ValueError("an axis has fewer than two labels")
     labels = sorted(labels)
     (v0, p0), (v1, p1) = labels[0], labels[-1]
     expect(p1 > p0 if rising else p1 < p0, f"the axis from {float(v0)} to {float(v1)} runs the wrong way")
-    pixel = lambda v: p0 + (v - v0) * (p1 - p0) / (v1 - v0)
+    if log:
+        if any(v <= 0 for v, _ in labels):
+            raise ValueError("a log axis has a label that is not above zero")
+        t0, t1 = log10(float(v0)), log10(float(v1))
+        pixel = lambda v: float(p0) + (log10(float(v)) - t0) * float(p1 - p0) / (t1 - t0)
+    else:
+        pixel = lambda v: p0 + (v - v0) * (p1 - p0) / (v1 - v0)
     for v, p in labels:
         counts["axis labels"] += 1
         expect(close(p, pixel(v)), f"the label {float(v)} is at {float(p)}, not {float(pixel(v)):.2f}")
@@ -57,6 +67,7 @@ def line_through(labels, rising):
 
 
 def number(text):
+    text = text.replace(",", "")
     return Fraction(text[:-1]) / 100 if text.endswith("%") else Fraction(text)
 
 
@@ -71,16 +82,19 @@ def read(svg, across, legend=True):
             x, y = (get("x"), get("x") + get("width")), (get("y"), get("y") + get("height"))
             rx = get("rx") if e.get("rx") is not None else Fraction(0)
             sw = get("stroke-width") if e.get("stroke-width") is not None else Fraction(0)
-            shapes.append(("rect", e.get("fill"), (y, x) if across else (x, y), True, rx, sw))
+            shapes.append(("rect", e.get("fill"), (y, x) if across else (x, y), True, rx, sw, e.get("stroke"), e.get("fill-opacity")))
         elif tag == "path":
             corners = [tuple(map(Fraction, p.split())) for p in re.split("[ML]", e.get("d").rstrip("Z"))[1:]]
             filled = e.get("fill") != "none"
             colour = e.get("fill") if filled else e.get("stroke")
-            shapes.append(("path", colour, [(y, x) for x, y in corners] if across else corners, filled, Fraction(0), Fraction(0)))
+            sw = get("stroke-width") if e.get("stroke-width") is not None else Fraction(0)
+            shapes.append(("path", colour, [(y, x) for x, y in corners] if across else corners, filled, Fraction(0), sw, e.get("stroke"), e.get("fill-opacity")))
     lowest = max((y for _, _, y, _ in texts), default=Fraction(0))
-    left = [(text, y) for anchor, _, y, text in texts if anchor == "end"]
+    left_x = min((x for anchor, x, _, _ in texts if anchor == "end"), default=Fraction(0))
+    left = [(text, y) for anchor, x, y, text in texts if anchor == "end" and x == left_x]
     below = [(text, x) for anchor, x, y, text in texts if anchor == "middle" and y == lowest]
-    names = [text for anchor, _, _, text in texts if anchor is None]
+    top_y = min((y for anchor, _, y, _ in texts if anchor is None), default=Fraction(0))
+    names = [text for anchor, _, y, text in texts if anchor is None and (not legend or y == top_y)]
     # The page's background comes first, then one legend key for each series when a legend is shown.
     skip = len(names) if legend else 0
     keys, drawn = shapes[1 : 1 + skip], shapes[1 + skip :]
@@ -406,6 +420,304 @@ def check_band(lines, svg, across, axis):
     check_areas([("Band", areas)], places, ends, at, pixel, kind="band corners")
 
 
+def quartile(vs, share):
+    pos = share * (len(vs) - 1)
+    lo, hi = floor(pos), ceil(pos)
+    return vs[lo] + (pos - lo) * (vs[hi] - vs[lo])
+
+
+def box_summary(values):
+    vs = sorted(values)
+    q1, q2, q3 = quartile(vs, Fraction(1, 4)), quartile(vs, Fraction(1, 2)), quartile(vs, Fraction(3, 4))
+    iqr = q3 - q1
+    lo_fence, hi_fence = q1 - Fraction(3, 2) * iqr, q3 + Fraction(3, 2) * iqr
+    inside = [v for v in vs if lo_fence <= v <= hi_fence]
+    lo_w = min(q1, min(inside))
+    hi_w = max(q3, max(inside))
+    outliers = [v for v in vs if v < lo_fence or v > hi_fence]
+    return (lo_w, q1, q2, q3, hi_w), outliers
+
+
+def check_box(lines, svg, across):
+    x_labels, y_labels, series, drawn, key_colours = read(svg, across, legend=True)
+    pixel = line_through([(number(t), p) for t, p in y_labels], across)
+    rows = []
+    for line in lines:
+        _, name, cat, ys = line.split("\t")
+        rows.append((name, cat, None if ys in ("none", "NaN") else Fraction(ys)))
+    names = seen(name for name, _, _ in rows)
+    places = seen(cat for _, cat, _ in rows)
+    if [name for name, _ in series] != names:
+        raise ValueError(f"the legend shows {[name for name, _ in series]}, not {names}")
+    at = dict(x_labels)
+    expect([t for t, _ in sorted(x_labels, key=lambda l: l[1])] == places, "the categories are not in the order of the table")
+    grouped = {}
+    for name, cat, y in rows:
+        if y is not None:
+            grouped.setdefault((name, cat), []).append(y)
+    middles = sorted(at[c] for c in places)
+    gap = min((b - a for a, b in zip(middles, middles[1:])), default=float("inf"))
+    fills = [s[2] for s in drawn if s[0] == "rect" and s[1] not in key_colours and s[6] not in key_colours and not close(s[2][1][1] - s[2][1][0], 1)]
+    seat = None
+    for i, (name, colour) in enumerate(zip(names, key_colours)):
+        medians = [s[2] for s in drawn if s[0] == "path" and not s[3] and s[1] == colour and s[5] == Fraction("2.5")]
+        outlines = [s[2] for s in drawn if s[0] == "path" and not s[3] and s[1] == colour and s[5] == Fraction(1) and len(s[2]) == 5]
+        whiskers = [s[2] for s in drawn if s[0] == "path" and not s[3] and s[1] == colour and s[5] == Fraction(1) and len(s[2]) == 2]
+        dots = [s[2] for s in drawn if s[0] == "rect" and (s[1] == colour or s[6] == colour)]
+        wanted = sorted((at[c], c, *box_summary(grouped[name, c])) for c in places if (name, c) in grouped)
+        if len(medians) != len(wanted):
+            expect(False, f"{name} has {len(medians)} boxes, not {len(wanted)}")
+            continue
+        medians.sort(key=lambda pts: (pts[0][0] + pts[1][0]) / 2)
+        used_whiskers = 0
+        expected_dots = []
+        for pts, (middle, cat, (lo_w, q1, q2, q3, hi_w), outliers) in zip(medians, wanted):
+            counts["boxes"] += 1
+            what = f"{name} at {cat}"
+            a0, a1 = sorted((pts[0][0], pts[1][0]))
+            mid_a = (a0 + a1) / 2
+            step = i - Fraction(len(names) - 1, 2)
+            if step and seat is None:
+                seat = (mid_a - middle) / step
+                expect(0 < seat * len(names) <= gap + NEAR_X, f"box seats are {float(seat):.2f} wide, gap is {float(gap):.2f}")
+            expect(close(mid_a - middle, step * (seat or 0), NEAR_X), f"{what} sits {float(mid_a - middle):.2f} from category centre")
+            expect(close(pts[0][1], pixel(q2)) and close(pts[1][1], pixel(q2)), f"{what} median is at {float(pts[0][1])}, not {float(pixel(q2)):.2f}")
+            want_box = sorted((pixel(q1), pixel(q3)))
+            near_outlines = [o for o in outlines if close((min(p[0] for p in o) + max(p[0] for p in o)) / 2, mid_a, NEAR_X)]
+            near_fills = [f for f in fills if close((f[0][0] + f[0][1]) / 2, mid_a, NEAR_X)]
+            if q1 != q3:
+                if len(near_outlines) != 1:
+                    expect(False, f"{what} has {len(near_outlines)} box outlines, not 1")
+                else:
+                    o = near_outlines[0]
+                    oa = (min(p[0] for p in o), max(p[0] for p in o))
+                    ov = (min(p[1] for p in o), max(p[1] for p in o))
+                    expect(close(oa[0], a0) and close(oa[1], a1), f"{what} outline width does not match median")
+                    expect(close(ov[0], want_box[0]) and close(ov[1], want_box[1]), f"{what} box runs {float(ov[0])}..{float(ov[1])}, not {float(want_box[0]):.2f}..{float(want_box[1]):.2f}")
+                if len(near_fills) != 1:
+                    expect(False, f"{what} has {len(near_fills)} filled box rects, not 1")
+                else:
+                    fa, fv = near_fills[0]
+                    expect(close(fa[0], a0) and close(fa[1], a1), f"{what} fill width does not match median")
+                    expect(close(fv[0], want_box[0]) and close(fv[1], want_box[1]), f"{what} fill runs {float(fv[0])}..{float(fv[1])}, not {float(want_box[0]):.2f}..{float(want_box[1]):.2f}")
+            else:
+                for o in near_outlines:
+                    ov = (min(p[1] for p in o), max(p[1] for p in o))
+                    expect(close(ov[0], want_box[0]) and close(ov[1], want_box[1]), f"{what} flat box outline at {float(ov[0])}..{float(ov[1])}")
+                for _, fv in near_fills:
+                    expect(close(fv[0], want_box[0]) and close(fv[1], want_box[1]), f"{what} flat box fill at {float(fv[0])}..{float(fv[1])}")
+            want_w = []
+            if lo_w < q1:
+                want_w.append(sorted((pixel(lo_w), pixel(q1))))
+            if hi_w > q3:
+                want_w.append(sorted((pixel(q3), pixel(hi_w))))
+            want_w.sort()
+            near_w = [w for w in whiskers if close((w[0][0] + w[1][0]) / 2, mid_a, NEAR_X)]
+            used_whiskers += len(near_w)
+            if len(near_w) != len(want_w):
+                expect(False, f"{what} has {len(near_w)} whiskers, not {len(want_w)}")
+            else:
+                got_w = sorted(sorted((w[0][1], w[1][1])) for w in near_w)
+                for w_pts in near_w:
+                    expect(close(w_pts[0][0], mid_a, NEAR_X) and close(w_pts[1][0], mid_a, NEAR_X), f"{what} whisker is off centre")
+                for (g0, g1), (w0, w1) in zip(got_w, want_w):
+                    expect(close(g0, w0) and close(g1, w1), f"{what} whisker runs {float(g0)}..{float(g1)}, not {float(w0):.2f}..{float(w1):.2f}")
+            for v in outliers:
+                expected_dots.append((mid_a, pixel(v), cat, v))
+        expect(used_whiskers == len(whiskers), f"{name} has {len(whiskers)} whiskers total, matched {used_whiskers}")
+        if len(dots) != len(expected_dots):
+            expect(False, f"{name} has {len(dots)} outlier dots, not {len(expected_dots)}")
+        else:
+            remaining = list(dots)
+            for tx, ty, cat, v in expected_dots:
+                counts["outliers"] += 1
+                best_i = min(
+                    range(len(remaining)),
+                    key=lambda k: hypot(float((remaining[k][0][0] + remaining[k][0][1]) / 2 - tx), float((remaining[k][1][0] + remaining[k][1][1]) / 2 - ty)),
+                )
+                d = remaining.pop(best_i)
+                mx, my = (d[0][0] + d[0][1]) / 2, (d[1][0] + d[1][1]) / 2
+                expect(close(mx, tx, NEAR_X) and close(my, ty), f"{name} at {cat} outlier {float(v)} is at ({float(mx):.2f}, {float(my):.2f}), not ({float(tx):.2f}, {float(ty):.2f})")
+
+
+def check_log(lines, svg, mark, which, across):
+    legend = mark == "range_bar"
+    x_labels, y_labels, series, drawn, key_colours = read(svg, across, legend=legend)
+    log_x, log_y = "x" in which, "y" in which
+    along = line_through([(number(t), p) for t, p in x_labels], True, log=log_x)
+    pixel = line_through([(number(t), p) for t, p in y_labels], across, log=log_y)
+    y_vals = [number(t) for t, _ in y_labels]
+    y_span = (min(y_vals), max(y_vals))
+    y_px_span = (min(p for _, p in y_labels), max(p for _, p in y_labels))
+    parse = lambda s: None if s in ("none", "NaN") else Fraction(s)
+    if mark == "line":
+        runs, cur = [], []
+        for line in lines:
+            _, xs, ys = line.split("\t")
+            x, y = parse(xs), parse(ys)
+            ok = x is not None and y is not None and (not log_x or x > 0) and (not log_y or y > 0)
+            if ok:
+                cur.append((x, y))
+            elif cur:
+                runs.append(cur)
+                cur = []
+        if cur:
+            runs.append(cur)
+        all_ys = [y for r in runs for _, y in r]
+        if log_y and all_ys:
+            expect(y_span[0] <= min(all_ys) and max(all_ys) <= y_span[1], f"log y labels {float(y_span[0])}..{float(y_span[1])} do not cover data {float(min(all_ys))}..{float(max(all_ys))}")
+        want_paths = [r for r in runs if len(r) >= 2]
+        want_dots = [r[0] for r in runs if len(r) == 1]
+        got_paths = [s[2] for s in drawn if s[0] == "path" and not s[3]]
+        got_dots = [s[2] for s in drawn if s[0] == "rect" and s[4] > 0]
+        if len(got_paths) != len(want_paths):
+            expect(False, f"{len(got_paths)} line paths drawn, not {len(want_paths)}")
+        else:
+            for got, want in zip(got_paths, want_paths):
+                if len(got) != len(want):
+                    expect(False, f"line path has {len(got)} points, not {len(want)}")
+                    continue
+                for (ga, gv), (x, y) in zip(got, want):
+                    counts["log marks"] += 1
+                    expect(close(ga, along(x)) and close(gv, pixel(y)), f"point ({float(x)}, {float(y)}) at ({float(ga)}, {float(gv)}), not ({float(along(x)):.2f}, {float(pixel(y)):.2f})")
+                    if log_y:
+                        expect(y_px_span[0] - NEAR <= gv <= y_px_span[1] + NEAR, f"point ({float(x)}, {float(y)}) at {float(gv)} lies outside log y axis {float(y_px_span[0])}..{float(y_px_span[1])}")
+        if len(got_dots) != len(want_dots):
+            expect(False, f"{len(got_dots)} lone dots drawn, not {len(want_dots)}")
+        else:
+            remaining = list(got_dots)
+            for x, y in want_dots:
+                counts["log marks"] += 1
+                tx, ty = along(x), pixel(y)
+                best_i = min(range(len(remaining)), key=lambda k: hypot(float((remaining[k][0][0] + remaining[k][0][1]) / 2 - tx), float((remaining[k][1][0] + remaining[k][1][1]) / 2 - ty)))
+                d = remaining.pop(best_i)
+                mx, my = (d[0][0] + d[0][1]) / 2, (d[1][0] + d[1][1]) / 2
+                expect(close(mx, tx) and close(my, ty), f"lone point ({float(x)}, {float(y)}) at ({float(mx):.2f}, {float(my):.2f}), not ({float(tx):.2f}, {float(ty):.2f})")
+    elif mark == "scatter":
+        valid = []
+        for line in lines:
+            _, xs, ys = line.split("\t")
+            x, y = parse(xs), parse(ys)
+            if x is not None and y is not None and (not log_x or x > 0) and (not log_y or y > 0):
+                valid.append((x, y))
+        if log_y and valid:
+            ys = [y for _, y in valid]
+            expect(y_span[0] <= min(ys) and max(ys) <= y_span[1], f"log y labels {float(y_span[0])}..{float(y_span[1])} do not cover data {float(min(ys))}..{float(max(ys))}")
+        got_dots = [s[2] for s in drawn if s[0] == "rect" and s[4] > 0]
+        if len(got_dots) != len(valid):
+            expect(False, f"{len(got_dots)} dots drawn, not {len(valid)}")
+            return
+        remaining = list(got_dots)
+        for x, y in valid:
+            counts["log marks"] += 1
+            tx, ty = along(x), pixel(y)
+            best_i = min(range(len(remaining)), key=lambda k: hypot(float((remaining[k][0][0] + remaining[k][0][1]) / 2 - tx), float((remaining[k][1][0] + remaining[k][1][1]) / 2 - ty)))
+            d = remaining.pop(best_i)
+            mx, my = (d[0][0] + d[0][1]) / 2, (d[1][0] + d[1][1]) / 2
+            expect(close(mx, tx) and close(my, ty), f"dot ({float(x)}, {float(y)}) at ({float(mx):.2f}, {float(my):.2f}), not ({float(tx):.2f}, {float(ty):.2f})")
+    elif mark == "range_bar":
+        valid = []
+        for line in lines:
+            _, xs, los, his = line.split("\t")
+            x, lo, hi = parse(xs), parse(los), parse(his)
+            if x is not None and lo is not None and hi is not None and (not log_x or x > 0) and (not log_y or (lo > 0 and hi > 0)):
+                valid.append((x, lo, hi))
+        if log_y and valid:
+            lo_all, hi_all = min(lo for _, lo, _ in valid), max(hi for _, _, hi in valid)
+            expect(y_span[0] <= lo_all and hi_all <= y_span[1], f"log y labels {float(y_span[0])}..{float(y_span[1])} do not cover data {float(lo_all)}..{float(hi_all)}")
+        bars = series[0][1]
+        if len(bars) != len(valid):
+            expect(False, f"{len(bars)} range bars drawn, not {len(valid)}")
+            return
+        for ((a0, a1), (v0, v1)), (x, lo, hi) in zip(sorted(bars), sorted(valid, key=lambda r: along(r[0]))):
+            counts["log marks"] += 1
+            want_v = sorted((pixel(lo), pixel(hi)))
+            expect(close((a0 + a1) / 2, along(x), NEAR_X), f"range bar at {float(x)} centred at {float((a0 + a1) / 2):.2f}, not {float(along(x)):.2f}")
+            expect(close(v0, want_v[0]) and close(v1, want_v[1]), f"range bar at {float(x)} runs {float(v0)}..{float(v1)}, not {float(want_v[0]):.2f}..{float(want_v[1]):.2f}")
+
+
+def check_ref(lines, svg, across, axis):
+    x_labels, y_labels, _, drawn, _ = read(svg, across, legend=False)
+    pixel = line_through([(number(t), p) for t, p in y_labels], across)
+    if axis == "category":
+        ordered = sorted(x_labels, key=lambda l: l[1])
+        at = dict(ordered)
+        step = (ordered[-1][1] - ordered[0][1]) / (len(ordered) - 1)
+        for (_, p0), (_, p1) in zip(ordered, ordered[1:]):
+            expect(close(p1 - p0, step, NEAR_X), "category labels are not evenly spaced")
+        x_at = lambda s: at[s]
+        x_span = lambda a, b: (min(at[a], at[b]) - step / 2, max(at[a], at[b]) + step / 2)
+    else:
+        along = line_through([(number(t), p) for t, p in x_labels], True)
+        x_at = lambda s: along(Fraction(s))
+        x_span = lambda a, b: tuple(sorted((along(Fraction(a)), along(Fraction(b)))))
+    want_yl, want_xl, want_yb, want_xb = [], [], [], []
+    for line in lines:
+        parts = line.split("\t")
+        kind = parts[1]
+        if kind == "y_line":
+            want_yl.append((parts[2], pixel(Fraction(parts[2]))))
+        elif kind == "x_line":
+            want_xl.append((parts[2], x_at(parts[2])))
+        elif kind == "y_band":
+            want_yb.append((f"{parts[2]}..{parts[3]}", tuple(sorted((pixel(Fraction(parts[2])), pixel(Fraction(parts[3])))))))
+        elif kind == "x_band":
+            want_xb.append((f"{parts[2]}..{parts[3]}", x_span(parts[2], parts[3])))
+    # Plot span from grid lines (1 px thick rects) checks line ends and separates y bands from x bands.
+    grid = [s[2] for s in drawn if s[0] == "rect" and close(s[2][1][1] - s[2][1][0], 1)]
+    plot_a = (min(g[0][0] for g in grid), max(g[0][1] for g in grid))
+    plot_v = (min(g[1][0] for g in grid), max(g[1][0] for g in grid))
+    ref_lines = [s[2] for s in drawn if s[0] == "path" and not s[3] and len(s[2]) == 2 and s[5] == Fraction("1.5")]
+    ref_bands = [s[2] for s in drawn if s[0] == "path" and s[3] and len(s[2]) == 4]
+    got_yl, got_xl = [], []
+    for (a0, v0), (a1, v1) in ref_lines:
+        if close(v0, v1):
+            got_yl.append(((v0 + v1) / 2, sorted((a0, a1))))
+        elif close(a0, a1):
+            got_xl.append(((a0 + a1) / 2, sorted((v0, v1))))
+    if len(got_yl) != len(want_yl):
+        expect(False, f"{len(got_yl)} y reference lines drawn, not {len(want_yl)}")
+    else:
+        for (gp, span), (label, wp) in zip(sorted(got_yl), sorted(want_yl, key=lambda item: item[1])):
+            counts["references"] += 1
+            expect(close(gp, wp), f"y_line {label} is at {float(gp)}, not {float(wp):.2f}")
+            expect(close(span[0], plot_a[0], 1) and close(span[1], plot_a[1], 1), f"y_line {label} spans {float(span[0])}..{float(span[1])}, not {float(plot_a[0]):.2f}..{float(plot_a[1]):.2f}")
+    if len(got_xl) != len(want_xl):
+        expect(False, f"{len(got_xl)} x reference lines drawn, not {len(want_xl)}")
+    else:
+        for (gp, span), (label, wp) in zip(sorted(got_xl), sorted(want_xl, key=lambda item: item[1])):
+            counts["references"] += 1
+            expect(close(gp, wp, NEAR_X), f"x_line {label} is at {float(gp)}, not {float(wp):.2f}")
+            expect(close(span[0], plot_v[0], 1) and close(span[1], plot_v[1], 1), f"x_line {label} spans {float(span[0])}..{float(span[1])}, not {float(plot_v[0]):.2f}..{float(plot_v[1]):.2f}")
+    if len(ref_bands) != len(want_yb) + len(want_xb):
+        expect(False, f"{len(ref_bands)} reference bands drawn, not {len(want_yb) + len(want_xb)}")
+        return
+    got_yb, got_xb = [], []
+    for corners in ref_bands:
+        aspan = (min(p[0] for p in corners), max(p[0] for p in corners))
+        vspan = (min(p[1] for p in corners), max(p[1] for p in corners))
+        full_a = close(aspan[0], plot_a[0], 1) and close(aspan[1], plot_a[1], 1)
+        full_v = close(vspan[0], plot_v[0], 1) and close(vspan[1], plot_v[1], 1)
+        if full_a and not full_v:
+            got_yb.append(vspan)
+        elif full_v and not full_a:
+            got_xb.append(aspan)
+        else:
+            expect(False, f"reference band span {aspan} x {vspan} does not match plot {plot_a} x {plot_v}")
+    if len(got_yb) != len(want_yb):
+        expect(False, f"{len(got_yb)} y bands drawn, not {len(want_yb)}")
+    else:
+        for (g0, g1), (label, (w0, w1)) in zip(sorted(got_yb), sorted(want_yb, key=lambda item: item[1])):
+            counts["references"] += 1
+            expect(close(g0, w0) and close(g1, w1), f"y_band {label} runs {float(g0)}..{float(g1)}, not {float(w0):.2f}..{float(w1):.2f}")
+    if len(got_xb) != len(want_xb):
+        expect(False, f"{len(got_xb)} x bands drawn, not {len(want_xb)}")
+    else:
+        for (g0, g1), (label, (w0, w1)) in zip(sorted(got_xb), sorted(want_xb, key=lambda item: item[1])):
+            counts["references"] += 1
+            expect(close(g0, w0, NEAR_X) and close(g1, w1, NEAR_X), f"x_band {label} runs {float(g0)}..{float(g1)}, not {float(w0):.2f}..{float(w1):.2f}")
+
+
 def check(lines, svg):
     words = case.split()
     mark = words[0]
@@ -417,6 +729,12 @@ def check(lines, svg):
         return check_heatmap(lines, svg)
     if mark == "band":
         return check_band(lines, svg, words[1] == "horizontal", words[2])
+    if mark == "box":
+        return check_box(lines, svg, words[1] == "horizontal")
+    if mark == "log":
+        return check_log(lines, svg, words[1], words[2], words[3] == "horizontal")
+    if mark == "ref":
+        return check_ref(lines, svg, words[1] == "horizontal", words[2])
     mark, how, direction, axis = words
     place = how.removeprefix("Place.")
     x_labels, y_labels, series, _, _ = read(svg, direction == "horizontal")

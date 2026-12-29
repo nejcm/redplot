@@ -407,12 +407,17 @@ priv fn log_refused(c: redplot.Chart, ways: [Way], kind: Kind, on_y: bool) -> st
     if kind == .Time { return "the axis has times" }
     for i in 0..c.layers.len() {
         if on_y && stacks(ways[i]) { return "stacks start at zero" }
+        let (zero_box, lifted_box) = (false, false)
         for m in c.layers[i].marks {
             if !on_y && m is .Cell { .. } { return "cells have a width along it" }
             if !on_y && m is .Box { .. } | .Quartiles { .. } { return "bars and boxes have a width along it" }
-            if on_y && m is .Box { y0, .. } && y0 == Pos.num(0.0) { return "bars start at zero" }
+            if on_y && m is .Box { y0, .. } {
+                if y0 == Pos.num(0.0) { zero_box = true }
+                if y0 is .Num(n) && usable(n) && n > 0.0 { lifted_box = true }
+            }
             if on_y && m is .Area { lower, both, .. } && !both && lower.any({ at => at.y == Pos.num(0.0) }) { return "areas start at zero" }
         }
+        if zero_box && !lifted_box { return "bars start at zero" }
     }
     ""
 }

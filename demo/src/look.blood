@@ -7,6 +7,7 @@ struct Orb { group: str, x: f64, y: f64, size: f64 }
 struct Slot { x: str, y: str, value: f64 }
 struct DayCell { day: std.time.Date, row: str, value: f64 }
 struct Wedge { name: str, value: f64 }
+struct BoxPoint { day: str, group: str, value: f64 }
 
 fn months() -> Vec<Month> {
     [
@@ -185,6 +186,80 @@ fn pie_one() -> redplot.Chart {
         .title("Single slice")
 }
 
+fn box_seven() -> redplot.Chart {
+    let names = ["North", "East", "South", "West", "Centre", "Harbour", "Hill"]
+    let rows: Vec<BoxPoint> = []
+    for (q, shift) in [("Q1", 0.0f64), ("Q2", 6.0f64)] {
+        for i in 0..names.len() {
+            let base = 18.0 + i.to_f64() * 5.0 + shift
+            for off in [-8.0f64, -3.0, 0.0, 4.0, 9.0] {
+                rows.push(BoxPoint { day: q.clone(), group: names[i].clone(), value: base + off })
+            }
+            if i % 2 == 0 { rows.push(BoxPoint { day: q.clone(), group: names[i].clone(), value: base + 28.0 }) }
+        }
+    }
+    redplot.new()
+        .box_plot(rows, { r => r.day.clone() }, { r => r.value }, by: { r => r.group.clone() })
+        .title("Seven box-plot series")
+}
+
+fn box_few() -> redplot.Chart {
+    let rows: Vec<BoxPoint> = [
+        BoxPoint { day: "One", group: "", value: 45.0 },
+        BoxPoint { day: "Two", group: "", value: 30.0 },
+        BoxPoint { day: "Two", group: "", value: 62.0 },
+        BoxPoint { day: "Four", group: "", value: 18.0 },
+        BoxPoint { day: "Four", group: "", value: 34.0 },
+        BoxPoint { day: "Four", group: "", value: 44.0 },
+        BoxPoint { day: "Four", group: "", value: 76.0 },
+    ]
+    redplot.new()
+        .box_plot(rows, { r => r.day.clone() }, { r => r.value }, name: "Score")
+        .title("Boxes with one, two and four values")
+}
+
+fn reference_horizontal() -> redplot.Chart {
+    redplot.new()
+        .bar(months(), { r => r.name.clone() }, { r => r.income }, name: "Income", horizontal: true)
+        .y_band(420.0, 560.0, label: "Usual")
+        .y_line(500.0, label: "Target")
+        .y_line(515.0, label: "Stretch")
+        .x_line("Mar", label: "Launch")
+        .x_band("Feb", "Apr", label: "Review")
+        .title("Horizontal reference lines with colliding labels")
+}
+
+fn bubble_log_x() -> redplot.Chart {
+    let rows: Vec<Orb> = [
+        Orb { group: "Alpha", x: 2.0, y: 24.0, size: 140.0 },
+        Orb { group: "Alpha", x: 18.0, y: 38.0, size: 420.0 },
+        Orb { group: "Alpha", x: 260.0, y: 54.0, size: 900.0 },
+        Orb { group: "Beta", x: 8.0, y: 66.0, size: 220.0 },
+        Orb { group: "Beta", x: 90.0, y: 46.0, size: 620.0 },
+        Orb { group: "Beta", x: 3400.0, y: 74.0, size: 350.0 },
+        Orb { group: "Gamma", x: 45.0, y: 28.0, size: 180.0 },
+        Orb { group: "Gamma", x: 1200.0, y: 60.0, size: 760.0 },
+        Orb { group: "Gamma", x: 65000.0, y: 82.0, size: 510.0 },
+    ]
+    redplot.new()
+        .bubble(rows, { r => r.x }, { r => r.y }, { r => r.size }, by: { r => r.group.clone() })
+        .x_axis(log: true, title: "Users")
+        .z_axis(title: "Revenue")
+        .title("Bubbles on a log x axis")
+}
+
+fn log_narrow() -> redplot.Chart {
+    let a: Vec<f64> = [52.0, 56.0, 61.0, 59.0, 66.0, 71.0, 77.0, 83.0]
+    let b: Vec<f64> = [55.0, 58.0, 60.0, 63.0, 65.0, 68.0, 72.0, 75.0]
+    let ra = [Reading { day: i + 1, value: a[i] } for i in 0..a.len()]
+    let rb = [Reading { day: i + 1, value: b[i] } for i in 0..b.len()]
+    redplot.new()
+        .line(ra, { r => r.day }, { r => r.value }, name: "North")
+        .line(rb, { r => r.day }, { r => r.value }, name: "South")
+        .y_axis(log: true)
+        .title("Log axis under one decade")
+}
+
 fn charts() -> Vec<(str, redplot.Chart)> {
     let all = demo.gallery.charts()
     all.push(("overlapping-bars", overlapping_bars()))
@@ -203,6 +278,11 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     all.push(("heatmap-dates", heatmap_dates()))
     all.push(("pie-nine", pie_nine()))
     all.push(("pie-one", pie_one()))
+    all.push(("box-seven", box_seven()))
+    all.push(("box-few", box_few()))
+    all.push(("reference-horizontal", reference_horizontal()))
+    all.push(("bubble-log-x", bubble_log_x()))
+    all.push(("log-narrow", log_narrow()))
     all
 }
 

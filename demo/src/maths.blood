@@ -5,6 +5,9 @@ struct SliceRow { name: str, value: Option<f64> }
 struct BubbleRow { x: f64, y: f64, z: Option<f64> }
 struct HeatRow { col: str, row: str, value: Option<f64> }
 struct BandRow { x: f64, low: f64, high: f64 }
+struct BoxRow { series: str, cat: str, y: Option<f64> }
+struct LogRow { x: f64, y: Option<f64> }
+struct RefRow { cat: str, x: f64, y: f64 }
 
 // The generator of POSIX's `rand`, so that every run draws the same tables.
 fn next(mut seed: u64, below: u64) -> u64 {
@@ -187,5 +190,172 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
             let (w, h) = if across { (10000.0f64, 3000.0f64) } else { (3000.0f64, 10000.0f64) }
             show("band ${if across { "horizontal" } else { "upright" }} ${if words { "category" } else { "number" }}", band_lines, b, w, h)?
         }
+    }
+
+    let box_rows: Vec<BoxRow> = [
+        BoxRow { series: "North", cat: "Wed", y: .Some(25.0) },
+        BoxRow { series: "North", cat: "Wed", y: .Some(2.0) },
+        BoxRow { series: "North", cat: "Wed", y: .Some(22.0) },
+        BoxRow { series: "North", cat: "Wed", y: .Some(60.0) },
+        BoxRow { series: "North", cat: "Wed", y: .Some(20.0) },
+        BoxRow { series: "North", cat: "Wed", y: .Some(22.0) },
+        BoxRow { series: "North", cat: "Wed", y: .Some(29.0) },
+        BoxRow { series: "South", cat: "Wed", y: .Some(18.0) },
+        BoxRow { series: "South", cat: "Wed", y: .Some(58.0) },
+        BoxRow { series: "South", cat: "Wed", y: .Some(15.0) },
+        BoxRow { series: "South", cat: "Wed", y: .Some(30.0) },
+        BoxRow { series: "South", cat: "Wed", y: .Some(18.0) },
+        BoxRow { series: "South", cat: "Wed", y: .Some(24.0) },
+        BoxRow { series: "North", cat: "Mon", y: .None },
+        BoxRow { series: "North", cat: "Mon", y: .Some(35.0) },
+        BoxRow { series: "North", cat: "Mon", y: .Some(0.0 / 0.0) },
+        BoxRow { series: "South", cat: "Mon", y: .Some(32.0) },
+        BoxRow { series: "South", cat: "Mon", y: .Some(18.0) },
+        BoxRow { series: "North", cat: "Empty", y: .None },
+        BoxRow { series: "North", cat: "Empty", y: .Some(0.0 / 0.0) },
+        BoxRow { series: "South", cat: "Empty", y: .None },
+        BoxRow { series: "North", cat: "Fri", y: .Some(24.0) },
+        BoxRow { series: "North", cat: "Fri", y: .Some(4.0) },
+        BoxRow { series: "North", cat: "Fri", y: .Some(24.0) },
+        BoxRow { series: "North", cat: "Fri", y: .Some(24.0) },
+        BoxRow { series: "South", cat: "Fri", y: .Some(35.0) },
+        BoxRow { series: "South", cat: "Fri", y: .Some(1.0) },
+        BoxRow { series: "South", cat: "Fri", y: .Some(31.0) },
+        BoxRow { series: "South", cat: "Fri", y: .Some(39.0) },
+        BoxRow { series: "South", cat: "Fri", y: .Some(30.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(2.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(62.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(30.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(28.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(32.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(2.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(29.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(31.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(33.0) },
+        BoxRow { series: "North", cat: "Tue", y: .Some(62.0) },
+        BoxRow { series: "South", cat: "Tue", y: .Some(40.0) },
+        BoxRow { series: "South", cat: "Tue", y: .Some(20.0) },
+        BoxRow { series: "South", cat: "Tue", y: .Some(34.0) },
+        BoxRow { series: "South", cat: "Tue", y: .Some(22.0) },
+    ]
+    let box_lines: Vec<str> = []
+    for r in box_rows { box_lines.push("${r.series}\t${r.cat}\t${written(r.y)}") }
+    for across in [false, true] {
+        let c = redplot.new().box_plot(box_rows, { r => r.cat.clone() }, { r => r.y }, by: { r => r.series.clone() }, horizontal: across).legend(true)
+        let (w, h) = if across { (10000.0f64, 3000.0f64) } else { (3000.0f64, 10000.0f64) }
+        show("box ${if across { "horizontal" } else { "upright" }}", box_lines, c, w, h)?
+    }
+
+    let log_y_rows: Vec<LogRow> = [
+        LogRow { x: 1.0, y: .Some(0.2) },
+        LogRow { x: 2.0, y: .Some(1.5) },
+        LogRow { x: 3.0, y: .Some(12.0) },
+        LogRow { x: 4.0, y: .Some(0.0) },
+        LogRow { x: 5.0, y: .Some(85.0) },
+        LogRow { x: 6.0, y: .Some(-4.0) },
+        LogRow { x: 7.0, y: .Some(620.0) },
+        LogRow { x: 8.0, y: .Some(4500.0) },
+        LogRow { x: 9.0, y: .None },
+        LogRow { x: 10.0, y: .Some(32000.0) },
+        LogRow { x: 11.0, y: .Some(80000.0) },
+    ]
+    let log_y_lines: Vec<str> = []
+    for r in log_y_rows { log_y_lines.push("${r.x}\t${written(r.y)}") }
+    for across in [false, true] {
+        let c = redplot.new().line(log_y_rows, { r => r.x }, { r => r.y }, horizontal: across).y_axis(log: true).legend(false)
+        let (w, h) = if across { (10000.0f64, 3000.0f64) } else { (3000.0f64, 10000.0f64) }
+        show("log line y ${if across { "horizontal" } else { "upright" }}", log_y_lines, c, w, h)?
+    }
+
+    let log_x_rows: Vec<LogRow> = [
+        LogRow { x: 0.3, y: .Some(12.0) },
+        LogRow { x: 0.0, y: .Some(50.0) },
+        LogRow { x: 2.5, y: .Some(28.0) },
+        LogRow { x: -10.0, y: .Some(40.0) },
+        LogRow { x: 18.0, y: .Some(64.0) },
+        LogRow { x: 40.0, y: .None },
+        LogRow { x: 150.0, y: .Some(35.0) },
+        LogRow { x: 1400.0, y: .Some(82.0) },
+        LogRow { x: 12000.0, y: .Some(47.0) },
+        LogRow { x: 120000.0, y: .Some(91.0) },
+    ]
+    let log_x_lines: Vec<str> = []
+    for r in log_x_rows { log_x_lines.push("${r.x}\t${written(r.y)}") }
+    for across in [false, true] {
+        let c = redplot.new().scatter(log_x_rows, { r => r.x }, { r => r.y }, horizontal: across).x_axis(log: true).legend(false)
+        let (w, h) = if across { (3000.0f64, 10000.0f64) } else { (10000.0f64, 3000.0f64) }
+        show("log scatter x ${if across { "horizontal" } else { "upright" }}", log_x_lines, c, w, h)?
+    }
+
+    let log_rb_rows: Vec<BandRow> = [
+        BandRow { x: 1.0, low: 2.0, high: 15.0 },
+        BandRow { x: 2.0, low: 0.0, high: 30.0 },
+        BandRow { x: 3.0, low: 18.0, high: 240.0 },
+        BandRow { x: 4.0, low: -5.0, high: 50.0 },
+        BandRow { x: 5.0, low: 320.0, high: 4800.0 },
+        BandRow { x: 6.0, low: 6500.0, high: 95000.0 },
+        BandRow { x: 7.0, low: 40000.0, high: 500000.0 },
+    ]
+    let log_rb_lines: Vec<str> = []
+    for r in log_rb_rows { log_rb_lines.push("${r.x}\t${r.low}\t${r.high}") }
+    for across in [false, true] {
+        let c = redplot.new().range_bar(log_rb_rows, { r => r.x }, { r => r.low }, { r => r.high }, name: "Range", horizontal: across).y_axis(log: true).legend(true)
+        let (w, h) = if across { (10000.0f64, 3000.0f64) } else { (3000.0f64, 10000.0f64) }
+        show("log range_bar y ${if across { "horizontal" } else { "upright" }}", log_rb_lines, c, w, h)?
+    }
+
+    let log_xy_rows: Vec<LogRow> = [
+        LogRow { x: 0.5, y: .Some(0.2) },
+        LogRow { x: 4.0, y: .Some(3.0) },
+        LogRow { x: 0.0, y: .Some(50.0) },
+        LogRow { x: 35.0, y: .Some(0.0) },
+        LogRow { x: 420.0, y: .Some(280.0) },
+        LogRow { x: -2.0, y: .Some(100.0) },
+        LogRow { x: 6500.0, y: .Some(4200.0) },
+        LogRow { x: 200000.0, y: .Some(50000.0) },
+    ]
+    let log_xy_lines: Vec<str> = []
+    for r in log_xy_rows { log_xy_lines.push("${r.x}\t${written(r.y)}") }
+    let log_xy = redplot.new().scatter(log_xy_rows, { r => r.x }, { r => r.y }).x_axis(log: true).y_axis(log: true).legend(false)
+    show("log scatter xy upright", log_xy_lines, log_xy, 5000.0, 5000.0)?
+
+    let ref_rows: Vec<RefRow> = [
+        RefRow { cat: "Jan", x: 1.0, y: 22.0 },
+        RefRow { cat: "Feb", x: 2.5, y: 48.0 },
+        RefRow { cat: "Mar", x: 4.0, y: 35.0 },
+        RefRow { cat: "Apr", x: 6.0, y: 60.0 },
+        RefRow { cat: "May", x: 8.0, y: 42.0 },
+    ]
+    let ref_cat_lines: Vec<str> = [
+        "y_line\t75",
+        "y_band\t30\t45",
+        "y_band\t65\t55",
+        "x_line\tMar",
+        "x_band\tFeb\tApr",
+    ]
+    let ref_num_lines: Vec<str> = [
+        "y_line\t72",
+        "y_band\t25\t40",
+        "x_line\t3.5",
+        "x_band\t2\t5.5",
+    ]
+    for across in [false, true] {
+        let rc = redplot.new()
+            .bar(ref_rows, { r => r.cat.clone() }, { r => r.y }, horizontal: across)
+            .y_line(75.0, label: "Goal")
+            .y_band(30.0, 45.0, label: "Usual")
+            .y_band(65.0, 55.0)
+            .x_line("Mar", label: "Event")
+            .x_band("Feb", "Apr", label: "Window")
+            .legend(false)
+        show("ref ${if across { "horizontal" } else { "upright" }} category", ref_cat_lines, rc, 3000.0, 3000.0)?
+        let rn = redplot.new()
+            .scatter(ref_rows, { r => r.x }, { r => r.y }, horizontal: across)
+            .y_line(72.0, label: "Goal")
+            .y_band(25.0, 40.0, label: "Usual")
+            .x_line(3.5f64, label: "Split")
+            .x_band(2.0f64, 5.5f64, label: "Window")
+            .legend(false)
+        show("ref ${if across { "horizontal" } else { "upright" }} number", ref_num_lines, rn, 3000.0, 3000.0)?
     }
 }

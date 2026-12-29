@@ -142,7 +142,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
     }
     out.append_move(move edges)
     out.append_move(move names)
-    if positive > 0 && empty > 0.0 && std.f64.is_finite(total) { add_total(mut out, written(brief(total, 0.0), c.z_axis), c.z_axis.title, r.at, empty, style, measure) }
+    if empty > 0.0 { add_total(mut out, written(brief(total, 0.0), c.z_axis), c.z_axis.title, r.at, empty, style, measure) }
     (move series, move words)
 }
 

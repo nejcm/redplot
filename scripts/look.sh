@@ -159,7 +159,7 @@ echo "</div><div class='row corner' style='margin-top:12px'>"
 zoom light sharp-bends.svg 8 47 58 "SVG, eight times the size"; zoom light sharp-bends-light-2.png 8 47 58 "Live, eight times the size"
 echo "</div><h3>11. Charts without colour</h3>"
 echo "<p>The live pictures in grey. Names, dashes, shapes, numbers, gaps and the order in the legend have to tell the parts apart.</p><div class=row>"
-for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps range-band band-by bubble bubble-overlap heatmap heatmap-two-ways heatmap-dense pie donut pie-nine; do
+for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps range-band band-by bubble bubble-overlap heatmap heatmap-two-ways heatmap-dense pie donut pie-nine box-plot box-plot-grouped box-seven box-few reference-lines reference-horizontal log bubble-log-x log-narrow; do
   pic "light grey" "$name-light-2.png" "$name, light"; pic "dark grey" "$name-dark-2.png" "$name, dark"
 done
 echo "</div><h2 id=charts>Every chart</h2>"

@@ -63,7 +63,7 @@ Equal steps along a logarithmic axis multiply the value by the same factor, so t
 
 - **Which layers can use it:** lines, scatter dots, bubbles and range bands work on both x and y. Range bars, box plots and custom boxes that do not start at zero work on y, but not on x because they have a width along x. Areas and stacked areas work on x, not on y.
 - **Not allowed:** bars, histograms, areas and stacks start at zero, so they cannot use a log y axis; bars, histograms, range bars, box plots and heatmaps cannot use a log x axis; category, time and `z_axis` scales have no log scale. One layer that cannot use it decides for the whole axis, which stays linear with a [warning](./missing-data#warnings).
-- **Zero and negative values:** skipped with a warning, leaving a gap in a line and no selectable point. In a box plot, a low outlier loses its dot; if a whisker is not above zero, the whole box is skipped. A `min`, `max` or reference line that is not above zero is ignored with a warning.
+- **Zero and negative values:** skipped with a warning, leaving a gap in a line and no selectable point. In a box plot, a low outlier loses its dot; if a whisker is not above zero, the whole box is skipped. A range bar with an end that is not above zero is skipped with a warning; if a bar starts at zero and none starts above zero, the axis stays linear with a warning. A `min`, `max` or reference line that is not above zero is ignored with a warning.
 - **Ticks:** 1, 2 and 5 of each power of ten while they fit, then powers of ten, then every second or third power. If fewer than two of these lie among the values, which only happens under one decade, round linear steps are placed on the log scale. `format`, `prefix` and `suffix` work as on linear axes.
 
 ## Numbers
@@ -80,7 +80,7 @@ Equal steps along a logarithmic axis multiply the value by the same factor, so t
 | `prefix: "$", format: .Compact` | $0.25 | $1.5k | -$40 |
 | `suffix: " km"` | 0.25 km | 1500 km | -40 km |
 
-- Numbers from five digits on get commas between thousands (`12,345`), while four-digit numbers stay together so years read `2026`. On an axis where any label has a comma, four-digit labels get one too (`$5,000` beside `$20,000`).
+- Numbers from five digits on get commas between thousands (`12,345`), while four-digit numbers stay together so years read `2026`. On an x or y axis where any label has a comma, four-digit labels get one too (`$5,000` beside `$20,000`); a heatmap's cells and colour strip can mix both styles.
 - `.Compact` uses k, M, B and T for thousands, millions, billions and trillions. From 1000 trillion on, it writes numbers as without a format.
 - A format never rounds: 1234567 reads 1.234567M.
 - A category or time axis has no numbers, so it ignores all three with a [warning](./missing-data#warnings).

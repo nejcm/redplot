@@ -22,7 +22,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 
 ## Install
 
-redplot 0.3 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
+redplot 0.4 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
 
 <!-- #region package -->
 <!-- install-check: package.blood -->
@@ -32,9 +32,9 @@ Package {
     entry: "charts.main"
     toolchain: "0.0.25"
     deps: [
-        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.3.0", path: "core" } }
+        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.4.0", path: "core" } }
         // Only for live charts:
-        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.3.0", path: "ui" }, allow_ffi: true }
+        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.4.0", path: "ui" }, allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }
@@ -163,7 +163,7 @@ scripts/blood check && scripts/blood test
 ```
 
 - `scripts/snapshots.sh` compares the pictures and hover tables in `gallery/` with new ones, checks the documentation site's hover script against the library, and `--accept` replaces `gallery/`. It needs Node.
-- `scripts/check-maths.py` works out groups, stacks, shares, histograms, pies, bubbles, heatmaps and range bands again in Python and compares them with the charts.
+- `scripts/check-maths.py` works out groups, stacks, shares, histograms, pies, bubbles, heatmaps, range bands, box plots, log axes and reference lines again in Python and compares them with the charts.
 - `node docs/check-api.js` compares the API reference with the code.
 - `scripts/look.sh` puts every chart, SVG and live, on one page. On Linux, run `scripts/install-wgpu.sh` first.
 

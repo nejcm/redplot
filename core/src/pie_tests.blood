@@ -205,6 +205,10 @@ test "a donut shows the total of drawn slices in its hole, with z_axis title whe
 
     let full = pie_of(parts([("A", 52.0), ("B", 48.0)])).z_axis(title: "Costs").scene(452.0, 243.0, redplot.light(), redplot.estimate)
     assert !full.shapes.any({ sh => sh is .Text { size, .. } && size == 20.0 })
-    let mixed_hole = pie_of(parts([("A", 50.0)]), .{ hole: 0.6 }).pie(parts([("B", 50.0)]), { r => r.name.clone() }, { r => r.size }).scene(452.0, 243.0, redplot.light(), redplot.estimate)
-    assert !mixed_hole.shapes.any({ sh => sh is .Text { size, .. } && size == 20.0 })
+    for (first_hole, second_hole) in [(0.6f64, 0.0f64), (0.0, 0.6)] {
+        let mixed_hole = pie_of(parts([("A", 50.0)]), .{ hole: first_hole }).pie(parts([("B", 50.0)]), { r => r.name.clone() }, { r => r.size }, hole: second_hole).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+        assert !mixed_hole.shapes.any({ sh => sh is .Text { size, .. } && size == 20.0 })
+    }
+    let huge_donut = pie_of(parts([("A", 1e300), ("B", 1e300)]), .{ hole: 0.6 }).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert huge_donut.shapes.any({ sh => sh is .Text { text, size, .. } && text == "2e300" && size == 20.0 })
 }
