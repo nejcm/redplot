@@ -1,0 +1,98 @@
+namespace demo.hover
+
+// Each row in lines is [repeat, pick_id, pixel_count, ...], with -1 for nothing.
+struct Table { lines: Vec<Vec<i64>>, start: Vec<u64>, picks: Vec<Pick> }
+// next holds pick indices for [Left, Right, Up, Down]; under and over are SVG fragments.
+@derive(std.Json) struct Pick { next: Vec<u64>, layer: u64, rows: Vec<u64>, text: str, under: str, over: str }
+
+fn pick_id(mut found: Vec<redplot.Selection>, sel: redplot.Selection) -> u64 {
+    if found.find_index({ f => f == sel }) is .Some(i) { return i }
+    found.push(sel)
+    found.len() - 1
+}
+
+fn shapes_svg(mut page: redplot.Scene, shapes: Vec<redplot.Shape>) -> str {
+    if shapes.is_empty() { return "" }
+    page.shapes = []
+    let bare = page.svg().len()
+    page.shapes = shapes.clone()
+    let all = page.svg()
+    let tail = "</svg>\n".len()
+    all[bare - tail..all.len() - tail].clone()
+}
+
+fn table(s: redplot.Scene) -> Table {
+    let found: Vec<redplot.Selection> = []
+    let lines: Vec<Vec<i64>> = []
+    for y in 0..s.h.to_u64() + 1 {
+        let line: Vec<i64> = [1]
+        for x in 0..s.w.to_u64() + 1 {
+            let id: i64 = if s.pick(x.to_f64(), y.to_f64()) is .Some(sel) { pick_id(mut found, sel).to_i64() } else { -1 }
+            let n = line.len()
+            if n > 1 && line[n - 2] == id { line[n - 1] += 1 } else { line.push(id); line.push(1) }
+        }
+        let n = lines.len()
+        if n > 0 && lines[n - 1][1..lines[n - 1].len()] == line[1..line.len()] { lines[n - 1][0] += 1 } else { lines.push(move line) }
+    }
+    let arrows: [redplot.Arrow; 4] = [.Left, .Right, .Up, .Down]
+    let start: Vec<u64> = []
+    for a in arrows { if s.step(.None, a) is .Some(sel) { start.push(pick_id(mut found, sel)) } }
+    let picks: Vec<Pick> = []
+    let page = s.clone()
+    // Arrows can reach values no pixel picks, so found grows during the loop.
+    while picks.len() < found.len() {
+        let sel = found[picks.len()]
+        let next = [pick_id(mut found, s.step(.Some(sel), a) ?? sel) for a in arrows]
+        let .Some(h) = s.hover(sel) else { break }
+        picks.push(Pick { next: move next, layer: sel.layer, rows: s.rows(sel), text: h.text.clone(), under: shapes_svg(mut page, h.under), over: shapes_svg(mut page, h.over) })
+    }
+    Table { lines: move lines, start: move start, picks: move picks }
+}
+
+fn table_json(s: redplot.Scene) -> str {
+    let t = table(s)
+    let out = "{\"lines\":${std.json.encode(t.lines)},\n\"start\":${std.json.encode(t.start)},\n\"picks\":[\n"
+    for i in 0..t.picks.len() {
+        if i > 0 { out.push(",\n") }
+        out.push(std.json.encode(t.picks[i]))
+    }
+    if !t.picks.is_empty() { out.push("\n") }
+    out.push("]}\n")
+    out
+}
+
+fn scenes() -> Vec<(str, redplot.Scene)> {
+    let all: Vec<(str, redplot.Scene)> = []
+    for (name, chart) in demo.gallery.charts() {
+        all.push((name.clone(), chart.scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light(), redplot.estimate)))
+        all.push(("$name-dark", chart.scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.dark(), redplot.estimate)))
+    }
+    all
+}
+
+fn answer(s: redplot.Scene, sel: Option<redplot.Selection>) -> str {
+    let .Some(picked) = sel else { return "-" }
+    let .Some(h) = s.hover(picked) else { return "-" }
+    "layer ${picked.layer} rows ${s.rows(picked)} ${h.text}"
+}
+
+/// Prints the library's pick and arrow-key answers for every gallery chart, for `scripts/check-live.mjs`.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let steps: Vec<(str, redplot.Arrow)> = [
+        ("ArrowRight", .Right), ("ArrowUp", .Up), ("ArrowRight", .Right), ("ArrowDown", .Down),
+        ("ArrowRight", .Right), ("ArrowLeft", .Left), ("ArrowDown", .Down),
+    ]
+    for (name, s) in scenes() {
+        let (w, h) = (s.w.to_u64() + 1, s.h.to_u64() + 1)
+        for i in 0u64..400 {
+            let (x, y) = (i * 7919 % w, i * 104729 % h)
+            std.sys.Stdio.write_out("$name\t$x\t$y\t${answer(s, s.pick(x.to_f64(), y.to_f64()))}\n")?
+        }
+        let current: Option<redplot.Selection> = .None
+        for i in 0u64..60 {
+            let (key, arrow) = steps[i % steps.len()]
+            current = s.step(current, arrow)
+            std.sys.Stdio.write_out("$name\t$key\t\t${answer(s, current)}\n")?
+        }
+    }
+}

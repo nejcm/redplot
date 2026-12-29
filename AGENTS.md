@@ -42,7 +42,7 @@ Traps met in this repository:
 - Every colour, width, size and distance of a chart's look belongs in `core/src/style.blood`.
 - SVG and live charts must look the same, apart from the differences `scripts/look.sh` describes. Blood UI paints and blends differently, so read the comments in `ui/src/live.blood` before changing how shapes are drawn or ordered.
 - A chart never fails on bad data. It skips the value and adds a text to `warnings`.
-- `gallery/` is generated. Never edit it by hand, and accept new pictures only after you looked at them. A picture that changed without being meant to is a bug.
+- `gallery/` (pictures and hover tables) is generated. Never edit it by hand, and accept new pictures only after you looked at them. A picture that changed without being meant to is a bug.
 - `scripts/check-maths.py` follows the rules in `docs/charts/`, never the library's code. Keep it independent.
 - Where a docs page includes a `#region`, its code lives in `demo/`, `candle/` or the README and is compiled. Change it there, and prefer this over typing code into a page.
 - A change that users notice needs its page in `docs/`, a line in [CHANGELOG.md](CHANGELOG.md) and, for a public declaration, `docs/api/`.

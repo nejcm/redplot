@@ -1,0 +1,17 @@
+namespace demo.hover
+
+test "shapes written alone are the ones inside the picture" {
+    let s = demo.gallery.bar().scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light(), redplot.estimate)
+    let page = s.clone()
+    let shapes = shapes_svg(mut page, s.shapes)
+    assert shapes.starts_with("<line ") || shapes.starts_with("<rect ") || shapes.starts_with("<text ")
+    assert s.svg().ends_with("$shapes</svg>\n")
+    assert shapes_svg(mut page, []) == ""
+}
+
+test "a table holds the arrows, the stripe and the tooltip" {
+    let t = table(demo.gallery.bar().scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light(), redplot.estimate))
+    assert t.start == [7, 0, 0, 7]
+    assert t.picks[0].under.contains("height=\"247\"") && !t.picks[0].under.contains("<text ")
+    assert t.picks[0].over.contains(">Jan</text>")
+}

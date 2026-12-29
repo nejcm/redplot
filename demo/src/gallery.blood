@@ -376,10 +376,8 @@ fn donut() -> redplot.Chart {
 }
 // #endregion donut
 
-fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out("==> $name.svg\n${c.svg(640.0, 320.0, redplot.light())}")?
-    std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(640.0, 320.0, redplot.dark())}")?
-}
+const WIDTH: f64 = 640.0
+const HEIGHT: f64 = 320.0
 
 fn charts() -> Vec<(str, redplot.Chart)> {
     [
@@ -392,5 +390,9 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     ]
 }
 
-/// Prints every gallery chart. `scripts/snapshots.sh` splits the output into files.
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { show(name, chart)? } }
+/// Prints every gallery chart and its hover table. `scripts/snapshots.sh` splits the output into files.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for (name, s) in demo.hover.scenes() {
+        std.sys.Stdio.write_out("==> $name.svg\n${s.svg()}==> $name.json\n${demo.hover.table_json(s)}")?
+    }
+}

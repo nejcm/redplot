@@ -206,4 +206,9 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     all
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { demo.gallery.show(name, chart)? } }
+fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("==> $name.svg\n${c.svg(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light())}")?
+    std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.dark())}")?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { show(name, chart)? } }
