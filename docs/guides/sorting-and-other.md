@@ -20,6 +20,6 @@ Give every small row the same name, `"Other"`. A [pie](../charts/pie) adds up ro
 
 <<< ../../demo/src/recipes.blood#other
 
-This merges everything under 5% of the total. Because the rows are sorted first, "Other" comes last. A single small row is renamed too, so lower the limit if its name matters.
+This merges everything under 5% of the total. Because the rows are sorted first, "Other" comes last, unless your rows already have a larger "Other" for the small ones to join. A single small row is renamed too, so lower the limit if its name matters. The recipe is for values of zero or more: the total leaves out the rest, as a pie does.
 
-For bars, add `place: .Grouped`, so that rows with the same name [make one bar](../charts/bar#groups-and-stacks).
+For bars, add `place: .Grouped`, so that rows with the same name [make one bar](../charts/bar#groups-and-stacks). If some values are negative, do not merge them: they would cancel out the others.

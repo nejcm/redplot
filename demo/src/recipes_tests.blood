@@ -13,3 +13,10 @@ test "the sorting recipe lists the largest bar first" {
 test "the recipe adds small slices into one Other, after the rest" {
     assert words(small_as_other(mut browsers())) == "Pie chart. Chrome 64 (64%), Safari 23 (23%), Edge 8 (8%), Other 5 (5%)."
 }
+
+test "values the pie leaves out do not change which slices are small" {
+    let rows = browsers()
+    rows.push(Browser { name: "Refunds", visits: -50.0 })
+    rows.push(Browser { name: "Broken", visits: std.f64.NAN })
+    assert words(small_as_other(mut rows)) == "Pie chart. Chrome 64 (64%), Safari 23 (23%), Edge 8 (8%), Other 5 (5%)."
+}
