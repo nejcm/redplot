@@ -43,6 +43,7 @@ Set `horizontal: true` on the first layer to turn the boxes on their side:
 
 - With only a few rows per category, a box hides how many values there are; use [Scatter](./scatter) instead.
 - One value draws a flat line at that value; two values draw a box between the interpolated quartiles with no outliers.
+- The box has round corners, like [bars](./bar#good-to-know). If the first and third quartiles are equal, there is only the median line.
 - The y axis does not have to include zero.
 - `.None` as y is left out without a warning, and the category keeps its place.
 - Hovering a box shows all five numbers from upper whisker to lower whisker, and clicking it gives every row of that x and series, outliers included. Clicking an outlier gives its own row.

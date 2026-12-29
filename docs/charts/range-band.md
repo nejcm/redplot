@@ -2,7 +2,7 @@
 
 `.range_band` fills the space between two values, with a thin line along both edges, such as a forecast with its uncertainty.
 
-<Chart name="range-band" alt="A blue range band around a forecast line over ten months" />
+<Chart name="range-band" alt="A violet range band around a forecast line over ten months" />
 
 <<< ../../demo/src/gallery.blood#range-band
 
@@ -25,6 +25,7 @@ Range bands always overlap, so `place` other than `.Overlaid` is ignored with a 
 ## Good to know
 
 - Bands and lines count their dashes apart, so a band and its line are both solid, and with `by` each pair shares its colour, dash and legend entry.
+- The fill is equally strong everywhere. It does not fade as a plain [area](./area) does.
 - The y axis does not have to include zero.
 - A missing `from` or `to` splits the band. A single point between gaps shows both ends as dots.
 - `from` may be above `to`. The tooltip keeps the order you give them, as in `48.4 to 66.2`, or one value if both are equal, and the hover dot sits on `to`. If every point of a band starts at zero, it shows only `to`.

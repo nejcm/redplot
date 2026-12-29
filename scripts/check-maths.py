@@ -10,13 +10,14 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from decimal import Decimal
 from fractions import Fraction
-from math import atan2, ceil, floor, hypot, log10, log2, pi, sqrt
+from math import asin, atan2, ceil, floor, hypot, log10, log2, pi, sqrt
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NEAR = 0.02  # an SVG has two decimals
 NEAR_X = 0.05  # places along x are worked out from several of them
 NEAR_ARC = 0.07  # pie arcs stay within 0.05 px of the circle plus two SVG decimals
+CORNER = 5  # the most a slice's corners are rounded
 GAP = 2  # the most a part is shortened where it meets the one before it
 INSET = 1  # the most a bar is narrower than its place, on each side
 WIDTH_FACTOR = Fraction("1.6")
@@ -208,7 +209,7 @@ def circle_through(p1, p2, p3):
     (x1, y1), (x2, y2), (x3, y3) = p1, p2, p3
     d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
     if d == 0:
-        raise ValueError("three outer corners of the largest slice lie on one line")
+        raise ValueError("three outer points of the largest slice lie on one line")
     s1, s2, s3 = x1 * x1 + y1 * y1, x2 * x2 + y2 * y2, x3 * x3 + y3 * y3
     cx = float((s1 * (y2 - y3) + s2 * (y3 - y1) + s3 * (y1 - y2)) / d)
     cy = float((s1 * (x3 - x2) + s2 * (x1 - x3) + s3 * (x2 - x1)) / d)
@@ -250,7 +251,7 @@ def check_pie(lines, svg, hole):
         return
     parts = [(colour, *split_slice(c)) for colour, c in slices]
     biggest = max(parts, key=lambda p: len(p[1]))[1]
-    cx, cy, radius = circle_through(biggest[0], biggest[len(biggest) // 2], biggest[-1])
+    cx, cy, radius = circle_through(*(biggest[len(biggest) * k // 4] for k in (1, 2, 3)))
     cw = lambda pt: atan2(float(pt[0]) - cx, -(float(pt[1]) - cy)) % (2 * pi)
     angle_err = lambda got, want: abs((got - want + pi) % (2 * pi) - pi) * radius
     cum = Fraction(0)
@@ -258,15 +259,17 @@ def check_pie(lines, svg, hole):
         counts["slices"] += 1
         if name in key_by_name:
             expect(colour == key_by_name[name], f"{name} slice has colour {colour}, not legend key {key_by_name[name]}")
-        for x, y in outer:
-            r = hypot(float(x) - cx, float(y) - cy)
-            expect(abs(r - radius) <= NEAR_ARC, f"{name} outer corner at radius {r:.2f}, not {radius:.2f}")
-        for x, y in inner:
-            r = hypot(float(x) - cx, float(y) - cy)
-            want_r = float(hole) * radius
-            expect(abs(r - want_r) <= NEAR_ARC, f"{name} inner corner at radius {r:.2f}, not {want_r:.2f}")
         a0 = 2 * pi * float(cum / total)
         a1 = 2 * pi * float((cum + val) / total)
+        # A round corner touches the side of its slice and the circle, and lies between them.
+        for what, edge, points, far in (("outer", radius, outer, radius - CORNER), ("inner", float(hole) * radius, inner, float(hole) * radius + CORNER)):
+            bend = asin(CORNER / far) if edge and len(active) > 1 else 0
+            low, high = sorted((edge, sqrt(far**2 - CORNER**2) if bend else edge))
+            for pt in points:
+                r, side = hypot(float(pt[0]) - cx, float(pt[1]) - cy), min(cw(pt) - a0, a1 - cw(pt))
+                near_corner = bend and (side < bend or side > a1 - a0 - bend)
+                fits = low - NEAR_ARC <= r <= high + NEAR_ARC if near_corner else abs(r - edge) <= NEAR_ARC
+                expect(fits, f"{name} {what} point at radius {r:.2f}, not {edge:.2f}")
         expect(angle_err(cw(outer[0]), a0) <= 0.1, f"{name} starts at {cw(outer[0]):.4f} rad, not {a0:.4f}")
         expect(angle_err(cw(outer[-1]), a1) <= 0.1, f"{name} ends at {cw(outer[-1]):.4f} rad, not {a1:.4f}")
         mid_sweep = (cw(outer[len(outer) // 2]) - a0) % (2 * pi)
@@ -465,13 +468,12 @@ def check_box(lines, svg, across):
             grouped.setdefault((name, cat), []).append(y)
     middles = sorted(at[c] for c in places)
     gap = min((b - a for a, b in zip(middles, middles[1:])), default=float("inf"))
-    fills = [s[2] for s in drawn if s[0] == "rect" and s[1] not in key_colours and s[6] not in key_colours and not close(s[2][1][1] - s[2][1][0], 1)]
     seat = None
     for i, (name, colour) in enumerate(zip(names, key_colours)):
         medians = [s[2] for s in drawn if s[0] == "path" and not s[3] and s[1] == colour and s[5] == Fraction("2.5")]
-        outlines = [s[2] for s in drawn if s[0] == "path" and not s[3] and s[1] == colour and s[5] == Fraction(1) and len(s[2]) == 5]
+        boxes = [s[2] for s in drawn if s[0] == "rect" and s[6] == colour and s[5] == Fraction(1)]
         whiskers = [s[2] for s in drawn if s[0] == "path" and not s[3] and s[1] == colour and s[5] == Fraction(1) and len(s[2]) == 2]
-        dots = [s[2] for s in drawn if s[0] == "rect" and (s[1] == colour or s[6] == colour)]
+        dots = [s[2] for s in drawn if s[0] == "rect" and (s[1] == colour or s[6] == colour) and s[2] not in boxes]
         wanted = sorted((at[c], c, *box_summary(grouped[name, c])) for c in places if (name, c) in grouped)
         if len(medians) != len(wanted):
             expect(False, f"{name} has {len(medians)} boxes, not {len(wanted)}")
@@ -491,29 +493,16 @@ def check_box(lines, svg, across):
             expect(close(mid_a - middle, step * (seat or 0), NEAR_X), f"{what} sits {float(mid_a - middle):.2f} from category centre")
             expect(close(pts[0][1], pixel(q2)) and close(pts[1][1], pixel(q2)), f"{what} median is at {float(pts[0][1])}, not {float(pixel(q2)):.2f}")
             want_box = sorted((pixel(q1), pixel(q3)))
-            near_outlines = [o for o in outlines if close((min(p[0] for p in o) + max(p[0] for p in o)) / 2, mid_a, NEAR_X)]
-            near_fills = [f for f in fills if close((f[0][0] + f[0][1]) / 2, mid_a, NEAR_X)]
+            near_boxes = [b for b in boxes if close((b[0][0] + b[0][1]) / 2, mid_a, NEAR_X)]
             if q1 != q3:
-                if len(near_outlines) != 1:
-                    expect(False, f"{what} has {len(near_outlines)} box outlines, not 1")
+                if len(near_boxes) != 1:
+                    expect(False, f"{what} has {len(near_boxes)} boxes, not 1")
                 else:
-                    o = near_outlines[0]
-                    oa = (min(p[0] for p in o), max(p[0] for p in o))
-                    ov = (min(p[1] for p in o), max(p[1] for p in o))
-                    expect(close(oa[0], a0) and close(oa[1], a1), f"{what} outline width does not match median")
-                    expect(close(ov[0], want_box[0]) and close(ov[1], want_box[1]), f"{what} box runs {float(ov[0])}..{float(ov[1])}, not {float(want_box[0]):.2f}..{float(want_box[1]):.2f}")
-                if len(near_fills) != 1:
-                    expect(False, f"{what} has {len(near_fills)} filled box rects, not 1")
-                else:
-                    fa, fv = near_fills[0]
-                    expect(close(fa[0], a0) and close(fa[1], a1), f"{what} fill width does not match median")
-                    expect(close(fv[0], want_box[0]) and close(fv[1], want_box[1]), f"{what} fill runs {float(fv[0])}..{float(fv[1])}, not {float(want_box[0]):.2f}..{float(want_box[1]):.2f}")
+                    ba, bv = near_boxes[0]
+                    expect(close(ba[0], a0) and close(ba[1], a1), f"{what} box width does not match median")
+                    expect(close(bv[0], want_box[0]) and close(bv[1], want_box[1]), f"{what} box runs {float(bv[0])}..{float(bv[1])}, not {float(want_box[0]):.2f}..{float(want_box[1]):.2f}")
             else:
-                for o in near_outlines:
-                    ov = (min(p[1] for p in o), max(p[1] for p in o))
-                    expect(close(ov[0], want_box[0]) and close(ov[1], want_box[1]), f"{what} flat box outline at {float(ov[0])}..{float(ov[1])}")
-                for _, fv in near_fills:
-                    expect(close(fv[0], want_box[0]) and close(fv[1], want_box[1]), f"{what} flat box fill at {float(fv[0])}..{float(fv[1])}")
+                expect(not near_boxes, f"{what} has a box, though its quartiles are equal")
             want_w = []
             if lo_w < q1:
                 want_w.append(sorted((pixel(lo_w), pixel(q1))))

@@ -198,6 +198,17 @@ fn theme_from_json(chart: redplot.Chart) -> str fails { std.json.Bad } {
     svg
 }
 
+// #region theme-file
+// Returns what is wrong with the file, or "". The chart keeps its old look if the settings are wrong.
+fn load_look(mut live: redplot.ui.Live, path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Fs.read_text(path)?
+    try {
+        live.restyle(std.json.decode<redplot.Theme>(text)?.style())
+        ""
+    } catch { bad => bad.format_in(text) }
+}
+// #endregion theme-file
+
 fn svg_resize(chart: redplot.Chart) -> str {
     // #region svg-resize
     let svg = chart.svg(640.0, 320.0, redplot.light(), resize: true)

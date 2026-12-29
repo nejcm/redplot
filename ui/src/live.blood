@@ -107,7 +107,7 @@ priv fn add_tris(mut out: Vec<ui.engine.TriInst>, s: redplot.Shape, page: redplo
             if dash.len() == 0 { add_path(mut out, pts, own, width, inner, dense) }
             else { for piece in dashes(pts, dash) { add_path(mut out, piece, own, width, inner, dense) } }
         }
-        .Area { upper, lower, fill } => { add_area(mut out, upper, lower, tint(fill, page)) }
+        .Area { upper, lower, fill, fade } => { add_area(mut out, upper, lower, fill, fade, page) }
         .Rect { .. } | .Text { .. } => {}
     }
 }
@@ -258,6 +258,14 @@ priv fn tint(ink: redplot.Rgba, page: redplot.Rgba) -> ui.Color {
     ui.Color { r: (seen.r - back.r * (1.0 - a)) / a, g: (seen.g - back.g * (1.0 - a)) / a, b: (seen.b - back.b * (1.0 - a)) / a, a }
 }
 
+// How much of a fill shows at a point, as in the SVG's gradient.
+priv fn ink_at(at: redplot.Pt, fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)>, page: redplot.Rgba) -> ui.Color {
+    let .Some((full, clear)) = fade else { return tint(fill, page) }
+    let (x, y) = (full.x - clear.x, full.y - clear.y)
+    let share = std.f64.min(std.f64.abs((at.x - clear.x) * x + (at.y - clear.y) * y) / (x * x + y * y), 1.0)
+    tint(redplot.Rgba { a: fill.a * share.to_f32(), ..fill }, page)
+}
+
 priv fn blend(ink: u8, share: f64, page: u8) -> u8 { std.f64.round(ink.to_f64() * share + page.to_f64() * (1.0 - share)).to_u8() }
 
 // The drawn pieces of a dashed line, each with the bends that lie in it.
@@ -335,9 +343,10 @@ priv fn overlap(a: redplot.Pt, bend: redplot.Pt, b: redplot.Pt, half: f64) -> f6
     half * std.f64.max(std.f64.abs(x0 * y1 - y0 * x1) / (std.f64.hypot(x0, y0) * std.f64.hypot(x1, y1) + dot), 0.25)
 }
 
-priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], ink: ui.Color) {
+priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)>, page: redplot.Rgba) {
     let n = std.num.min(upper.len, lower.len)
-    if ink.a >= 1.0 {
+    if fill.a >= 1.0 && fade is .None {
+        let ink = color(fill)
         for i in 1..n {
             let (a, b, la, lb) = (upper[i - 1], upper[i], lower[i - 1], lower[i])
             // Metal and Direct3D evaluate sharp edges from each edge's first vertex, so neighbours must share that vertex or float32 rounding can drop pixels on the edge.
@@ -354,8 +363,10 @@ priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [r
     }
     for i in 1..n {
         let pieces = band(upper[i - 1], upper[i], lower[i - 1], lower[i])
-        out.push(tri(pieces[0][0], pieces[0][1], pieces[0][2], ink, ink, ink, ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA))
-        out.push(tri(pieces[1][0], pieces[1][1], pieces[1][2], ink, ink, ink, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA))
+        for (piece, sharp) in [(pieces[0], ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA), (pieces[1], ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA)] {
+            let inks = [ink_at(at, fill, fade, page) for at in piece]
+            out.push(tri(piece[0], piece[1], piece[2], inks[0], inks[1], inks[2], sharp))
+        }
     }
 }
 

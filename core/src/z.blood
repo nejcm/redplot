@@ -16,7 +16,7 @@ priv fn blend_of(stops: [redplot.Rgba; 5], share: f64) -> redplot.Rgba {
     mix(stops[i + 1], at - i.to_f64(), stops[i])
 }
 
-// The left, top, width and height of a cell, and how much of its right and lower side stays free.
+// The left, top, width and height of a cell's place, and how much of both stays free.
 priv fn cell_of(p: Plot, at: redplot.At, style: redplot.Style) -> Option<((f64, f64, f64, f64), f64)> {
     if p.y_names.len() == 0 { return .None }
     let .Some(px) = pixel_of(p, at) else { return .None }
@@ -24,24 +24,34 @@ priv fn cell_of(p: Plot, at: redplot.At, style: redplot.Style) -> Option<((f64, 
     let half_h = p.h / p.y_names.len().to_f64() / 2.0
     // Whole pixels, so that no seam shows between neighbours; both must round their shared edge alike.
     let (left, right, top, bottom) = (std.f64.round(px.x - half_w + SLACK), std.f64.round(px.x + half_w + SLACK), std.f64.round(px.y - half_h + SLACK), std.f64.round(px.y + half_h + SLACK))
-    let gap = if std.f64.min(2.0 * half_w, 2.0 * half_h) >= style.cell_gap_min { style.cell_gap } else { 0.0 }
+    let gap = std.f64.min(style.cell_gap, std.f64.floor(2.0 * std.f64.min(half_w, half_h) * style.cell_gap_share))
     .Some(((left, top, std.f64.max(right - left, 1.0), std.f64.max(bottom - top, 1.0)), gap))
 }
 
-priv fn cell_edge(p: Plot, t: Placed) -> Vec<redplot.Pt> {
+priv fn cell_rect(place: (f64, f64, f64, f64), gap: f64) -> (f64, f64, f64, f64) {
+    let (x, y, w, h) = place
+    let side = gap / 2.0
+    (x + side, y + side, w - gap, h - gap)
+}
+
+priv fn cell_frame(p: Plot, t: Placed, style: redplot.Style) -> Vec<redplot.Shape> {
     let .Some((from, to)) = t.bar else { return [] }
-    [turn(p, from, t.low), turn(p, to, t.low), turn(p, to, t.high), turn(p, from, t.high), turn(p, from, t.low)]
+    let (a, b, line) = (turn(p, from, t.low), turn(p, to, t.high), style.picked_line)
+    let round = if t.gap > 0.0 { t.gap * style.cell_corner + line / 2.0 } else { 0.0 }
+    let (x, y, w, h) = cell_rect((std.f64.min(a.x, b.x), std.f64.min(a.y, b.y), std.f64.abs(b.x - a.x), std.f64.abs(b.y - a.y)), t.gap)
+    [Shape.rect(x - line / 2.0, y - line / 2.0, w + line, h + line, Rgba { a: 0.0, ..style.background }, radius: round, border: line, border_ink: .Some(style.text))]
 }
 
 // Writes a layer's values into its cells if every one of them has room.
 priv fn add_numbers(mut out: Vec<redplot.Shape>, l: redplot.Layer, p: Plot, style: redplot.Style, measure: (str, f64, bool) -> f64) {
     let texts: Vec<redplot.Shape> = []
     for m in l.marks {
-        if m is .Cell { at, z } && z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some(((x, y, w, h), gap)) {
-            if h - gap < style.label_line { return }
+        if m is .Cell { at, z } && z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some((place, gap)) {
+            let (x, y, w, h) = cell_rect(place, gap)
+            if h < style.label_line { return }
             let text = z_text(p.z, p.z_format, p.numbers, n)
-            if measure(text, style.label_size, false) + 2.0 * style.bar_label_pad > w - gap { return }
-            texts.push(Shape.text(x + (w - gap) / 2.0, y + (h - gap) / 2.0, text, style.label_size, readable_on(shade(p, n, style), black()), align: .Center))
+            if measure(text, style.label_size, false) + 2.0 * style.bar_label_pad > w { return }
+            texts.push(Shape.text(x + w / 2.0, y + h / 2.0, text, style.label_size, readable_on(shade(p, n, style), black()), align: .Center))
         }
     }
     out.append_move(move texts)
@@ -79,10 +89,11 @@ priv fn add_bubbles(mut out: Vec<redplot.Shape>, c: redplot.Chart, p: Plot, look
 priv fn spot_z(p: Plot, t: redplot.Target, way: Way, j: u64, z: f64, px: redplot.Pt, style: redplot.Style) -> Option<(Spot, Placed)> {
     if !usable(z) { return .None }
     if t.at.y is .Cat { name, .. } {
-        let .Some(((x, y, w, h), _gap)) = cell_of(p, t.at, style) else { return .None }
+        let .Some(((x, y, w, h), gap)) = cell_of(p, t.at, style) else { return .None }
         let own = placed_as(t, way, .None, rows_of(t), .Some((x, x + w)), y, y + h)
         own.z = .Some(z)
         own.line = name.clone()
+        own.gap = gap
         own.ink = .Some(shade(p, z, style))
         return .Some((Spot { target: j, px, along: px.x, x: t.at.x.clone(), value: z, row: t.row, dot: false }, move own))
     }

@@ -35,4 +35,5 @@ Pies work best for a few parts of one whole whose shares are far apart. Prefer a
 - Slice names and shares stand on each slice where they fit, falling back to the name alone or nothing. The legend appears from two slices on and lists as many slices with their share to one decimal as fit; a very long name is cut at the end.
 - Zero rows draw no slice and cannot be selected, but stay in the legend as `0%`. Negative values are skipped with a [warning](../guides/missing-data#warnings), and `.None` adds nothing.
 - A pie has no axes and cannot share its chart with other chart types. Two `.pie` calls combine into one circle.
-- A slice thinner than its separating outline disappears under it, while staying in the legend, tooltips and keyboard navigation.
+- Slices are 2 pixels apart. Their outer corners are round, and in a donut the inner ones too. Small slices get smaller corners, and a single full circle has none.
+- A slice thinner than the gap beside it disappears, while staying in the legend, tooltips and keyboard navigation.

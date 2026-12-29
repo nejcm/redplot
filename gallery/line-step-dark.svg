@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
 <title>Price of a kilowatt-hour through the day</title>
 <desc>Line chart. Series: Electricity (7 rows). x axis: 0 h to 24 h, y axis: $0.0 to $0.5.</desc>
-<rect x="0" y="0" width="640" height="320" fill="#0f172a"/>
-<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Price of a kilowatt-hour through the day</text>
-<rect x="44.2" y="289" width="579.7" height="1" fill="#283042"/>
-<rect x="44.2" y="239" width="579.7" height="1" fill="#283042"/>
-<rect x="44.2" y="190" width="579.7" height="1" fill="#283042"/>
-<rect x="44.2" y="140" width="579.7" height="1" fill="#283042"/>
-<rect x="44.2" y="91" width="579.7" height="1" fill="#283042"/>
-<rect x="44.2" y="42" width="579.7" height="1" fill="#283042"/>
-<text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">$0.0</text>
-<text x="36.2" y="243.45" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">$0.1</text>
-<text x="36.2" y="194.05" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">$0.2</text>
-<text x="36.2" y="144.65" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">$0.3</text>
-<text x="36.2" y="95.25" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">$0.4</text>
-<text x="36.2" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">$0.5</text>
-<path d="M44.2 229.72L189.13 229.72L189.13 185.26L261.59 185.26L261.59 121.04L334.05 121.04L334.05 160.56L454.82 160.56L454.82 86.46L551.44 86.46L551.44 200.08L623.9 200.08L623.9 229.72" fill="none" stroke-linejoin="round" stroke="#60a5fa" stroke-width="2"/>
-<text x="44.2" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">0 h</text>
-<text x="92.51" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">2 h</text>
-<text x="140.82" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">4 h</text>
-<text x="189.13" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">6 h</text>
-<text x="237.43" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">8 h</text>
-<text x="285.74" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">10 h</text>
-<text x="334.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">12 h</text>
-<text x="382.36" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">14 h</text>
-<text x="430.67" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">16 h</text>
-<text x="478.98" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">18 h</text>
-<text x="527.28" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">20 h</text>
-<text x="575.59" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">22 h</text>
-<text x="623.9" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">24 h</text>
+<rect x="0" y="0" width="640" height="320" fill="#22201f"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Price of a kilowatt-hour through the day</text>
+<rect x="44.2" y="289" width="579.7" height="1" fill="#32302e"/>
+<rect x="44.2" y="239" width="579.7" height="1" fill="#32302e"/>
+<rect x="44.2" y="190" width="579.7" height="1" fill="#32302e"/>
+<rect x="44.2" y="140" width="579.7" height="1" fill="#32302e"/>
+<rect x="44.2" y="91" width="579.7" height="1" fill="#32302e"/>
+<rect x="44.2" y="42" width="579.7" height="1" fill="#32302e"/>
+<text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$0.0</text>
+<text x="36.2" y="243.45" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$0.1</text>
+<text x="36.2" y="194.05" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$0.2</text>
+<text x="36.2" y="144.65" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$0.3</text>
+<text x="36.2" y="95.25" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$0.4</text>
+<text x="36.2" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$0.5</text>
+<path d="M44.2 229.72L189.13 229.72L189.13 185.26L261.59 185.26L261.59 121.04L334.05 121.04L334.05 160.56L454.82 160.56L454.82 86.46L551.44 86.46L551.44 200.08L623.9 200.08L623.9 229.72" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<text x="44.2" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">0 h</text>
+<text x="92.51" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">2 h</text>
+<text x="140.82" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">4 h</text>
+<text x="189.13" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">6 h</text>
+<text x="237.43" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">8 h</text>
+<text x="285.74" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">10 h</text>
+<text x="334.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">12 h</text>
+<text x="382.36" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">14 h</text>
+<text x="430.67" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">16 h</text>
+<text x="478.98" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">18 h</text>
+<text x="527.28" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">20 h</text>
+<text x="575.59" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">22 h</text>
+<text x="623.9" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">24 h</text>
 </svg>

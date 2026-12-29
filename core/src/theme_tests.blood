@@ -22,20 +22,20 @@ test "theme settings reach the SVG after the page and text colours are mixed" {
     assert svg.contains("rx=\"4\" fill=\"#8f61f0\"")
     assert svg.contains("font-family=\"A &amp; &quot;B&quot;\"")
     assert svg.contains("stroke=\"#ee6c4d\" stroke-width=\"3\"")
-    assert svg.contains("fill=\"#ee6c4d\" fill-opacity=\"0.65\"")
+    assert svg.contains("stop-color=\"#ee6c4d\" stop-opacity=\"0.65\"")
     assert std.json.encode(theme.series) == r##"["#8f61f0","#ee6c4d"]"##
 }
 
 test "one page colour comes from the base and brightness picks the series and heatmap" {
     let night = Theme { background: .Some(Rgba { r: 0, g: 0, b: 0 }) }.style()
     let svg = two_bars().title("Sales").svg(400.0, 200.0, night)
-    assert svg.contains("fill=\"#0f172a\">Sales</text>") && svg.contains("fill=\"#090e19\">Feb</text>")
-    assert svg.contains("fill=\"#60a5fa\"") && svg.contains("fill=\"#020305\"")
-    assert night.one_way[0] == Rgba { r: 35, g: 52, b: 87 }
+    assert svg.contains("fill=\"#111113\">Sales</text>") && svg.contains("fill=\"#0a0a0b\">Feb</text>")
+    assert svg.contains("fill=\"#8f61f0\"") && svg.contains("fill=\"#010101\"")
+    assert night.one_way[0] == Rgba { r: 54, g: 42, b: 85 }
     let day = Theme { base: .Dark, text: .Some(Rgba { r: 0, g: 0, b: 0 }) }.style()
-    assert day.background() == Rgba { r: 15, g: 23, b: 42 }
+    assert day.background() == Rgba { r: 34, g: 32, b: 31 }
     assert day.two_ways[0] == Rgba { r: 154, g: 52, b: 18 }
-    assert two_bars().svg(400.0, 200.0, day).contains("fill=\"#2563eb\"")
+    assert two_bars().svg(400.0, 200.0, day).contains("fill=\"#8f61f0\"")
 }
 
 test "theme colours are opaque except for series which blend with the page" {
@@ -50,12 +50,12 @@ test "theme colours are opaque except for series which blend with the page" {
 test "invalid sizes keep their defaults and area opacity stops at zero and one" {
     for size in [1e300f64, std.f64.INFINITY, 10000001.0] {
         let large = Theme { line_width: .Some(size), bar_radius: .Some(size) }.style()
-        assert large.line_width == 2.0 && large.bar_radius == 0.0
+        assert large.line_width == 2.0 && large.bar_radius == 5.0
     }
     let s = Theme { line_width: .Some(0.0), bar_radius: .Some(-1.0), area_opacity: .Some(std.f64.NAN) }.style()
-    assert s.line_width == 2.0 && s.bar_radius == 0.0 && s.area_opacity == 0.2
+    assert s.line_width == 2.0 && s.bar_radius == 5.0 && s.area_opacity == 0.28
     let bad = Theme { line_width: .Some(std.f64.NAN), bar_radius: .Some(std.f64.NAN), area_opacity: .Some(-0.5) }.style()
-    assert bad.line_width == 2.0 && bad.bar_radius == 0.0 && bad.area_opacity == 0.0
+    assert bad.line_width == 2.0 && bad.bar_radius == 5.0 && bad.area_opacity == 0.0
     assert Theme { area_opacity: .Some(1.5) }.style().area_opacity == 1.0
 }
 

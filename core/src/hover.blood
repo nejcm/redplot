@@ -247,7 +247,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     }
     let r = if s.plot.bare { st.bare_margin } else { st.picked_radius }
     let over: Vec<redplot.Shape> = if inside && own is .Some(t) {
-        if s.plot.round is .Some(round) { slice_edges(round, t, st.text, st.picked_line) } else { [Shape.path(cell_edge(s.plot, t), st.text, st.picked_line)] }
+        if s.plot.round is .Some(round) { slice_edges(round, t, st.text, st.picked_line) } else { cell_frame(s.plot, t, st) }
     } else if own is .Some(t) && t.radius > 0.0 {
         let r = t.radius + st.picked_line
         [Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, Rgba { a: 0.0, ..st.background }, radius: r, border: st.picked_line, border_ink: .Some(st.text))]

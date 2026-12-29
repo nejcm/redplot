@@ -8,7 +8,7 @@
 
 It takes three functions: `x`, `y` (as text) and the value. Use [`z_axis`](../guides/axes#values-off-the-axes) to set the title, scale ends and number format of the colours.
 
-When no value lies on the other side of zero, the scale runs from light to dark in light mode and from dark to light in dark mode, so larger values stand out more from the page.
+When no value lies on the other side of zero, the scale is violet. It runs from light to dark in light mode and from dark to light in dark mode, so larger values stand out more from the page.
 
 ## Two-way colours
 
@@ -39,6 +39,7 @@ By default the colour scale runs from the smallest value in the data to the larg
 
 - Rows keep the order in which they first appear, with the first row at the top.
 - Values are written into the cells if every number fits; otherwise none are, and the tooltip shows six significant digits, or more when the range is narrow. Numbers inside cells are rounded to three digits of the range, never cutting the whole part.
+- Cells have round corners and lie 2 pixels apart. Cells under 16 pixels are 1 pixel apart, and those under 8 pixels touch and are square.
 - `.legend(false)` hides the colour strip above the grid.
 - A heatmap sets the y axis to categories. Adding another built-in chart layer skips its numeric y values with a warning; two `.heatmap` calls share one grid and one colour scale, with the later layer on top where cells overlap.
 - Without numbers in the cells, colour only shows values roughly; rely on the tooltip for six significant digits, or more when the range is narrow.

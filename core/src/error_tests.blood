@@ -13,12 +13,12 @@ test "horizontal error bars sit on their own grouped bars and extend the axis" {
     let s = prepared(redplot.new().legend(false).margins(left: .Some(40.0), right: .Some(12.0))
         .bar(rows, { _ => "Jan" }, { y => y }, place: .Grouped, horizontal: true, error_bar: { _ => .Some((2.0, 6.0)) })
         .bar(rows, { _ => "Jan" }, { y => y }, place: .Grouped, color: .Some(GREEN), error_bar: { _ => .Some((8.0, 3.0)) }))
-    assert boxes(s, BLUE) == [(40.0, 33.0, 200.0, 78.0)]
-    assert boxes(s, GREEN) == [(40.0, 113.0, 200.0, 78.0)]
+    assert boxes(s, BLUE) == [(40.0, 43.0, 200.0, 68.0)]
+    assert boxes(s, GREEN) == [(40.0, 113.0, 200.0, 68.0)]
     let paths = error_paths(s)
     assert paths.len() == 2
-    assert paths[0] == [Pt { x: 140.0, y: 68.0 }, Pt { x: 140.0, y: 76.0 }, Pt { x: 140.0, y: 72.0 }, Pt { x: 340.0, y: 72.0 }, Pt { x: 340.0, y: 68.0 }, Pt { x: 340.0, y: 76.0 }]
-    assert paths[1] == [Pt { x: 190.0, y: 148.0 }, Pt { x: 190.0, y: 156.0 }, Pt { x: 190.0, y: 152.0 }, Pt { x: 440.0, y: 152.0 }, Pt { x: 440.0, y: 148.0 }, Pt { x: 440.0, y: 156.0 }]
+    assert paths[0] == [Pt { x: 140.0, y: 73.0 }, Pt { x: 140.0, y: 81.0 }, Pt { x: 140.0, y: 77.0 }, Pt { x: 340.0, y: 77.0 }, Pt { x: 340.0, y: 73.0 }, Pt { x: 340.0, y: 81.0 }]
+    assert paths[1] == [Pt { x: 190.0, y: 143.0 }, Pt { x: 190.0, y: 151.0 }, Pt { x: 190.0, y: 147.0 }, Pt { x: 440.0, y: 147.0 }, Pt { x: 440.0, y: 143.0 }, Pt { x: 440.0, y: 151.0 }]
     assert s.description().contains("x axis: 0 to 8")
 }
 
@@ -69,7 +69,7 @@ test "bar names stay clear of error bars inside and beyond the bar" {
     }
     assert names == [("Drug", 192.0), ("Placebo", 65.0)]
     let lit = c.scene(452.0, 243.0, light(), estimate, highlight: .Some(Selection { layer: 0, target: 0 }))
-    let pale = Rgba { r: 183, g: 185, b: 191, a: 1.0 }
+    let pale = Rgba { r: 184, g: 184, b: 184, a: 1.0 }
     assert lit.shapes.any({ s => s is .Path { width, ink, .. } && width == 1.5 && ink == pale })
     assert lit.shapes.any({ s => s is .Text { text, ink, .. } && text == "Placebo" && ink == pale })
 }
@@ -96,10 +96,10 @@ test "a narrow bar keeps its error bar without an edge and limits the cap to its
     let s = prepared(redplot.new().legend(false).bar(rows, { i => "$i" }, { _ => 4.0f64 }, error_bar: { _ => .Some((2.0, 6.0)) }))
     assert error_edges(s).len() == 0
     let exact = redplot.new().legend(false).margins(left: .Some(40.0), right: .Some(22.0))
-        .bar(rows[0..27], { i => "$i" }, { _ => 4.0f64 }, error_bar: { _ => .Some((2.0, 6.0)) })
-    assert error_edges(prepared(exact)).len() == 81
+        .bar(rows[0..24], { i => "$i" }, { _ => 4.0f64 }, error_bar: { _ => .Some((2.0, 6.0)) })
+    assert error_edges(prepared(exact)).len() == 72
     let paths = error_paths(s)
     assert paths.len() == 40
-    assert bars(s)[0].1 == 7.0
-    assert paths[0][0].x == 41.5 && paths[0][1].x == 48.5
+    assert bars(s)[0].1 == 6.0
+    assert paths[0][0].x == 42.0 && paths[0][1].x == 48.0
 }

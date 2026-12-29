@@ -6,7 +6,7 @@ struct Dot { x: f64, y: f64 }
 struct ShopSale { month: str, shop: str, revenue: f64 }
 struct Visit { day: str, week: i64, count: u64, score: Option<f64> }
 
-const BLUE: redplot.Rgba = Rgba { r: 37, g: 99, b: 235, a: 1.0 }
+const BLUE: redplot.Rgba = Rgba { r: 143, g: 97, b: 240, a: 1.0 }
 const LONG: str = "A name that is far wider than the 452 pixels of a prepared chart, whatever its font"
 
 fn sales() -> Vec<Sale> {
@@ -56,7 +56,7 @@ test "a bar and a line share one category axis" {
             .Area { .. } | .Text { .. } => {}
         }
     }
-    assert bars == [(46.0, 112.0, 88.0, 100.0), (146.0, 12.0, 88.0, 200.0), (246.0, 162.0, 88.0, 50.0), (346.0, 62.0, 88.0, 150.0)]
+    assert bars == [(51.0, 112.0, 78.0, 100.0), (151.0, 12.0, 78.0, 200.0), (251.0, 162.0, 78.0, 50.0), (351.0, 62.0, 78.0, 150.0)]
     assert line == [Pt { x: 190.0, y: 62.0 }, Pt { x: 390.0, y: 112.0 }]
     assert texts(s.shapes, .Center) == ["Jan", "Feb", "Mar", "Apr"]
 }
@@ -64,7 +64,7 @@ test "a bar and a line share one category axis" {
 test "bars on a number axis are as wide as their spacing allows" {
     let rows: Vec<Dot> = [Dot { x: 2020.0, y: 1.0 }, Dot { x: 2021.0, y: 2.0 }, Dot { x: 2023.0, y: 3.0 }]
     let s = prepared(redplot.new().bar(rows, { r => r.x }, { r => r.y }))
-    assert bars(s) == [(46.0, 88.0), (146.0, 88.0), (346.0, 88.0)]
+    assert bars(s) == [(51.0, 78.0), (151.0, 78.0), (351.0, 78.0)]
 }
 
 fn added(start: f64, step: f64, count: u64) -> Vec<f64> {
@@ -118,9 +118,9 @@ test "ticks stay round when another layer goes beyond the bars" {
 test "bars at repeated, very close or lone x values are neither too thin nor too wide" {
     let line: Vec<Dot> = [Dot { x: 0.0, y: 1.0 }, Dot { x: 0.002, y: 1.0 }]
     let cases: Vec<(Vec<f64>, f64)> = [
-        ([3.0, 1.0, 3.0, 2.0, 1.0], 118.0), ([1.0, 2.0, 3.0, 3.0 + 1e-14], 118.0), ([0.0, 0.001, 1000.0], 1.0), ([5.0, 5.0], 358.0), ([1.7e12], 358.0),
-        ([-1e300, 1e300], 178.0), ([0.3, 0.1 + 0.2], 358.0),
-        ([1.7e12, 1.7e12 + 1.0], 178.0), ([1.7e12, 1.7e12 + 1.0, 1.7e12 + 10.0], 31.0), ([1.7e9, 1.7e9 + 0.001], 178.0), ([5000000000000001.0, 5000000000000004.0], 358.0),
+        ([3.0, 1.0, 3.0, 2.0, 1.0], 105.0), ([1.0, 2.0, 3.0, 3.0 + 1e-14], 105.0), ([0.0, 0.001, 1000.0], 1.0), ([5.0, 5.0], 318.0), ([1.7e12], 318.0),
+        ([-1e300, 1e300], 158.0), ([0.3, 0.1 + 0.2], 318.0),
+        ([1.7e12, 1.7e12 + 1.0], 158.0), ([1.7e12, 1.7e12 + 1.0, 1.7e12 + 10.0], 27.0), ([1.7e9, 1.7e9 + 0.001], 158.0), ([5000000000000001.0, 5000000000000004.0], 318.0),
     ]
     for (at, width) in cases {
         let widths: Vec<f64> = [b.1 for b in bars(prepared(redplot.new().bar(at, { x => x }, { _x => 1.0f64 })))]
@@ -128,7 +128,7 @@ test "bars at repeated, very close or lone x values are neither too thin nor too
     }
     let lone: Vec<f64> = [0.001]
     let mixed = redplot.new().bar(lone, { x => x }, { _x => 1.0f64 }).line(line, { r => r.x }, { r => r.y }, color: .Some(Rgba { r: 0, g: 0, b: 0, a: 1.0 }))
-    assert bars(prepared(mixed)) == [(150.0, 177.0)]
+    assert bars(prepared(mixed)) == [(160.0, 157.0)]
 }
 
 test "value ticks are round, and a bar includes zero where a line or a floating box does not" {
@@ -158,7 +158,7 @@ test "a horizontal chart runs its categories down the left side, first one at th
         }
     }
     // The last value label takes 2 px off the 400 px wide plot.
-    assert bars == [(40.0, 15.5, 199.0, 43.0), (40.0, 65.5, 398.0, 43.0), (40.0, 115.5, 99.5, 43.0), (40.0, 165.5, 298.5, 43.0)]
+    assert bars == [(40.0, 18.0, 199.0, 38.0), (40.0, 68.0, 398.0, 38.0), (40.0, 118.0, 99.5, 38.0), (40.0, 168.0, 298.5, 38.0)]
     assert months == [("Jan", 32.0, 37.0), ("Feb", 32.0, 87.0), ("Mar", 32.0, 137.0), ("Apr", 32.0, 187.0)]
     assert texts(s.shapes, .Center) == ["0", "20", "40", "60", "80"]
     assert grid == [(40.0, 12.0, 1.0, 200.0), (139.0, 12.0, 1.0, 200.0), (239.0, 12.0, 1.0, 200.0), (338.0, 12.0, 1.0, 200.0), (438.0, 12.0, 1.0, 200.0)]
@@ -169,7 +169,7 @@ test "bars on a horizontal number axis share its height" {
     let s = prepared(redplot.new().bar(rows, { x => x }, { x => x }, horizontal: true))
     let found: Vec<(f64, f64)> = []
     for shape in s.shapes { if shape is .Rect { y, h, fill, .. } && fill == BLUE { found.push((std.f64.round(y * 10.0) / 10.0, std.f64.round(h))) } }
-    assert found == [(15.5, 43.0), (65.5, 43.0), (165.5, 43.0)]
+    assert found == [(18.0, 38.0), (68.0, 38.0), (168.0, 38.0)]
 }
 
 test "the pointer and the highlight follow a horizontal chart" {
@@ -216,7 +216,7 @@ fn bands(s: redplot.Scene) -> Vec<(Vec<redplot.Pt>, Vec<redplot.Pt>)> {
     let out: Vec<(Vec<redplot.Pt>, Vec<redplot.Pt>)> = []
     for shape in s.shapes {
         if shape is .Area { upper, lower, fill } {
-            assert fill == Rgba { a: 0.2, ..BLUE }
+            assert fill == Rgba { a: 0.28, ..BLUE }
             out.push((upper.clone(), lower.clone()))
         }
     }
@@ -619,14 +619,14 @@ test "a row without a usable value keeps its place, and only a NaN gives a warni
     for (hole, with_bad_x, only_holes) in cases {
         let rows: Vec<(f64, Option<f64>)> = [(1.0, .Some(1.0)), (2.0, hole), (3.0, .Some(2.0)), (4.0, hole), (std.f64.INFINITY, .None)]
         let some = prepared(redplot.new().bar(rows, { r => r.0 }, { r => r.1 }))
-        assert bars(some) == [(46.0, 88.0), (246.0, 88.0)]
+        assert bars(some) == [(51.0, 78.0), (251.0, 78.0)]
         assert some.warnings == with_bad_x
         assert prepared(redplot.new().line(rows, { r => r.0 }, { r => r.1 })).warnings == with_bad_x
 
         let holes: Vec<(f64, Option<f64>)> = [(0.0, hole), (10.0, hole)]
         let one: Vec<(f64, f64)> = [(1.0, 5.0)]
         let all = prepared(redplot.new().bar(holes, { r => r.0 }, { r => r.1 }).bar(one, { r => r.0 }, { r => r.1 }, color: .Some(BLUE)))
-        assert bars(all) == [(79.0, 31.0)]
+        assert bars(all) == [(81.0, 27.0)]
         assert all.warnings == only_holes
 
         let months: Vec<(str, Option<f64>)> = [("Jan", .Some(1.0)), ("Feb", hole), ("Mar", .Some(2.0))]
@@ -686,7 +686,7 @@ test "a gap in a line does not narrow the bars beside it" {
     let wide: Vec<Dot> = [Dot { x: 0.0, y: 1.0 }, Dot { x: 2.0, y: 2.0 }]
     let gap: Vec<(f64, Option<f64>)> = [(0.0, .Some(1.0)), (0.5, .None), (2.0, .Some(2.0))]
     let s = prepared(redplot.new().bar(wide, { r => r.x }, { r => r.y }).line(gap, { r => r.0 }, { r => r.1 }, color: .Some(Rgba { r: 0, g: 0, b: 0, a: 1.0 })))
-    assert bars(s) == [(51.0, 178.0), (251.0, 178.0)]
+    assert bars(s) == [(61.0, 158.0), (261.0, 158.0)]
 }
 
 test "a box between two kinds of x is skipped and leaves the axis alone" {
@@ -718,7 +718,7 @@ test "a NaN leaves a gap in the line and one warning" {
 test "a dark style mixes its grid from its own two colours" {
     let style = redplot.themed(Rgba { r: 0, g: 20, b: 40, a: 1.0 }, Rgba { r: 200, g: 220, b: 240, a: 1.0 })
     let s = sales_and_goals().scene(452.0, 243.0, style, redplot.estimate)
-    assert s.shapes[0] is .Rect { fill, .. } && fill == Rgba { r: 24, g: 44, b: 64, a: 1.0 }
+    assert s.shapes[0] is .Rect { fill, .. } && fill == Rgba { r: 14, g: 34, b: 54, a: 1.0 }
 }
 
 test "translucent colours are mixed into opaque ones over the page" {
@@ -790,8 +790,8 @@ test "a tooltip's keys look like those of the legend, stand in one column, and a
         (19.5, 86.5, 5.0, 5.0),
     ]
     assert names == [42.0, 42.0, 42.0, 42.0]
-    // A fifth of the band's green over white.
-    assert fills[4] == Rgba { r: 207, g: 241, b: 230, a: 1.0 }
+    // 28 % of the band's blue over white.
+    assert fills[4] == Rgba { r: 191, g: 227, b: 244, a: 1.0 }
 }
 
 fn lone(name: str) -> redplot.Chart { redplot.new().line([Dot { x: 9.0, y: 68.0 }], { r => r.x }, { r => r.y }, name: name.clone()) }
@@ -1182,4 +1182,40 @@ test "a chart of an unusable size counts as empty space, and every shape stays f
             }
         }
     }
+}
+
+fn cents(v: f64) -> f64 { std.f64.round(v * 100.0) / 100.0 }
+
+test "a bar's corners are at most a quarter of its width and half its height" {
+    let rows: Vec<Goal> = [Goal { label: "A", value: 100.0 }, Goal { label: "B", value: 1.0 }, Goal { label: "C", value: 50.0 }, Goal { label: "D", value: -20.0 }]
+    let s = prepared(redplot.new().bar(rows, { r => r.label.clone() }, { r => r.value }))
+    let found = [((cents(x), cents(y), cents(w), cents(h)), cents(radius)) for shape in s.shapes if shape is .Rect { x, y, w, h, fill, radius, .. } && fill == BLUE]
+    assert found == [((51.0, 12.0, 78.0, 166.67), 5.0), ((151.0, 177.0, 78.0, 1.67), 0.83), ((251.0, 95.33, 78.0, 83.33), 5.0), ((351.0, 178.67, 78.0, 33.33), 5.0)]
+
+    let two = redplot.new().legend(false)
+        .bar(["A"], { r => r.clone() }, { _ => 1.0f64 }, place: .Grouped, color: .Some(BLUE))
+        .bar(["A"], { r => r.clone() }, { _ => 1.0f64 }, place: .Grouped, color: .Some(BLUE))
+    assert [(cents(x), cents(y), cents(w), cents(h)) for shape in prepared(two).shapes if shape is .Rect { x, y, w, h, fill, .. } && fill == BLUE] == [(101.0, 12.0, 138.0, 200.0), (241.0, 12.0, 138.0, 200.0)]
+}
+
+fn fades(c: redplot.Chart) -> Vec<(redplot.Rgba, Vec<(f64, f64)>)> {
+    let out: Vec<(redplot.Rgba, Vec<(f64, f64)>)> = []
+    for shape in prepared(c).shapes {
+        if shape is .Area { fill, fade, .. } {
+            let ends: Vec<(f64, f64)> = if fade is .Some((full, clear)) { [(cents(p.x), cents(p.y)) for p in [full, clear]] } else { [] }
+            out.push((fill, move ends))
+        }
+    }
+    out
+}
+
+test "a plain area fades to its level edge by its highest point, and stacks and bands are flat" {
+    let rows: Vec<Dot> = [Dot { x: 0.0, y: 50.0 }, Dot { x: 1.0, y: 100.0 }, Dot { x: 2.0, y: -20.0 }]
+    let violet = Rgba { r: 143, g: 97, b: 240, a: 0.28 }
+    assert fades(redplot.new().area(rows, { r => r.x }, { r => r.y })) == [(violet, [(0.0, 12.0), (0.0, 178.67)])]
+    let stack = redplot.new().legend(false)
+        .area(rows, { r => r.x }, { _ => 1.0f64 }, place: .Stacked, color: .Some(BLUE))
+        .area(rows, { r => r.x }, { _ => 2.0f64 }, place: .Stacked, color: .Some(BLUE))
+    assert fades(stack) == [(violet, []), (violet, [])]
+    assert fades(redplot.new().range_band(rows, { r => r.x }, { _ => 0.0f64 }, { r => r.y })) == [(violet, [])]
 }

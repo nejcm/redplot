@@ -5,6 +5,16 @@
 ### New
 
 - Set chart colours, line width, bar corner radius, area opacity and the SVG font with `redplot.Theme` in Blood or JSON. Call `.style()` to use it in an SVG or a live chart.
+- `Shape.Area` has a `fade` between two points. Existing code compiles as before.
+
+### Changed
+
+- Charts look different, on purpose. `light()`, `dark()`, `themed()` and `redplot.ui.style` have new series colours and a violet scale for heatmaps, and `light()` and `dark()` also have new page, text and grid colours. To keep the old colours, set them in a `redplot.Theme`; the heatmap scale cannot be set.
+- Bars, boxes, pie slices, heatmap cells and legend keys have round corners. `bar_radius: .Some(0.0)` in a `Theme` makes all but the cells square.
+- Bars have more space between them, and heatmap cells lie 2 pixels apart instead of 1.
+- Plain areas fade to clear at zero. Stacked areas and range bands stay flat.
+- The box of a box plot is one `Shape.Rect` with a border in `Scene.shapes`, instead of a rectangle and a path.
+- Pie slices are separated only along the sides they share, without an outline around the pie.
 
 ## 0.6.0 (not released yet)
 

@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="24" viewBox="0 0 100 24" role="img">
 <title>Bar chart</title>
 <desc>Bar chart. Series: Change (12 rows). x axis: 1 to 12, y axis: -8 to 8.</desc>
-<style>@media (prefers-color-scheme:dark){.redplot-fill-ffffff-0f172a{fill:#0f172a}.redplot-fill-2563eb-60a5fa{fill:#60a5fa}}</style>
-<rect class="redplot-fill-ffffff-0f172a" x="0" y="0" width="100" height="24" fill="#ffffff"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="13.05" y="12" width="4.9" height="3" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="20.72" y="10" width="4.9" height="2" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="28.38" y="12" width="4.9" height="4" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="36.05" y="12" width="4.9" height="5" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="43.72" y="10" width="4.9" height="2" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="51.38" y="12" width="4.9" height="6" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="59.05" y="10" width="4.9" height="2" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="66.72" y="12" width="4.9" height="4" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="74.38" y="12" width="4.9" height="5" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="82.05" y="10" width="4.9" height="2" fill="#2563eb"/>
-<rect class="redplot-fill-2563eb-60a5fa" x="89.72" y="12" width="4.9" height="4" fill="#2563eb"/>
+<style>@media (prefers-color-scheme:dark){.redplot-fill-ffffff-22201f{fill:#22201f}}</style>
+<rect class="redplot-fill-ffffff-22201f" x="0" y="0" width="100" height="24" fill="#ffffff"/>
+<rect x="13.43" y="12" width="4.13" height="3" rx="1.03" fill="#8f61f0"/>
+<rect x="21.1" y="10" width="4.13" height="2" rx="1" fill="#8f61f0"/>
+<rect x="28.77" y="12" width="4.13" height="4" rx="1.03" fill="#8f61f0"/>
+<rect x="36.43" y="12" width="4.13" height="5" rx="1.03" fill="#8f61f0"/>
+<rect x="44.1" y="10" width="4.13" height="2" rx="1" fill="#8f61f0"/>
+<rect x="51.77" y="12" width="4.13" height="6" rx="1.03" fill="#8f61f0"/>
+<rect x="59.43" y="10" width="4.13" height="2" rx="1" fill="#8f61f0"/>
+<rect x="67.1" y="12" width="4.13" height="4" rx="1.03" fill="#8f61f0"/>
+<rect x="74.77" y="12" width="4.13" height="5" rx="1.03" fill="#8f61f0"/>
+<rect x="82.43" y="10" width="4.13" height="2" rx="1" fill="#8f61f0"/>
+<rect x="90.1" y="12" width="4.13" height="4" rx="1.03" fill="#8f61f0"/>
 </svg>

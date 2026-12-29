@@ -441,9 +441,9 @@ test "every shape and triangle of a chart is painted once" {
 test "a live area has the tinted colour" {
     let chart = redplot.new().area(zigzag(3), { r => r.x }, { r => r.y })
     let d = redplot.ui.prepare(move chart, 252.0, 243.0, redplot.light(), redplot.ui.estimated()).drawing
-    let ink = std.simd.f16x4.to_array(d.tris[0].ink_a)
-    // Premultiplied, over white.
-    assert [ui.linear_to_srgb_u8(ink[i].to_f32() + 1.0 - ink[3].to_f32()) for i in 0u64..3] == [211u8, 224, 251]
+    let ink = std.simd.f16x4.to_array(d.tris[0].ink_b)
+    // Premultiplied, over white, at the highest point.
+    assert [ui.linear_to_srgb_u8(ink[i].to_f32() + 1.0 - ink[3].to_f32()) for i in 0u64..3] == [224u8, 211, 251]
 }
 
 test "a translucent fill looks on the page as it does in an SVG" {
@@ -477,9 +477,10 @@ test "a picked heatmap cell has an outline and a tooltip" {
     let rows = [Sale { month: "Jan", revenue: 10.0 }, Sale { month: "Feb", revenue: 20.0 }]
     let chart = redplot.new().legend(false).heatmap(rows, { r => r.month.clone() }, { _r => "08:00" }, { r => r.revenue })
     let app = opened(move chart, 400.0, 200.0)
-    let plain = app.shell.core.fb.tris.len()
     let _ = app.send([.Move { x: 140.0, y: 100.0 }])
-    assert app.tooltip() && app.shell.core.fb.tris.len() > plain
+    let .Some(tip) = app.state.live.drawing.scene.hover(redplot.Selection { layer: 0, target: 0 }) else { return assert false }
+    let .Rect { x, y, w, h, .. } = tip.over[0] else { return assert false }
+    assert app.tooltip() && app.scene.slab.v.decl.paints.any({ p => (p.mark.at.x, p.mark.at.y, p.mark.at.w, p.mark.at.h) == (x.to_f32(), y.to_f32(), w.to_f32(), h.to_f32()) })
 }
 
 test "a picked pie slice has an outline, a tooltip, and its label painted over the triangles" {
@@ -539,10 +540,22 @@ test "highlight follows the pointer and keys without sending a resize" {
     let app = opened(two_lines(), 400.0, 200.0)
     app.state.highlight = true
     assert app.send([key(.Tab), .Move { x: 210.0, y: 90.0 }]) == [.Hover(at(0, 1))]
-    assert app.paints(37, 99, 235) && app.paints(253, 213, 185)
+    assert app.paints(143, 97, 240) && app.paints(250, 211, 202)
     assert app.send([.Move { x: 211.0, y: 90.0 }]) == []
     assert app.send([key(.Up)]) == [.Hover(at(1, 1))]
-    assert app.paints(190, 208, 249) && app.paints(249, 115, 22)
+    assert app.paints(221, 208, 251) && app.paints(238, 108, 77)
     assert app.send([.Move { x: 500.0, y: 90.0 }]) == [.Hover(.None)]
-    assert app.paints(37, 99, 235) && app.paints(249, 115, 22)
+    assert app.paints(143, 97, 240) && app.paints(238, 108, 77)
+}
+
+fn on_dark(ink: simd<f16, 4>) -> Vec<u8> {
+    let c = std.simd.f16x4.to_array(ink)
+    let page = color(redplot.Rgba { r: 34, g: 32, b: 31, a: 1.0 })
+    [ui.linear_to_srgb_u8(c[i].to_f32() + [page.r, page.g, page.b][i] * (1.0 - c[3].to_f32())) for i in 0u64..3]
+}
+
+test "a live area fades from its colour at the top to the page at its level edge" {
+    let d = redplot.ui.prepare(redplot.new().area(zigzag(3), { r => r.x }, { r => r.y }), 252.0, 243.0, redplot.dark(), redplot.ui.estimated()).drawing
+    // The first piece rises from the edge to the top. 28 % of the violet over the page is 65, 50, 90.
+    assert on_dark(d.tris[0].ink_a) == [34u8, 32, 31] && on_dark(d.tris[0].ink_b) == [65u8, 50, 90] && on_dark(d.tris[0].ink_c) == [34u8, 32, 31]
 }

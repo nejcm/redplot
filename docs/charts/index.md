@@ -44,7 +44,7 @@ A line filled down to zero, for amounts. Several can be [stacked](./area#stacked
 
 The space between two values, alone or around a line, such as a forecast with its uncertainty.
 
-<Chart name="range-band" alt="A blue range band around a forecast line over ten months" />
+<Chart name="range-band" alt="A violet range band around a forecast line over ten months" />
 
 ## [Scatter](./scatter)
 

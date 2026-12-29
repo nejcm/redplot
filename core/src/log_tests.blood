@@ -203,7 +203,7 @@ test "a box plot on a log y axis drops a low outlier and skips a box with a low 
     let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }, name: "Wait").y_axis(log: true).legend(false))
     assert s.warnings == ["Wait: skipped 2 that a log axis cannot show, because they are not above zero"]
     assert texts(s.shapes, .Center) == ["A", "B"]
-    let tint = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
+    let tint = Rgba { r: 227, g: 216, b: 251, a: 1.0 }
     assert boxes(s, tint).len() == 1
     assert drawn(s, BLUE).1 == []
     assert s.hover(picked(s, 140.0, 100.0)) is .Some(tip) && tip.text == "A, Wait: Upper whisker 40, Upper quartile 27.5, Median 15, Lower quartile 10, Lower whisker 10"

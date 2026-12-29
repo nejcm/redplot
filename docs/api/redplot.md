@@ -532,8 +532,8 @@ Settings in Blood or JSON. See [Themes](../guides/themes#a-theme-in-json) for bo
 - `muted`, `grid` override the resulting label and grid colours. Like `background` and `text`, they count as opaque.
 - `series` replaces all series colours. An empty list keeps them. Translucent series colours mix with the background like layer colours.
 - `font` sets the SVG font family. An empty string keeps the default.
-- `line_width`, `bar_radius` set line width and bar corner radius in pixels. Width must be positive and radius at least zero. Both are limited to 10,000,000 pixels.
-- `area_opacity` sets the fill of areas and range bands, limited to 0 through 1.
+- `line_width`, `bar_radius` set the line width and the most that corners are rounded, in pixels. Small bars get smaller corners. Width must be positive and radius at least zero. Both are limited to 10,000,000 pixels.
+- `area_opacity` sets the fill of areas and range bands, limited to 0 through 1. A plain area fades from it to clear at zero.
 
 ### Theme.style
 
@@ -975,12 +975,12 @@ What a scene is made of, in pixels. Push your own to `Scene.shapes` before `Scen
 pub enum Shape {
     Rect { x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, radius: f64, border: f64, border_ink: redplot.Rgba }
     Path { pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64, dash: Vec<f64> }
-    Area { upper: Vec<redplot.Pt>, lower: Vec<redplot.Pt>, fill: redplot.Rgba }
+    Area { upper: Vec<redplot.Pt>, lower: Vec<redplot.Pt>, fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)> = .None }
     Text { x: f64, y: f64, text: str, size: f64, bold: bool, ink: redplot.Rgba, align: redplot.Align }
 }
 ```
 
-One shape with its final colours and sizes. Make it with the functions below. A path's `dash` holds the lengths to draw and to leave out in turn.
+One shape with its final colours and sizes. Make it with the functions below. A path's `dash` holds the lengths to draw and to leave out in turn. With `fade`, an area's fill grows from clear at the second point to full at the first, and the same way on the other side.
 
 ### Shape.rect
 

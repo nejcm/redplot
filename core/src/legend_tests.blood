@@ -1,6 +1,6 @@
 namespace redplot
 
-const ORANGE: redplot.Rgba = Rgba { r: 249, g: 115, b: 22, a: 1.0 }
+const ORANGE: redplot.Rgba = Rgba { r: 238, g: 108, b: 77, a: 1.0 }
 
 fn rising(c: redplot.Chart, name: str, o: redplot.Opts<Dot> = opts()) -> redplot.Chart {
     let rows: Vec<Dot> = [Dot { x: 0.0, y: 0.0 }, Dot { x: 1.0, y: 1.0 }]
@@ -35,7 +35,7 @@ test "each line gets a dash of its own unless the caller chooses it, and an area
     assert line_dashes(rising(rising(redplot.new(), "A", dash: .Dashed), "B")) == [dashed.clone(), dotted.clone()]
     let area = redplot.new().bar(sales(), { r => r.month.clone() }, { r => r.revenue }).area(sales(), { r => r.month.clone() }, { r => r.revenue }).area(sales(), { r => r.month.clone() }, { r => r.revenue })
     assert line_dashes(area) == [solid.clone(), dashed.clone()]
-    assert two.svg(400.0, 200.0, redplot.light()).contains("stroke=\"#f97316\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/>")
+    assert two.svg(400.0, 200.0, redplot.light()).contains("stroke=\"#ee6c4d\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/>")
 }
 
 test "a series too long for dashes is drawn solid with a warning, also in the legend, and the others keep theirs" {
@@ -139,7 +139,7 @@ test "legend entries show the layer's own dash and marker" {
         Shape.path([Pt { x: 12.0, y: 20.0 }, Pt { x: 36.0, y: 20.0 }], BLUE, 2.0),
         .Path { pts: [Pt { x: 78.0, y: 20.0 }, Pt { x: 102.0, y: 20.0 }], ink: ORANGE, width: 2.0, dash: [6.0, 4.0] },
         Shape.rect(145.5, 17.5, 5.0, 5.0, light().background(), radius: 2.5, border: 1.5, border_ink: .Some(light().palette[2])),
-        Shape.rect(194.0, 16.0, 8.0, 8.0, light().palette[3]),
+        Shape.rect(194.0, 16.0, 8.0, 8.0, light().palette[3], radius: 2.0),
     ]
 }
 
@@ -235,9 +235,9 @@ test "highlight keeps the band and its line together and only changes colours" {
     let sel = Selection { layer: 3, target: 0 }
     let lit = c.scene(640.0, 320.0, light(), estimate, highlight: .Some(sel))
     assert lit.shapes.len() == plain.shapes.len()
-    assert lit.svg() == plain.svg().replace("#2563eb", "#bed0f9").replace("#f97316", "#fdd5b9")
+    assert lit.svg() == plain.svg().replace("#8f61f0", "#ddd0fb").replace("#ee6c4d", "#fad3ca")
     let .Some(tip) = lit.hover(sel) else { return assert false }
-    assert tip.over.any({ s => s is .Rect { fill, .. } && fill == Rgba { r: 190, g: 208, b: 249, a: 1.0 } })
+    assert tip.over.any({ s => s is .Rect { fill, .. } && fill == Rgba { r: 221, g: 208, b: 251, a: 1.0 } })
 }
 
 test "highlight uses the original layer numbers when a pie is left out" {
@@ -245,7 +245,7 @@ test "highlight uses the original layer numbers when a pie is left out" {
     let chart = rising(c, "Orders")
     let plain = chart.scene(640.0, 320.0, light(), estimate)
     let lit = chart.scene(640.0, 320.0, light(), estimate, highlight: .Some(Selection { layer: 2, target: 0 }))
-    assert lit.svg() == plain.svg().replace("#2563eb", "#bed0f9")
+    assert lit.svg() == plain.svg().replace("#8f61f0", "#ddd0fb")
     let log = chart.clone().y_axis(log: true)
     let skipped = Selection { layer: 2, target: 0 }
     let full = log.scene(640.0, 320.0, light(), estimate)
@@ -265,7 +265,7 @@ test "highlight needs another series to fade" {
     let sel = Selection { layer: 1, target: 0 }
     let plain = custom.scene(640.0, 320.0, light(), estimate)
     assert plain.rows(sel) == [] && plain.can_highlight(sel)
-    assert custom.scene(640.0, 320.0, light(), estimate, highlight: .Some(sel)).svg() == plain.svg().replace("#2563eb", "#bed0f9")
+    assert custom.scene(640.0, 320.0, light(), estimate, highlight: .Some(sel)).svg() == plain.svg().replace("#8f61f0", "#ddd0fb")
     assert !prepared(grid_of([slot("Mon", "9", 2.0), slot("Tue", "9", 6.0)])).can_highlight(first)
     let band = line.clone().range_band([0.0f64, 1.0], { x => x }, { x => x }, { x => x + 1.0 }, name: "Sales")
     assert !prepared(band).can_highlight(first)

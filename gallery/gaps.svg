@@ -2,27 +2,27 @@
 <title>Temperature, two days missing</title>
 <desc>Line chart. Series: Temperature (7 rows). x axis: Mon to Sun, y axis: 18 to 23.</desc>
 <rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
-<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Temperature, two days missing</text>
-<rect x="32.1" y="289" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="239" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="190" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="140" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="91" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="42" width="595.9" height="1" fill="#e2e3e5"/>
-<text x="24.1" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">18</text>
-<text x="24.1" y="243.45" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">19</text>
-<text x="24.1" y="194.05" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">20</text>
-<text x="24.1" y="144.65" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">21</text>
-<text x="24.1" y="95.25" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">22</text>
-<text x="24.1" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">23</text>
-<path d="M74.66 264.3L159.79 140.8" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2"/>
-<rect x="327.55" y="212.4" width="5" height="5" rx="2.5" fill="#2563eb"/>
-<path d="M500.31 42L585.44 91.4" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2"/>
-<text x="74.66" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mon</text>
-<text x="159.79" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Tue</text>
-<text x="244.92" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Wed</text>
-<text x="330.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Thu</text>
-<text x="415.18" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Fri</text>
-<text x="500.31" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Sat</text>
-<text x="585.44" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Sun</text>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#111113">Temperature, two days missing</text>
+<rect x="32.1" y="289" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="239" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="190" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="140" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="91" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="42" width="595.9" height="1" fill="#eeeeee"/>
+<text x="24.1" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">18</text>
+<text x="24.1" y="243.45" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">19</text>
+<text x="24.1" y="194.05" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">20</text>
+<text x="24.1" y="144.65" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">21</text>
+<text x="24.1" y="95.25" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">22</text>
+<text x="24.1" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">23</text>
+<path d="M74.66 264.3L159.79 140.8" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<rect x="327.55" y="212.4" width="5" height="5" rx="2.5" fill="#8f61f0"/>
+<path d="M500.31 42L585.44 91.4" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<text x="74.66" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mon</text>
+<text x="159.79" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Tue</text>
+<text x="244.92" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Wed</text>
+<text x="330.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Thu</text>
+<text x="415.18" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Fri</text>
+<text x="500.31" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Sat</text>
+<text x="585.44" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Sun</text>
 </svg>

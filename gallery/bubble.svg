@@ -2,58 +2,58 @@
 <title>Income and life expectancy</title>
 <desc>Bubble chart. Series: Asia (4 rows), Europe (4 rows), Africa (4 rows). x axis (Income per person): $3k to $58k, y axis: 50 to 85, sizes (People): 38M to 1412M.</desc>
 <rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
-<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Income and life expectancy</text>
-<rect x="13.5" y="37.5" width="5" height="5" rx="2.5" fill="#2563eb"/>
-<rect x="68.45" y="38.25" width="3.5" height="3.5" fill="#ffffff" stroke="#f97316" stroke-width="1.5"/>
-<rect x="134" y="37.5" width="5" height="5" fill="#10b981"/>
-<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Asia</text>
-<text x="80.2" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Europe</text>
-<text x="146.5" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Africa</text>
-<rect x="65.05" y="70.43" width="7.53" height="7.53" rx="3.77" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-<rect x="114.23" y="65.91" width="16.57" height="16.57" rx="8.28" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-<rect x="178.5" y="54.75" width="38.89" height="38.89" rx="19.45" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-<text x="12" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">People</text>
-<text x="79.33" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">50M</text>
-<text x="137.55" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">200M</text>
-<text x="224.14" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">1000M</text>
-<rect x="32.1" y="270" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="247" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="225" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="202" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="180" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="157" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="135" width="595.9" height="1" fill="#e2e3e5"/>
-<rect x="32.1" y="113" width="595.9" height="1" fill="#e2e3e5"/>
-<text x="24.1" y="273.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">50</text>
-<text x="24.1" y="251.43" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">55</text>
-<text x="24.1" y="229.01" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">60</text>
-<text x="24.1" y="206.59" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">65</text>
-<text x="24.1" y="184.16" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">70</text>
-<text x="24.1" y="161.74" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">75</text>
-<text x="24.1" y="139.32" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">80</text>
-<text x="24.1" y="116.9" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">85</text>
-<rect x="206.42" y="120.94" width="47" height="47" rx="23.5" fill="#2563eb" stroke="#ffffff" stroke-width="1"/>
-<rect x="79.22" y="165.8" width="46.97" height="46.97" rx="23.48" fill="#2563eb" stroke="#ffffff" stroke-width="1"/>
-<rect x="145.6" y="165.72" width="20.22" height="20.22" rx="10.11" fill="#2563eb" stroke="#ffffff" stroke-width="1"/>
-<rect x="63.14" y="248.79" width="15.52" height="15.52" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
-<rect x="488.32" y="110.89" width="13.28" height="13.28" rx="6.64" fill="#2563eb" stroke="#ffffff" stroke-width="1"/>
-<rect x="33.4" y="197.04" width="11.4" height="11.4" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
-<rect x="160.91" y="174.91" width="10.82" height="10.82" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
-<rect x="617.77" y="126.58" width="8.81" height="8.81" fill="#ffffff" stroke="#f97316" stroke-width="1.5"/>
-<rect x="533.45" y="122.59" width="7.84" height="7.84" fill="#ffffff" stroke="#f97316" stroke-width="1.5"/>
-<rect x="151.83" y="212.3" width="7.77" height="7.77" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
-<rect x="481.23" y="118.89" width="6.26" height="6.26" fill="#ffffff" stroke="#f97316" stroke-width="1.5"/>
-<rect x="407.41" y="146.19" width="5.48" height="5.48" fill="#ffffff" stroke="#f97316" stroke-width="1.5"/>
-<text x="60.3" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$5k</text>
-<text x="113.31" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$10k</text>
-<text x="166.32" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$15k</text>
-<text x="219.32" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$20k</text>
-<text x="272.33" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$25k</text>
-<text x="325.34" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$30k</text>
-<text x="378.35" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$35k</text>
-<text x="431.35" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$40k</text>
-<text x="484.36" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$45k</text>
-<text x="537.37" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$50k</text>
-<text x="590.38" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">$55k</text>
-<text x="330.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Income per person</text>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#111113">Income and life expectancy</text>
+<rect x="13.5" y="37.5" width="5" height="5" rx="2.5" fill="#8f61f0"/>
+<rect x="68.45" y="38.25" width="3.5" height="3.5" fill="#ffffff" stroke="#ee6c4d" stroke-width="1.5"/>
+<rect x="134" y="37.5" width="5" height="5" fill="#1c9ad6"/>
+<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">Asia</text>
+<text x="80.2" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">Europe</text>
+<text x="146.5" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">Africa</text>
+<rect x="65.05" y="70.43" width="7.53" height="7.53" rx="3.77" fill="#ffffff" stroke="#76747a" stroke-width="1.5"/>
+<rect x="114.23" y="65.91" width="16.57" height="16.57" rx="8.28" fill="#ffffff" stroke="#76747a" stroke-width="1.5"/>
+<rect x="178.5" y="54.75" width="38.89" height="38.89" rx="19.45" fill="#ffffff" stroke="#76747a" stroke-width="1.5"/>
+<text x="12" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">People</text>
+<text x="79.33" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">50M</text>
+<text x="137.55" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">200M</text>
+<text x="224.14" y="78.05" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">1000M</text>
+<rect x="32.1" y="270" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="247" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="225" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="202" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="180" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="157" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="135" width="595.9" height="1" fill="#eeeeee"/>
+<rect x="32.1" y="113" width="595.9" height="1" fill="#eeeeee"/>
+<text x="24.1" y="273.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">50</text>
+<text x="24.1" y="251.43" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">55</text>
+<text x="24.1" y="229.01" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">60</text>
+<text x="24.1" y="206.59" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">65</text>
+<text x="24.1" y="184.16" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">70</text>
+<text x="24.1" y="161.74" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">75</text>
+<text x="24.1" y="139.32" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">80</text>
+<text x="24.1" y="116.9" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">85</text>
+<rect x="206.42" y="120.94" width="47" height="47" rx="23.5" fill="#8f61f0" stroke="#ffffff" stroke-width="1"/>
+<rect x="79.22" y="165.8" width="46.97" height="46.97" rx="23.48" fill="#8f61f0" stroke="#ffffff" stroke-width="1"/>
+<rect x="145.6" y="165.72" width="20.22" height="20.22" rx="10.11" fill="#8f61f0" stroke="#ffffff" stroke-width="1"/>
+<rect x="63.14" y="248.79" width="15.52" height="15.52" fill="#1c9ad6" stroke="#ffffff" stroke-width="1"/>
+<rect x="488.32" y="110.89" width="13.28" height="13.28" rx="6.64" fill="#8f61f0" stroke="#ffffff" stroke-width="1"/>
+<rect x="33.4" y="197.04" width="11.4" height="11.4" fill="#1c9ad6" stroke="#ffffff" stroke-width="1"/>
+<rect x="160.91" y="174.91" width="10.82" height="10.82" fill="#1c9ad6" stroke="#ffffff" stroke-width="1"/>
+<rect x="617.77" y="126.58" width="8.81" height="8.81" fill="#ffffff" stroke="#ee6c4d" stroke-width="1.5"/>
+<rect x="533.45" y="122.59" width="7.84" height="7.84" fill="#ffffff" stroke="#ee6c4d" stroke-width="1.5"/>
+<rect x="151.83" y="212.3" width="7.77" height="7.77" fill="#1c9ad6" stroke="#ffffff" stroke-width="1"/>
+<rect x="481.23" y="118.89" width="6.26" height="6.26" fill="#ffffff" stroke="#ee6c4d" stroke-width="1.5"/>
+<rect x="407.41" y="146.19" width="5.48" height="5.48" fill="#ffffff" stroke="#ee6c4d" stroke-width="1.5"/>
+<text x="60.3" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$5k</text>
+<text x="113.31" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$10k</text>
+<text x="166.32" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$15k</text>
+<text x="219.32" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$20k</text>
+<text x="272.33" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$25k</text>
+<text x="325.34" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$30k</text>
+<text x="378.35" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$35k</text>
+<text x="431.35" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$40k</text>
+<text x="484.36" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$45k</text>
+<text x="537.37" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$50k</text>
+<text x="590.38" y="287.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">$55k</text>
+<text x="330.05" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Income per person</text>
 </svg>

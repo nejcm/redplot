@@ -8,8 +8,8 @@ fn two_bars() -> redplot.Chart {
 test "the SVG draws the scene's shapes, with text on its baseline" {
     let svg = prepared(two_bars()).svg()
     assert svg.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"452\" height=\"243\" viewBox=\"0 0 452 243\" role=\"img\">\n<title>Bar chart</title>\n")
-    assert svg.contains("<rect x=\"251\" y=\"12\" width=\"178\" height=\"200\" fill=\"#2563eb\"/>\n")
-    assert svg.contains("<text x=\"340\" y=\"229.35\" font-family=\"system-ui, sans-serif\" font-size=\"11\" text-anchor=\"middle\" fill=\"#64748b\">Feb</text>\n")
+    assert svg.contains("<rect x=\"261\" y=\"12\" width=\"158\" height=\"200\" rx=\"5\" fill=\"#8f61f0\"/>\n")
+    assert svg.contains("<text x=\"340\" y=\"229.35\" font-family=\"system-ui, sans-serif\" font-size=\"11\" text-anchor=\"middle\" fill=\"#76747a\">Feb</text>\n")
     assert svg.ends_with("</svg>\n")
 }
 
@@ -20,15 +20,15 @@ test "caller text is escaped in the title, the labels and the description, witho
     let safe = "&lt;b&gt;\t&amp;&quot;č"
     assert svg.contains("<title>$safe</title>")
     assert svg.contains("<desc>Bar chart. Series: $safe (1 row). x axis: $safe, y axis: 0.0 to 1.0.</desc>")
-    assert svg.contains("font-weight=\"600\" fill=\"#0f172a\">$safe</text>")
-    assert svg.contains("text-anchor=\"middle\" fill=\"#64748b\">$safe</text>")
+    assert svg.contains("font-weight=\"600\" fill=\"#111113\">$safe</text>")
+    assert svg.contains("text-anchor=\"middle\" fill=\"#76747a\">$safe</text>")
     assert !svg.contains("\u{1}") && !svg.contains("\u{fffe}") && !svg.contains("\u{ffff}")
 }
 
 test "an empty chart's SVG says so under its title" {
     let none: Vec<Goal> = []
     let svg = redplot.new().line(none, { r => r.label.clone() }, { r => r.value }, name: "Goal").title("Goals").svg(400.0, 200.0, redplot.dark())
-    assert svg.contains("<desc>Chart. Series: Goal. No data.</desc>\n<rect x=\"0\" y=\"0\" width=\"400\" height=\"200\" fill=\"#0f172a\"/>\n")
+    assert svg.contains("<desc>Chart. Series: Goal. No data.</desc>\n<rect x=\"0\" y=\"0\" width=\"400\" height=\"200\" fill=\"#22201f\"/>\n")
     assert svg.contains(">Goals</text>") && svg.contains(">No data</text>")
 }
 
@@ -77,11 +77,11 @@ test "odd numbers never reach the SVG" {
     s.h = -5.0
     assert s.svg().ends_with(r##"</desc>
 <rect x="0" y="0" width="1" height="1" fill="#ffffff"/>
-<rect x="0" y="10000000" width="10" height="8" fill="#2563eb"/>
-<rect x="1" y="1" width="8" height="6" rx="3" fill="#2563eb" fill-opacity="0.25" stroke="#2563eb" stroke-opacity="0.25" stroke-width="2"/>
-<rect x="2" y="2" width="6" height="4" fill="#2563eb" stroke="#2563eb" stroke-width="4"/>
-<path d="M0 0.33M1 2L3 4" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1.5"/>
-<path d="M0 1L9 2L9 6L0 5Z" fill="#2563eb" fill-opacity="0.25"/>
+<rect x="0" y="10000000" width="10" height="8" fill="#8f61f0"/>
+<rect x="1" y="1" width="8" height="6" rx="3" fill="#8f61f0" fill-opacity="0.25" stroke="#8f61f0" stroke-opacity="0.25" stroke-width="2"/>
+<rect x="2" y="2" width="6" height="4" fill="#8f61f0" stroke="#8f61f0" stroke-width="4"/>
+<path d="M0 0.33M1 2L3 4" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="1.5"/>
+<path d="M0 1L9 2L9 6L0 5Z" fill="#8f61f0" fill-opacity="0.25"/>
 </svg>
 "##)
 }
@@ -110,9 +110,9 @@ test "resize replaces width and height with width 100% and keeps the rest of the
 test "dark adds a class and a rule for each colour that changes, and works with resize" {
     let both = two_bars().svg(640.0, 360.0, redplot.light(), resize: true, dark: .Some(redplot.dark()))
     assert both.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" viewBox=\"0 0 640 360\"")
-    assert both.contains("</desc>\n<style>@media (prefers-color-scheme:dark){.redplot-fill-ffffff-0f172a{fill:#0f172a}")
-    assert both.contains("}</style>\n<rect class=\"redplot-fill-ffffff-0f172a\" x=\"0\" y=\"0\" width=\"640\" height=\"360\" fill=\"#ffffff\"/>\n")
-    assert both.contains(".redplot-fill-2563eb-60a5fa{fill:#60a5fa}")
+    assert both.contains("</desc>\n<style>@media (prefers-color-scheme:dark){.redplot-fill-ffffff-22201f{fill:#22201f}")
+    assert both.contains("}</style>\n<rect class=\"redplot-fill-ffffff-22201f\" x=\"0\" y=\"0\" width=\"640\" height=\"360\" fill=\"#ffffff\"/>\n")
+    assert both.contains(".redplot-fill-76747a-98948f{fill:#98948f}")
     // The bars have no border, and a rule would give them one.
     assert !both.contains("stroke")
     assert two_bars().svg(640.0, 360.0, redplot.light(), dark: .Some(redplot.light())) == two_bars().svg(640.0, 360.0, redplot.light())
@@ -121,4 +121,17 @@ test "dark adds a class and a rule for each colour that changes, and works with 
 test "dark takes nothing but the colours from its style" {
     let other = redplot.Style { y_ticks: 20.0, margin: 40.0, font: "serif", ..redplot.dark() }
     assert two_bars().svg(640.0, 360.0, redplot.light(), dark: .Some(other)) == two_bars().svg(640.0, 360.0, redplot.light(), dark: .Some(redplot.dark()))
+}
+
+test "areas that fade alike share one gradient, and its stops change colour on a dark page" {
+    let rows = [1.0f64, 2.0]
+    let same = redplot.new().line(rows, { x => x }, { x => x }).area(rows, { x => x }, { x => x }, color: .Some(BLUE)).area(rows, { x => x }, { x => x }, color: .Some(BLUE))
+    let one = prepared(same).svg()
+    assert one.split("<linearGradient ").len() == 2 && one.split("fill=\"url(#redplot-fade-").len() == 3
+    let other = redplot.new().area(rows, { x => x }, { x => x }, color: .Some(BLUE)).area(rows, { x => x }, { _ => 1.0f64 }, color: .Some(BLUE))
+    assert prepared(other).svg().split("<linearGradient ").len() == 3
+
+    let both = redplot.new().line(rows, { x => x }, { x => x }).area(rows, { x => x }, { x => x }).svg(400.0, 200.0, redplot.light(), dark: .Some(redplot.dark()))
+    assert both.contains(".redplot-stop-color-ee6c4d-e8674a{stop-color:#e8674a}")
+    assert both.split("<stop class=\"redplot-stop-color-ee6c4d-e8674a\" ").len() == 3
 }

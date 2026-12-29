@@ -74,10 +74,10 @@ ramp() {
   echo "<figure class='$1 ramp'><i style=\"background:#$3\"></i><i style=\"background:#$4\"></i><i style=\"background:#$5\"></i><i style=\"background:#$6\"></i><i style=\"background:#$7\"></i><figcaption>$2</figcaption></figure>"
 }
 
-light="2563eb f97316 10b981 b71727 ec4899 06b6d4"
-dark="60a5fa fb923c 34d399 cf3546 f472b6 22d3ee"
-one_light="d6e6fd 9dc3fa 5e97f2 2f66d0 1b3a82"
-one_dark="233457 2c5194 3f7ad6 7eb0f8 d6e6fd"
+light="8f61f0 ee6c4d 1c9ad6 d6559a b98200 1f8a70"
+dark="8f61f0 e8674a 1795d0 d6559a b07d00 1f9e86"
+one_light="ebe3fd c9b4f9 a37cf3 7443d9 43218f"
+one_dark="362a55 5539a0 8f61f0 b99bf7 e9e0fd"
 two_light="9a3412 ec8a50 dfe0e4 6ba0f3 1e4fae"
 two_dark="fdc49c d57a40 3a4252 4b83dd bcd6fd"
 stale=
@@ -100,8 +100,8 @@ cat <<'HTML'
 <meta name="viewport" content="width=device-width">
 <title>redplot: how the charts look</title>
 <style>
-body { margin: 0 auto; padding: 16px 24px; max-width: 2596px; font: 15px/1.45 system-ui, sans-serif; color: #0f172a; background: #fff }
-h2 { margin: 48px 0 8px; padding-top: 12px; border-top: 2px solid #0f172a }
+body { margin: 0 auto; padding: 16px 24px; max-width: 2596px; font: 15px/1.45 system-ui, sans-serif; color: #111113; background: #fff }
+h2 { margin: 48px 0 8px; padding-top: 12px; border-top: 2px solid #111113 }
 h3 { margin: 32px 0 4px }
 h3::first-letter { text-transform: uppercase }
 p { margin: 4px 0 8px; max-width: 80ch }
@@ -111,8 +111,8 @@ p { margin: 4px 0 8px; max-width: 80ch }
 figure { margin: 0; padding: 0 0 6px; outline: 1px solid #cbd5e1 }
 figure img { display: block }
 figcaption { padding: 0 12px; font-size: 13px }
-.light { background: #fff; color: #475569 }
-.dark { background: #0f172a; color: #cbd5e1 }
+.light { background: #fff; color: #76747a }
+.dark { background: #22201f; color: #98948f }
 .app-light { background: #fff; color: #475569 }
 .app-dark { background: #111; color: #ccc }
 .zoom { position: relative; width: 640px; height: 240px; overflow: hidden }
@@ -133,17 +133,17 @@ th:first-child, td:first-child { text-align: left }
 <p>Jump to: <a href="#questions">Worth a closer look</a> · <a href="#highlight">Highlight</a> · <a href="#charts">Every chart</a> · <a href="#states">Keyboard, ordinary screens and app colours</a> · <a href="#numbers">Colour-blind numbers</a></p>
 <h2 id="questions">Worth a closer look</h2>
 <h3>1. The closest colours with red-green colour blindness</h3>
-<p>In light these are the third and fifth series, in dark the first and sixth. The names under the swatches are the two kinds of red-green colour blindness. Lines and dots also differ by dash or shape. Bars in a group or stack have names where they fit, and other bars have neither.</p>
+<p>In light these are the second and fifth series, in dark the fourth and sixth. The names under the swatches are the two kinds of red-green colour blindness. Lines and dots also differ by dash or shape. Bars in a group or stack have names where they fit, and other bars have neither.</p>
 HTML
 [ -z "$stale" ] || echo "<p class=close>The series colours have changed since these swatches and the numbers below were worked out.</p>"
 echo "<div class='row swatches'>"
-swatches light "Normal sight, difference 80.4" "#10b981" "#ec4899"
-swatches light "Protanopia, difference 38.2" "#b6aa7e" "#65759b"
-swatches light "Deuteranopia, difference 12.2" "#a49d85" "#939395"
+swatches light "Normal sight, difference 26.6" "#ee6c4d" "#b98200"
+swatches light "Protanopia, difference 9.0" "#8f8249" "#978400"
+swatches light "Deuteranopia, difference 6.3" "#af9e4a" "#a4920d"
 echo "</div><div class='row swatches' style='margin-top:12px'>"
-swatches dark "Normal sight, difference 22.4" "#60a5fa" "#22d3ee"
-swatches dark "Protanopia, difference 13.4" "#81aafe" "#becbf0"
-swatches dark "Deuteranopia, difference 11.0" "#6c9cf8" "#a4b9ee"
+swatches dark "Normal sight, difference 51.2" "#d6559a" "#1f9e86"
+swatches dark "Protanopia, difference 26.2" "#66769c" "#989485"
+swatches dark "Deuteranopia, difference 5.5" "#898d97" "#888888"
 echo "</div><h3>2. Overlapping bars differ only by colour</h3>"
 echo "<p>Bars have no pattern, so only the colour says which is which.</p><div class=row>"
 pic light overlapping-bars-light-2.png "Live, light"; pic dark overlapping-bars-dark-2.png "Live, dark"
@@ -151,7 +151,7 @@ echo "</div><h3>3. A fifth line is solid again</h3>"
 echo "<p>There are four line patterns. The fifth line, Centre, has the same solid line as the first, North, so only the colour differs.</p><div class=row>"
 pic light five-lines-light-2.png "Live, light"; pic dark five-lines-dark-2.png "Live, dark"
 echo "</div><h3>4. See-through areas look different live</h3>"
-echo "<p>Where an area lies over bars, a line or another area, the SVG and the live chart mix the colours differently. Over the plain page the two match.</p><div class=row>"
+echo "<p>Where an area lies over bars, a line or another area, the SVG and the live chart mix the colours differently. Over the plain page the two match, and a fading area almost does.</p><div class=row>"
 svg_and_live see-through
 echo "</div><h3>5. The top number sits close under the title</h3>"
 echo "<p>There are 11 pixels between the title and the top number of the left axis. Shown at twice the size.</p><div class=row>"
@@ -225,21 +225,21 @@ while IFS='|' read -r pair numbers; do
   echo "<tr><td>$pair"
   for n in $numbers; do if [ "${n%.*}" -lt 15 ]; then echo "<td class=close>$n"; else echo "<td>$n"; fi; done
 done <<'TABLE'
-blue, orange|55.2 61.8 69.4 49.3 53.7 57.3
-blue, green|51.5 51.2 46.7 42.3 43.0 38.0
-blue, red|43.6 49.9 58.0 48.5 46.6 49.7
-blue, pink|35.6 13.0 30.5 40.4 12.0 19.5
-blue, cyan|33.0 22.5 21.2 22.4 13.4 11.0
-orange, green|57.7 16.8 19.5 51.9 15.5 18.0
-orange, red|30.4 28.0 23.8 32.4 30.8 20.5
-orange, pink|39.3 45.0 28.9 41.1 43.8 33.2
-orange, cyan|51.2 45.4 49.9 49.7 43.7 48.3
-green, red|74.4 39.6 23.3 75.8 36.3 20.9
-green, pink|80.4 38.2 12.2 76.9 36.6 17.2
-green, cyan|28.8 32.8 31.0 27.1 32.1 30.4
-red, pink|27.0 36.1 28.2 24.8 34.8 30.0
-red, cyan|72.9 51.9 47.9 77.1 45.8 45.0
-pink, cyan|66.2 19.6 17.6 64.3 16.6 13.7
+violet, coral|42.6 51.6 57.4 42.0 51.0 56.9
+violet, sky|29.0 12.1 7.6 28.2 11.0 6.7
+violet, pink|22.4 14.0 22.3 22.4 14.0 22.3
+violet, amber|61.3 60.3 61.3 61.0 59.9 60.4
+violet, teal|42.7 37.8 29.8 43.2 37.3 27.0
+coral, sky|50.6 43.4 50.3 50.3 42.8 50.0
+coral, pink|27.9 37.1 29.4 27.2 36.4 30.2
+coral, amber|26.6 9.0 6.3 27.2 9.1 6.6
+coral, teal|55.6 11.6 25.0 56.2 14.5 23.0
+sky, pink|51.7 14.1 17.1 51.1 12.6 17.2
+sky, amber|54.2 51.0 54.2 53.7 50.5 53.5
+sky, teal|30.6 31.4 26.1 28.4 28.9 22.0
+pink, amber|51.5 44.6 32.5 51.3 44.1 32.0
+pink, teal|48.3 25.2 11.4 51.2 26.2 5.5
+amber, teal|38.4 19.5 26.4 38.5 21.3 25.6
 TABLE
 cat <<'HTML'
 </table>
@@ -257,10 +257,10 @@ echo "</div>"
 cat <<'HTML'
 <table style="margin-top:12px">
 <tr><th>Scale<th>Normal<th>Protanopia<th>Deuteranopia<th>Tritanopia<th>Lowest/zero vs page (worst)<th>Mirrored sides (worst)<th>Number contrast (min)<th>Monotonic lightness
-<tr><td>Light, one way<td>5.7<td>5.4<td>6.1<td>5.6<td>11.0<td>—<td>4.58:1<td>yes
-<tr><td>Dark, one way<td>6.0<td>6.4<td>5.7<td>5.9<td>10.3<td>—<td>4.59:1<td>yes
+<tr><td>Light, one way<td>7.2<td>6.7<td>6.8<td>4.7<td>5.8<td>—<td>4.60:1<td>yes
+<tr><td>Dark, one way<td>6.7<td>6.4<td>5.9<td>5.9<td>8.1<td>—<td>4.61:1<td>yes
 <tr><td>Light, two ways<td>11.0<td>10.9<td>12.2<td>11.8<td>6.6<td>30.9<td>4.59:1<td>up to zero, then down
-<tr><td>Dark, two ways<td>9.3<td>9.9<td>8.5<td>9.7<td>13.5<td>32.3<td>4.59:1<td>down to zero, then up
+<tr><td>Dark, two ways<td>9.3<td>9.9<td>8.5<td>9.7<td>14.4<td>32.3<td>4.59:1<td>down to zero, then up
 </table>
 </html>
 HTML

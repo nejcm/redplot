@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="24" viewBox="0 0 100 24" role="img">
 <title>Line chart</title>
 <desc>Line chart. Series: Sales (12 rows). x axis: 1 to 12, y axis: 30 to 60. Marked: Goal 50.</desc>
-<style>@media (prefers-color-scheme:dark){.redplot-fill-ffffff-0f172a{fill:#0f172a}.redplot-stroke-2563eb-60a5fa{stroke:#60a5fa}.redplot-stroke-0f172a-e2e8f0{stroke:#e2e8f0}}</style>
-<rect class="redplot-fill-ffffff-0f172a" x="0" y="0" width="100" height="24" fill="#ffffff"/>
-<path class="redplot-stroke-2563eb-60a5fa" d="M4 5.6L12.36 7.2L20.73 6.13L29.09 8.27L37.45 10.93L45.82 9.87L54.18 13.07L62.55 12L70.91 14.13L79.27 16.8L87.64 15.73L96 17.87" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2"/>
-<path class="redplot-stroke-0f172a-e2e8f0" d="M4 9.33L96 9.33" fill="none" stroke-linejoin="round" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<style>@media (prefers-color-scheme:dark){.redplot-fill-ffffff-22201f{fill:#22201f}.redplot-stroke-111113-ffffff{stroke:#ffffff}}</style>
+<rect class="redplot-fill-ffffff-22201f" x="0" y="0" width="100" height="24" fill="#ffffff"/>
+<path d="M4 5.6L12.36 7.2L20.73 6.13L29.09 8.27L37.45 10.93L45.82 9.87L54.18 13.07L62.55 12L70.91 14.13L79.27 16.8L87.64 15.73L96 17.87" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<path class="redplot-stroke-111113-ffffff" d="M4 9.33L96 9.33" fill="none" stroke-linejoin="round" stroke="#111113" stroke-width="1.5" stroke-dasharray="6 4"/>
 </svg>

@@ -17,8 +17,8 @@ test "slices run clockwise from the top, one for each name with all its rows, an
     let rows = parts([("A", 1.0), ("B", 1.0), ("Zero", 0.0), ("Below", -4.0), ("A", 2.0)])
     rows.push(Part3 { name: "None", size: .None })
     let s = prepared(pie_of(rows))
-    // The circle has a radius of 109.5 around (226, 121.5); A (75%) runs clockwise from 12 o'clock to 9 o'clock.
-    assert s.shapes[0] is .Area { upper, .. } && (std.f64.round(upper[0].x), std.f64.round(upper[0].y)) == (226.0, 12.0) && upper[1].x > 226.0 && (std.f64.round(upper[upper.len() - 1].x * 2.0) / 2.0, std.f64.round(upper[upper.len() - 1].y * 2.0) / 2.0) == (116.5, 121.5)
+    // The circle has a radius of 109.5 around (226, 121.5); A (75%) runs clockwise from 12 o'clock to 9 o'clock, with corners of 5 px.
+    assert s.shapes[0] is .Area { upper, .. } && (std.f64.round(upper[0].x), std.f64.round(upper[0].y)) == (226.0, 17.0) && upper[1].x > 226.0 && (std.f64.round(upper[upper.len() - 1].x * 2.0) / 2.0, std.f64.round(upper[upper.len() - 1].y * 2.0) / 2.0) == (121.5, 121.5)
     let (right, left_top) = (picked(s, 300.0, 121.5), picked(s, 200.0, 60.0))
     assert right == Selection { layer: 0, target: 0 } && s.rows(right) == [0u64, 4]
     assert left_top == Selection { layer: 1, target: 0 } && s.rows(left_top) == [1u64]
@@ -211,4 +211,17 @@ test "a donut shows the total of drawn slices in its hole, with z_axis title whe
     }
     let huge_donut = pie_of(parts([("A", 1e300), ("B", 1e300)]), .{ hole: 0.6 }).scene(452.0, 243.0, redplot.light(), redplot.estimate)
     assert huge_donut.shapes.any({ sh => sh is .Text { text, size, .. } && text == "2e300" && size == 20.0 })
+}
+
+fn corner_at(p: redplot.Pt) -> (f64, f64) { (cents(p.x), cents(p.y)) }
+
+test "slices have round corners but pointed tips, and a gap only along the sides they share" {
+    let slices = parts([("A", 3.0), ("B", 1.0)])
+    let pie = prepared(pie_of(slices))
+    assert [(corner_at(upper[0]), corner_at(lower[0])) for shape in pie.shapes if shape is .Area { upper, lower, .. }] == [((226.0, 17.12), (226.0, 121.5)), ((121.62, 121.5), (226.0, 121.5))]
+    assert [([corner_at(p) for p in pts], width) for shape in pie.shapes if shape is .Path { pts, width, .. }] == [([(226.0, 121.5), (226.0, 12.0)], 2.0), ([(226.0, 121.5), (116.5, 121.5)], 2.0)]
+    let donut = prepared(pie_of(slices, .{ hole: 0.5 }))
+    assert [(corner_at(upper[0]), corner_at(lower[0])) for shape in donut.shapes if shape is .Area { upper, lower, .. }] == [((226.0, 17.12), (226.0, 61.96)), ((121.62, 121.5), (166.46, 121.5))]
+    let whole = prepared(pie_of(parts([("A", 3.0)]), .{ hole: 0.5 }))
+    assert [(corner_at(upper[0]), corner_at(lower[0])) for shape in whole.shapes if shape is .Area { upper, lower, .. }] == [((226.0, 12.0), (226.0, 66.75))]
 }

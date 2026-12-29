@@ -19,7 +19,7 @@ test "a range bar goes from one value to the other, up or down, on an axis witho
     let labels = texts(s.shapes, .Right)
     assert labels[0] == "1010" && labels[labels.len() - 1] == "1040"
     assert texts(s.shapes, .Center) == ["Jan", "Feb", "Mar", "Apr"]
-    assert boxes(s, BLUE) == [(46.0, 12.0, 88.0, 200.0), (146.0, 79.0, 88.0, 67.0)]
+    assert boxes(s, BLUE) == [(51.0, 12.0, 78.0, 200.0), (151.0, 79.0, 78.0, 67.0)]
     assert s.warnings == ["Price: skipped 1 with a NaN, infinite or too large value"]
     assert s.description().starts_with("Bar chart. Series: Price (4 rows).")
     assert hovered(s, 90.0, 100.0) == "Jan: Price 1010 to 1040"
@@ -33,8 +33,8 @@ test "a range bar goes from one value to the other, up or down, on an axis witho
 test "grouped range bars stand side by side, and repeated rows stay bars of their own" {
     let rows: Vec<Stay> = [stay("Jan", "North", 10.0, 30.0), stay("Jan", "South", 20.0, 50.0), stay("Jan", "North", 40.0, 50.0), stay("Feb", "South", 10.0, 20.0)]
     let s = prepared(stays(rows, .Grouped))
-    assert boxes(s, BLUE) == [(61.0, 112.0, 78.0, 100.0), (61.0, 12.0, 78.0, 50.0)]
-    assert boxes(s, light().palette[1]) == [(141.0, 12.0, 78.0, 150.0), (341.0, 162.0, 78.0, 50.0)]
+    assert boxes(s, BLUE) == [(71.0, 112.0, 68.0, 100.0), (71.0, 12.0, 68.0, 50.0)]
+    assert boxes(s, light().palette[1]) == [(141.0, 12.0, 68.0, 150.0), (341.0, 162.0, 68.0, 50.0)]
     assert s.warnings.len() == 0
     assert s.description().starts_with("Grouped bar chart.")
     assert s.rows(picked(s, 100.0, 200.0)) == [0] && s.rows(picked(s, 100.0, 60.0)) == [2] && s.rows(picked(s, 180.0, 100.0)) == [1]

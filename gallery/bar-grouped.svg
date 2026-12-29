@@ -2,33 +2,33 @@
 <title>Budget by quarter</title>
 <desc>Grouped bar chart. Series: Planned (4 rows), Spent (4 rows). x axis: Q1 to Q4, y axis: $0 to $200k.</desc>
 <rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
-<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Budget by quarter</text>
-<rect x="12" y="36" width="8" height="8" fill="#2563eb"/>
-<rect x="84.35" y="36" width="8" height="8" fill="#f97316"/>
-<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Planned</text>
-<text x="98.35" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Spent</text>
-<rect x="50.25" y="289" width="577.75" height="1" fill="#e2e3e5"/>
-<rect x="50.25" y="232" width="577.75" height="1" fill="#e2e3e5"/>
-<rect x="50.25" y="176" width="577.75" height="1" fill="#e2e3e5"/>
-<rect x="50.25" y="120" width="577.75" height="1" fill="#e2e3e5"/>
-<rect x="50.25" y="64" width="577.75" height="1" fill="#e2e3e5"/>
-<text x="42.25" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$0</text>
-<text x="42.25" y="236.6" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$50k</text>
-<text x="42.25" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$100k</text>
-<text x="42.25" y="124.1" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$150k</text>
-<text x="42.25" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">$200k</text>
-<rect x="65.69" y="154" width="55.78" height="135" fill="#2563eb"/>
-<rect x="210.13" y="137.13" width="55.78" height="151.88" fill="#2563eb"/>
-<rect x="354.57" y="120.25" width="55.78" height="168.75" fill="#2563eb"/>
-<rect x="499.01" y="109" width="55.78" height="180" fill="#2563eb"/>
-<rect x="123.47" y="172" width="55.78" height="117" fill="#f97316"/>
-<rect x="267.91" y="122.5" width="55.78" height="166.5" fill="#f97316"/>
-<rect x="412.34" y="132.63" width="55.78" height="156.38" fill="#f97316"/>
-<rect x="556.78" y="96.63" width="55.78" height="192.38" fill="#f97316"/>
-<text x="93.58" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">Planned</text>
-<text x="151.36" y="234.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#0f172a">Spent</text>
-<text x="122.47" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Q1</text>
-<text x="266.91" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Q2</text>
-<text x="411.34" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Q3</text>
-<text x="555.78" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Q4</text>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#111113">Budget by quarter</text>
+<rect x="12" y="36" width="8" height="8" rx="2" fill="#8f61f0"/>
+<rect x="84.35" y="36" width="8" height="8" rx="2" fill="#ee6c4d"/>
+<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">Planned</text>
+<text x="98.35" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">Spent</text>
+<rect x="50.25" y="289" width="577.75" height="1" fill="#eeeeee"/>
+<rect x="50.25" y="232" width="577.75" height="1" fill="#eeeeee"/>
+<rect x="50.25" y="176" width="577.75" height="1" fill="#eeeeee"/>
+<rect x="50.25" y="120" width="577.75" height="1" fill="#eeeeee"/>
+<rect x="50.25" y="64" width="577.75" height="1" fill="#eeeeee"/>
+<text x="42.25" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">$0</text>
+<text x="42.25" y="236.6" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">$50k</text>
+<text x="42.25" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">$100k</text>
+<text x="42.25" y="124.1" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">$150k</text>
+<text x="42.25" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">$200k</text>
+<rect x="72.92" y="154" width="48.55" height="135" rx="5" fill="#8f61f0"/>
+<rect x="217.35" y="137.13" width="48.55" height="151.88" rx="5" fill="#8f61f0"/>
+<rect x="361.79" y="120.25" width="48.55" height="168.75" rx="5" fill="#8f61f0"/>
+<rect x="506.23" y="109" width="48.55" height="180" rx="5" fill="#8f61f0"/>
+<rect x="123.47" y="172" width="48.55" height="117" rx="5" fill="#ee6c4d"/>
+<rect x="267.91" y="122.5" width="48.55" height="166.5" rx="5" fill="#ee6c4d"/>
+<rect x="412.34" y="132.63" width="48.55" height="156.38" rx="5" fill="#ee6c4d"/>
+<rect x="556.78" y="96.63" width="48.55" height="192.38" rx="5" fill="#ee6c4d"/>
+<text x="97.19" y="150.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">Planned</text>
+<text x="147.75" y="234.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">Spent</text>
+<text x="122.47" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Q1</text>
+<text x="266.91" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Q2</text>
+<text x="411.34" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Q3</text>
+<text x="555.78" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Q4</text>
 </svg>

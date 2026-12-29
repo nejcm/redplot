@@ -8,7 +8,8 @@ namespace redplot
 pub enum Shape {
     Rect { x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, radius: f64, border: f64, border_ink: redplot.Rgba }
     Path { pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64, dash: Vec<f64> }
-    Area { upper: Vec<redplot.Pt>, lower: Vec<redplot.Pt>, fill: redplot.Rgba }
+    /// With `fade`, the fill grows from clear at the second point to full at the first, and the same way on the other side.
+    Area { upper: Vec<redplot.Pt>, lower: Vec<redplot.Pt>, fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)> = .None }
     Text { x: f64, y: f64, text: str, size: f64, bold: bool, ink: redplot.Rgba, align: redplot.Align }
 }
 
@@ -36,7 +37,7 @@ pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: re
 priv struct Spot { target: u64, px: redplot.Pt, along: f64, x: redplot.Pos, value: f64, row: u64, dot: bool }
 // `bar` holds the ends of a bar's column along the x axis, and `low` and `high` those of the part across it.
 // `from` is the start of a bar that the tooltip names, and `ends` are those of a `Target.box` along the x axis.
-priv struct Placed { share: Option<f64>, rows: Vec<u64>, bar: Option<(f64, f64)>, low: f64, high: f64, from: Option<f64>, ends: Option<(redplot.Pos, redplot.Pos)>, radius: f64 = 0.0, z: Option<f64> = .None, line: str = "", ink: Option<redplot.Rgba> = .None, values: Vec<(str, f64)> = [], boxed: bool = false }
+priv struct Placed { share: Option<f64>, rows: Vec<u64>, bar: Option<(f64, f64)>, low: f64, high: f64, from: Option<f64>, ends: Option<(redplot.Pos, redplot.Pos)>, radius: f64 = 0.0, gap: f64 = 0.0, z: Option<f64> = .None, line: str = "", ink: Option<redplot.Rgba> = .None, values: Vec<(str, f64)> = [], boxed: bool = false }
 // `placed` has an entry for each spot of a layer that is grouped, stacked or has a `Target.box`, a `Target.z` or slices, and none for other layers.
 priv struct Series { name: str, pick: redplot.Pick, look: Look, spots: Vec<Spot>, placed: Vec<Placed>, errors: Vec<ErrorBar> = [] }
 
@@ -776,7 +777,8 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
                 start -= width / 2.0
             }
             let inset = std.f64.min(style.bar_inset, width / 4.0)
-            out.push(p.rect(start + inset, std.f64.min(from.y, to.y), width - 2.0 * inset, std.f64.abs(to.y - from.y), look.ink, style.bar_radius))
+            let (across, long) = (width - 2.0 * inset, std.f64.abs(to.y - from.y))
+            out.push(p.rect(start + inset, std.f64.min(from.y, to.y), across, long, look.ink, corner(across, long, style)))
         }
         .Path { pts } => {
             let thinned = crowded(p, pts.len())
@@ -794,6 +796,7 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
         .Area { upper, lower, both } => {
             let (top, bottom): (Vec<redplot.Pt>, Vec<redplot.Pt>) = ([], [])
             let thinned = crowded(p, std.num.min(upper.len(), lower.len()))
+            let fade: Option<(redplot.Pt, redplot.Pt)> = if both { .None } else { fade_of(p, upper, lower) }
             for i in 0..std.num.min(upper.len(), lower.len()) {
                 match (p.point(upper[i].x, upper[i].y), p.point(lower[i].x, lower[i].y)) {
                     (.Some(a), .Some(b)) if upper[i].x == lower[i].x => {
@@ -801,21 +804,27 @@ priv fn add_mark(mut out: Vec<redplot.Shape>, p: Plot, m: redplot.Mark, look: Lo
                         bottom.push(b)
                     }
                     _ => {
-                        add_band(mut out, p, move top, move bottom, both, thinned, look, style, mut dots)
+                        add_band(mut out, p, move top, move bottom, both, thinned, fade, look, style, mut dots)
                         top = []
                         bottom = []
                     }
                 }
             }
-            add_band(mut out, p, move top, move bottom, both, thinned, look, style, mut dots)
+            add_band(mut out, p, move top, move bottom, both, thinned, fade, look, style, mut dots)
         }
         .Point { at } => { if p.point(at.x, at.y) is .Some(px) { add_dot(mut out, px, look, style, mut dots) } }
         .Cell { at, z } => {
-            if z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some(((x, y, w, h), gap)) { out.push(Shape.rect(x, y, w - gap, h - gap, shade(p, n, style))) }
+            if z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some((place, gap)) {
+                let (x, y, w, h) = cell_rect(place, gap)
+                out.push(Shape.rect(x, y, w, h, shade(p, n, style), radius: gap * style.cell_corner))
+            }
         }
         .Bubble { .. } | .Slice { .. } | .Quartiles { .. } => {}
     }
 }
+
+// At most a quarter of a bar's width, so that a narrow one stays a bar.
+priv fn corner(w: f64, h: f64, style: redplot.Style) -> f64 { std.f64.min(style.bar_radius, std.f64.min(w / 4.0, h / 2.0)) }
 
 priv fn bar_px(p: Plot) -> f64 { p.bar_room / (p.x.hi - p.x.lo) * p.x_axis().1 }
 
@@ -909,13 +918,13 @@ priv fn marker(at: redplot.Pt, look: Look, style: redplot.Style, size: Option<f6
     Shape.rect(at.x - r, at.y - r, 2.0 * r, 2.0 * r, look.ink, radius: radius)
 }
 
-priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, both: bool, thinned: bool, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
+priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>, move bottom: Vec<redplot.Pt>, both: bool, thinned: bool, fade: Option<(redplot.Pt, redplot.Pt)>, look: Look, style: redplot.Style, mut dots: Set<(f64, f64)>) {
     if thinned {
         let kept = outline(p, top, 2) { edge, i => height(p, if edge == 0 { top[i] } else { bottom[i] }) }
         top = [top[i] for i in kept]
         bottom = [bottom[i] for i in kept]
     }
-    add_fill(mut out, p, top, bottom, look, style)
+    add_fill(mut out, p, top, bottom, look, style, fade)
     if both {
         for edge in [move top, move bottom] { add_run(mut out, p, edge.clone(), false, look, style, mut dots, .Some(style.band_line)) }
         return
@@ -924,7 +933,7 @@ priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>
     add_run(mut out, p, move top, thinned && !look.step, look, style, mut dots)
 }
 
-priv fn add_fill(mut out: Vec<redplot.Shape>, p: Plot, top: Vec<redplot.Pt>, bottom: Vec<redplot.Pt>, look: Look, style: redplot.Style) {
+priv fn add_fill(mut out: Vec<redplot.Shape>, p: Plot, top: Vec<redplot.Pt>, bottom: Vec<redplot.Pt>, look: Look, style: redplot.Style, fade: Option<(redplot.Pt, redplot.Pt)> = .None) {
     if top.len() < 2 { return }
     let (top, bottom) = if look.step { (stepped(p, top), stepped(p, bottom)) } else { (top.clone(), bottom.clone()) }
     let fill = Rgba { a: style.area_opacity, ..look.ink }
@@ -934,12 +943,25 @@ priv fn add_fill(mut out: Vec<redplot.Shape>, p: Plot, top: Vec<redplot.Pt>, bot
         let step = turn(p, top[i].x, top[i].y).x - turn(p, top[i - 1].x, top[i - 1].y).x
         if step * way < 0.0 {
             // An outline that turns back cancels its own fill in SVG, so each way gets a piece of its own.
-            out.push(Shape.area(top[start..i].to_vec(), bottom[start..i].to_vec(), fill))
+            out.push(.Area { upper: top[start..i].to_vec(), lower: bottom[start..i].to_vec(), fill, fade })
             start = i - 1
         }
         if step != 0.0 { way = step }
     }
-    out.push(Shape.area(top[start..].to_vec(), bottom[start..].to_vec(), fill))
+    out.push(.Area { upper: top[start..].to_vec(), lower: bottom[start..].to_vec(), fill, fade })
+}
+
+// From the point farthest from a level lower edge to that edge.
+priv fn fade_of(p: Plot, upper: [redplot.At], lower: [redplot.At]) -> Option<(redplot.Pt, redplot.Pt)> {
+    let ends: Option<(f64, f64)> = .None
+    for i in 0..std.num.min(upper.len, lower.len) {
+        let (.Some(a), .Some(b)) = (p.point(upper[i].x, upper[i].y), p.point(lower[i].x, lower[i].y)) else { continue }
+        let (top, level) = (height(p, a), height(p, b))
+        let (far, base) = ends ?? (level, level)
+        if level != base { return .None }
+        ends = .Some((if std.f64.abs(top - base) > std.f64.abs(far - base) { top } else { far }, base))
+    }
+    if ends is .Some((far, base)) && far != base { .Some((turn(p, 0.0, far), turn(p, 0.0, base))) } else { .None }
 }
 
 priv fn Plot.stop_px(p: Plot, stop: u64) -> f64 {
@@ -986,8 +1008,9 @@ priv fn add_boxes(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, 
         let left = middle - size / 2.0
         for (a, b) in [(at[0], at[1]), (at[3], at[4])] { if a != b { paths.push(Shape.path([turn(p, middle, a), turn(p, middle, b)], look.ink, style.whisker)) } }
         if at[1] != at[3] {
-            out.push(p.rect(left, std.f64.min(at[1], at[3]), size, std.f64.abs(at[3] - at[1]), mix(look.ink, style.box_fill, style.background), 0.0))
-            paths.push(Shape.path([turn(p, left, at[1]), turn(p, left + size, at[1]), turn(p, left + size, at[3]), turn(p, left, at[3]), turn(p, left, at[1])], look.ink, style.whisker))
+            let (w, h) = (size + style.whisker, std.f64.abs(at[3] - at[1]) + style.whisker)
+            let box = p.rect(left - style.whisker / 2.0, std.f64.min(at[1], at[3]) - style.whisker / 2.0, w, h, mix(look.ink, style.box_fill, style.background), corner(w, h, style))
+            if box is .Rect { x, y, w, h, fill, radius, .. } { out.push(Shape.rect(x, y, w, h, fill, radius: radius, border: style.whisker, border_ink: .Some(look.ink))) }
         }
         paths.push(Shape.path([turn(p, left, at[2]), turn(p, left + size, at[2])], look.ink, style.median))
     }
@@ -998,7 +1021,8 @@ priv fn add_boxes(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, 
 priv fn add_bars(mut out: Vec<redplot.Shape>, p: Plot, lane: Lane, look: Look, style: redplot.Style) {
     for t in lane.parts {
         let (start, width, near, far) = p.bar(lane, t, style)
-        out.push(p.rect(start, std.f64.min(near, far), width, std.f64.abs(far - near), look.ink, style.bar_radius))
+        let long = std.f64.abs(far - near)
+        out.push(p.rect(start, std.f64.min(near, far), width, long, look.ink, corner(width, long, style)))
     }
 }
 
@@ -1312,7 +1336,7 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
     if head > 0.0 { head += style.title_gap }
     head += above_room
     if round {
-        let plot = Plot { bare: c.bare, round: .Some(round_in(margin_box(w, h, head, top, right, bottom, left, style))), part_format: c.z_axis.clone(), numbers: c.numbers.clone(), kind: .Category }
+        let plot = Plot { bare: c.bare, round: .Some(round_in(margin_box(w, h, head, top, right, bottom, left, style), style.bar_radius)), part_format: c.z_axis.clone(), numbers: c.numbers.clone(), kind: .Category }
         let (series, words) = add_slices(mut shapes, c, e, plot.round ?? Round {}, looks, style, measure, orig)
         if c.bare { shapes.retain({ s => !(s is .Text { .. }) }) }
         let description = description(c, e.ways, words, orig)

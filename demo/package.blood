@@ -1,6 +1,6 @@
 Package {
     name: "demo"
-    caps: [.Stdio]
+    caps: [.Stdio, .Fs]
     deps: [
         Dep { name: "redplot" }
         Dep { name: "redplot.ui" }

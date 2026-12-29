@@ -1,40 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
 <title>Revenue against goal</title>
 <desc>Bar and line chart. Series: Revenue (8 rows), Goal (8 rows). x axis: Jan to Aug, y axis: 0 to 1000.</desc>
-<rect x="0" y="0" width="640" height="320" fill="#0f172a"/>
-<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Revenue against goal</text>
-<rect x="12" y="36" width="8" height="8" fill="#60a5fa"/>
-<path d="M84.35 40L108.35 40" fill="none" stroke-linejoin="round" stroke="#fb923c" stroke-width="2"/>
-<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#94a3b8">Revenue</text>
-<text x="114.35" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#94a3b8">Goal</text>
-<rect x="44.2" y="289" width="583.8" height="1" fill="#283042"/>
-<rect x="44.2" y="244" width="583.8" height="1" fill="#283042"/>
-<rect x="44.2" y="199" width="583.8" height="1" fill="#283042"/>
-<rect x="44.2" y="154" width="583.8" height="1" fill="#283042"/>
-<rect x="44.2" y="109" width="583.8" height="1" fill="#283042"/>
-<rect x="44.2" y="64" width="583.8" height="1" fill="#283042"/>
-<text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">0</text>
-<text x="36.2" y="247.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">200</text>
-<text x="36.2" y="202.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">400</text>
-<text x="36.2" y="157.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">600</text>
-<text x="36.2" y="112.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">800</text>
-<text x="36.2" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">1000</text>
-<rect x="48.85" y="194.5" width="63.68" height="94.5" fill="#60a5fa"/>
-<rect x="121.82" y="173.13" width="63.68" height="115.88" fill="#60a5fa"/>
-<rect x="194.8" y="181" width="63.68" height="108" fill="#60a5fa"/>
-<rect x="267.77" y="151.75" width="63.68" height="137.25" fill="#60a5fa"/>
-<rect x="340.75" y="123.63" width="63.68" height="165.38" fill="#60a5fa"/>
-<rect x="413.72" y="133.75" width="63.68" height="155.25" fill="#60a5fa"/>
-<rect x="486.7" y="104.5" width="63.68" height="184.5" fill="#60a5fa"/>
-<rect x="559.67" y="85.38" width="63.68" height="203.63" fill="#60a5fa"/>
-<path d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#0f172a" stroke-width="5"/>
-<path d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#fb923c" stroke-width="2"/>
-<text x="80.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Jan</text>
-<text x="153.66" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Feb</text>
-<text x="226.64" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Mar</text>
-<text x="299.61" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Apr</text>
-<text x="372.59" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">May</text>
-<text x="445.56" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Jun</text>
-<text x="518.54" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Jul</text>
-<text x="591.51" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">Aug</text>
+<rect x="0" y="0" width="640" height="320" fill="#22201f"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Revenue against goal</text>
+<rect x="12" y="36" width="8" height="8" rx="2" fill="#8f61f0"/>
+<path d="M84.35 40L108.35 40" fill="none" stroke-linejoin="round" stroke="#e8674a" stroke-width="2"/>
+<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#98948f">Revenue</text>
+<text x="114.35" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#98948f">Goal</text>
+<rect x="44.2" y="289" width="583.8" height="1" fill="#32302e"/>
+<rect x="44.2" y="244" width="583.8" height="1" fill="#32302e"/>
+<rect x="44.2" y="199" width="583.8" height="1" fill="#32302e"/>
+<rect x="44.2" y="154" width="583.8" height="1" fill="#32302e"/>
+<rect x="44.2" y="109" width="583.8" height="1" fill="#32302e"/>
+<rect x="44.2" y="64" width="583.8" height="1" fill="#32302e"/>
+<text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">0</text>
+<text x="36.2" y="247.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">200</text>
+<text x="36.2" y="202.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">400</text>
+<text x="36.2" y="157.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">600</text>
+<text x="36.2" y="112.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">800</text>
+<text x="36.2" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">1000</text>
+<rect x="52.5" y="194.5" width="56.38" height="94.5" rx="5" fill="#8f61f0"/>
+<rect x="125.47" y="173.13" width="56.38" height="115.88" rx="5" fill="#8f61f0"/>
+<rect x="198.45" y="181" width="56.38" height="108" rx="5" fill="#8f61f0"/>
+<rect x="271.42" y="151.75" width="56.38" height="137.25" rx="5" fill="#8f61f0"/>
+<rect x="344.4" y="123.63" width="56.38" height="165.38" rx="5" fill="#8f61f0"/>
+<rect x="417.37" y="133.75" width="56.38" height="155.25" rx="5" fill="#8f61f0"/>
+<rect x="490.35" y="104.5" width="56.38" height="184.5" rx="5" fill="#8f61f0"/>
+<rect x="563.32" y="85.38" width="56.38" height="203.63" rx="5" fill="#8f61f0"/>
+<path d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#22201f" stroke-width="5"/>
+<path d="M80.69 187.75L153.66 182.13L226.64 176.5L299.61 154L372.59 131.5L445.56 122.5L518.54 113.5L591.51 104.5" fill="none" stroke-linejoin="round" stroke="#e8674a" stroke-width="2"/>
+<text x="80.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Jan</text>
+<text x="153.66" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Feb</text>
+<text x="226.64" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Mar</text>
+<text x="299.61" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Apr</text>
+<text x="372.59" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">May</text>
+<text x="445.56" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Jun</text>
+<text x="518.54" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Jul</text>
+<text x="591.51" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Aug</text>
 </svg>

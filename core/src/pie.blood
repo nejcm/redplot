@@ -1,11 +1,12 @@
 namespace redplot
 
-// A pie: shares of the circle run clockwise from the top.
-@derive(Copy) priv struct Round { at: redplot.Pt = Pt { x: 0.0, y: 0.0 }, radius: f64 = 0.0 }
+// A pie: shares of the circle run clockwise from the top. `corner` is the most that a slice's corners are rounded.
+@derive(Copy) priv struct Round { at: redplot.Pt = Pt { x: 0.0, y: 0.0 }, radius: f64 = 0.0, corner: f64 = 0.0 }
 
 // The most a slice's edge may stray from the circle.
 priv const ARC_ERROR: f64 = 0.05
 priv const MAX_ARC_STEPS: f64 = 10000.0
+priv const CORNER_STEPS: u64 = 8
 
 priv fn sliced(l: redplot.Layer) -> bool { l.marks.len() > 0 && l.marks[0] is .Slice { .. } }
 
@@ -36,8 +37,8 @@ priv fn margin_box(w: f64, h: f64, head: f64, top: Option<f64>, right: Option<f6
     (x, y, std.f64.max(w - x - (right ?? style.margin), 1.0), std.f64.max(h - y - (bottom ?? style.margin), 1.0))
 }
 
-priv fn round_in(room: (f64, f64, f64, f64)) -> Round {
-    Round { at: Pt { x: room.0 + room.2 / 2.0, y: room.1 + room.3 / 2.0 }, radius: std.f64.min(room.2, room.3) / 2.0 }
+priv fn round_in(room: (f64, f64, f64, f64), corner: f64) -> Round {
+    Round { at: Pt { x: room.0 + room.2 / 2.0, y: room.1 + room.3 / 2.0 }, radius: std.f64.min(room.2, room.3) / 2.0, corner }
 }
 
 priv fn Round.point(r: Round, share: f64, radius: f64) -> redplot.Pt {
@@ -50,17 +51,38 @@ priv fn Round.share(r: Round, x: f64, y: f64) -> f64 {
     if share < 0.0 { share + 1.0 } else { share }
 }
 
-priv fn Round.arc(r: Round, from: f64, to: f64, radius: f64) -> Vec<redplot.Pt> {
+priv fn Round.arc(r: Round, from: f64, to: f64) -> Vec<f64> {
     let step = std.f64.acos(std.f64.max(1.0 - ARC_ERROR / std.f64.max(r.radius, TINY), 0.0)) / std.f64.PI
     let count = std.f64.min(std.f64.max(if step > 0.0 { std.f64.ceil((to - from) / step) } else { MAX_ARC_STEPS }, 1.0), MAX_ARC_STEPS).to_u64()
-    [r.point(from + (to - from) * i.to_f64() / count.to_f64(), radius) for i in 0..count + 1]
+    [from + (to - from) * i.to_f64() / count.to_f64() for i in 0..count + 1]
 }
 
 priv fn ring(r: Round, from: f64, to: f64, inner: f64) -> (Vec<redplot.Pt>, Vec<redplot.Pt>) {
-    let upper = r.arc(from, to, r.radius)
-    let count = upper.len()
-    let lower = [r.point(from + (to - from) * k.to_f64() / (count - 1).to_f64(), inner) for k in 0..count]
+    let most = if to - from < 1.0 { std.f64.min(r.corner, (r.radius - inner) / 4.0) } else { 0.0 }
+    let quarter = (to - from) * std.f64.TAU / 4.0
+    let (outer, low) = (std.f64.min(most, quarter * r.radius), -std.f64.min(most, quarter * inner))
+    let bend = std.f64.max(bend_of(r.radius, outer), bend_of(inner, low)) / std.f64.TAU
+    let start = if bend > 0.0 { [bend * (1.0 - std.f64.cos(k.to_f64() / CORNER_STEPS.to_f64() * std.f64.PI / 2.0)) for k in 0..CORNER_STEPS] } else { [] }
+    // Both edges use the same angles, or the triangles between them fold over in a live chart.
+    let shares = [from + s for s in start]
+    shares.append_move(r.arc(from + bend, to - bend))
+    for k in 0..start.len() { shares.push(to - start[start.len() - 1 - k]) }
+    let sides = [std.f64.min(s - from, to - s) * std.f64.TAU for s in shares]
+    let upper = [r.point(shares[k], bent(sides[k], r.radius, outer)) for k in 0..shares.len()]
+    let lower = [r.point(shares[k], bent(sides[k], inner, low)) for k in 0..shares.len()]
     (move upper, move lower)
+}
+
+// The angle that a round corner takes up on a slice's edge. The corner of an inner edge is negative.
+priv fn bend_of(edge: f64, corner: f64) -> f64 { if corner == 0.0 { 0.0 } else { std.f64.asin(std.f64.abs(corner) / (edge - corner)) } }
+
+// How far from the middle a slice's edge is, at this angle from the slice's side.
+priv fn bent(side: f64, edge: f64, corner: f64) -> f64 {
+    let left = bend_of(edge, corner) - side
+    if left <= 0.0 { return edge }
+    let far = edge - corner
+    let off = far * std.f64.sin(left) / corner
+    far * std.f64.cos(left) + corner * std.f64.sqrt(std.f64.max(1.0 - off * off, 0.0))
 }
 
 // The rows of a layer as one part of the whole.
@@ -98,10 +120,10 @@ priv fn hole_of(asked: f64) -> f64 { if asked > 0.0 && asked < 1.0 { asked } els
 
 priv fn share_text(share: f64, m: redplot.Numbers) -> str { "${grouped(number(std.f64.round(share * 1000.0) / 10.0 + 0.0), GROUPED, m)}%" }
 
-// Draws the slices, then their edges, then their names, and says what they show.
+// Draws the slices, then the gaps between them, then their names, and says what they show.
 priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: Round, looks: [Look], style: redplot.Style, measure: (str, f64, bool) -> f64, orig: [u64] = []) -> (Vec<Series>, str) {
     let series: Vec<Series> = []
-    let edges: Vec<redplot.Shape> = []
+    let gaps: Vec<redplot.Shape> = []
     let names: Vec<redplot.Shape> = []
     let words: str = ""
     let positive: u64 = 0
@@ -121,7 +143,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             empty = std.f64.min(empty, inner)
             if t.to > t.from {
                 let (upper, lower) = ring(r, t.from, t.to, inner)
-                if !single { edges.push(Shape.path(outline_of(upper, lower), style.background, style.halo)) }
+                if !single { gaps.push(Shape.path([r.point(t.from, inner), r.point(t.from, r.radius)], style.background, style.stack_gap)) }
                 out.push(Shape.area(move upper, move lower, looks[i].ink))
             }
             let middle = if single && hole == 0.0 { r.at } else { r.point((t.from + t.to) / 2.0, std.f64.max((inner + r.radius) / 2.0, style.slice_label * r.radius)) }
@@ -140,7 +162,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
         }
         series.push(Series { name: c.z_axis.title.clone(), pick: .Inside, look: looks[i].clone(), spots: move spots, placed: move placed })
     }
-    out.append_move(move edges)
+    out.append_move(move gaps)
     out.append_move(move names)
     if empty > 0.0 { add_total(mut out, said(total, 0.0, c.z_axis, c.numbers), c.z_axis.title, r.at, empty, style, measure) }
     (move series, move words)

@@ -69,6 +69,8 @@ With `place: .Percent`, every bar is a stack of the same height, and each part s
 ## Good to know
 
 - The y axis always includes zero. For bars that start elsewhere, see [Range bar](./range-bar).
+- A fifth of the space for each x stays free between bars, and three tenths between groups. Bars in a group and parts of a stack are 2 pixels apart.
+- All four corners are round, by 5 pixels at most. Small bars get smaller corners and keep their true height. Change it with [`bar_radius`](../guides/themes#a-theme-in-json).
 - Categories appear in the order in which they first occur.
 - Without `place`, two bar layers overlap, and only colour tells them apart.
 - With numbers or dates as x, bars are as wide as the smallest gap between two of them allows.

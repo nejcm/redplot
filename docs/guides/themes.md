@@ -4,7 +4,7 @@ A style holds the colours and sizes of a chart. You pick one when you make the S
 
 ## Light and dark
 
-`redplot.light()` and `redplot.dark()` are ready to use. The pictures on this site show both: switch the site's theme to compare them.
+`redplot.light()` and `redplot.dark()` are ready to use. The pictures on this site show both: switch the site's theme to compare them. Both use the same six series colours in this order: violet, coral, sky blue, pink, amber and teal. A few of them are slightly darker or lighter in one of the two.
 
 <Chart name="scatter" alt="Dots of trip time by distance, for bus and bicycle" />
 
@@ -32,15 +32,23 @@ Your app can read the settings from a file. Here they are in a string:
 
 <<< ../../demo/src/docs.blood#theme-json
 
+To read a file, add `.Fs` to the `caps` in your app's `package.blood`. This function changes a live chart, or keeps the old look and returns the message to show if the settings are wrong:
+
+<<< ../../demo/src/docs.blood#theme-file
+
 Colours are `#rrggbb`, with six hex digits and no opacity. An empty object gives the light style. The fields of [Theme](../api/redplot#theme) work in this order, however you write them:
 
 1. `base` picks `"light"` or `"dark"`.
-2. If you set `background` or `text`, the other comes from the base unless you set both. The pair works like `themed` above.
-3. `muted` replaces the colour of axis labels and legend text, and `grid` replaces the grid colour. A list of one or more colours in `series` replaces the whole set of series colours. An empty list keeps the set.
+2. If you set `background` or `text`, the other comes from the base unless you set both. The pair works like `themed` above. A dark `background` on the light base needs a light `text` too, or the text stays dark. The same goes for a light `background` on the dark base.
+3. `muted` replaces the colour of axis labels and legend text, and `grid` replaces the grid colour. A list of one or more colours in `series` replaces the whole set of series colours. An empty list keeps the set. A pie with more slices than colours [repeats them in its own way](../charts/pie#own-colours).
 
 `line_width` and `bar_radius` are in pixels. A width of zero or less, a negative radius or either size above 10,000,000 leaves the setting alone. `area_opacity` runs from 0 (clear) to 1 (solid). Values outside that range stop at the nearer end. A NaN in Blood leaves the setting alone.
 
 `font` sets the SVG font family. An empty string keeps the default. A live chart uses the fonts you give it separately.
+
+`bar_radius` is the most that a corner is rounded: never more than a quarter of a bar's width or half its height, so tiny bars keep their true height. It also rounds the boxes of box plots, the slices of pies and the keys in the legend. 0 makes them square. Heatmap cells keep their small corners.
+
+`area_opacity` is the fill at the highest point of a plain [area](../charts/area), which fades to clear at zero. Stacked areas and range bands have it everywhere.
 
 You can leave out any field. For fields marked `Option`, `null` also leaves them unset. Unknown or repeated keys, wrong types, unknown bases, bad colours, comments and trailing commas give a `std.json.Bad` error. Call `bad.format_in(text)` on the error to see the line, column and, when known, the field.
 
@@ -78,4 +86,4 @@ An SVG has its own background. A live chart does not: paint the page in the styl
 
 Colour is not the only difference between series. Lines and range bands also get their own dash, and scatter and bubble layers their own marker. Bars in a [group or stack](../charts/bar#groups-and-stacks) have the name of their series written on them where it fits, [heatmaps](../charts/heatmap) write values into cells where they fit and show six significant digits (or more when the range is narrow) in the tooltip, and [pies and donuts](../charts/pie) write names on slices where they fit and list shares in the legend where they fit. The exceptions are bars and histograms that overlap, and slices and heatmap cells too small for their text: see [Known limits](../known-limits#look).
 
-Heatmaps use two colour-blind-safe scales: a one-way blue scale when all values are on one side of zero, and a two-way orange-to-blue scale meeting at neutral zero when values lie on both sides. Both scales invert in dark styles so larger values always stand out from the page.
+Heatmaps use two colour-blind-safe scales: a one-way violet scale when all values are on one side of zero, and a two-way orange-to-blue scale meeting at neutral zero when values lie on both sides. Both scales invert in dark styles so larger values always stand out from the page.

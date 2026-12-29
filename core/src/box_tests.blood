@@ -12,12 +12,13 @@ test "a box plot draws its box, median, whiskers and outliers, and reports its f
     // Unsorted so the sort and table-order row list are both exercised.
     let rows = box_rows("Mon", [100.0, 3.0, 1.0, 4.0, 2.0])
     let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }).legend(false))
-    let tint = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
-    assert boxes(s, tint) == [(216.0, 204.0, 48.0, 4.0)]
+    let tint = Rgba { r: 227, g: 216, b: 251, a: 1.0 }
+    // 48 x 4 px, and half of the 1 px border around it.
+    assert boxes(s, tint) == [(216.0, 204.0, 49.0, 5.0)]
+    assert [(x, y, w, h) for shape in s.shapes if shape is .Rect { x, y, w, h, border, border_ink, .. } && border == 1.0 && border_ink == BLUE] == [(215.5, 203.5, 49.0, 5.0)]
     let (lines, dots) = drawn(s, BLUE)
     assert lines == [
         [Pt { x: 240.0, y: 210.0 }, Pt { x: 240.0, y: 208.0 }],
-        [Pt { x: 216.0, y: 208.0 }, Pt { x: 264.0, y: 208.0 }, Pt { x: 264.0, y: 204.0 }, Pt { x: 216.0, y: 204.0 }, Pt { x: 216.0, y: 208.0 }],
         [Pt { x: 216.0, y: 206.0 }, Pt { x: 264.0, y: 206.0 }],
     ]
     assert dots == [Pt { x: 240.0, y: 12.0 }]
@@ -39,7 +40,7 @@ test "one value and two values give the expected five numbers, without forcing z
     rows.append_move(box_rows("Two", [4.0, 9.0]))
     let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }).legend(false))
     assert texts(s.shapes, .Right) == ["4", "5", "6", "7", "8", "9"]
-    let tint = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
+    let tint = Rgba { r: 227, g: 216, b: 251, a: 1.0 }
     // One value draws only its median line, two values draw a box.
     assert boxes(s, tint).len() == 1
     assert s.hover(Selection { layer: 0, target: 0 }) is .Some(one) && one.text == "One: Upper whisker 5, Upper quartile 5, Median 5, Lower quartile 5, Lower whisker 5"
@@ -82,11 +83,11 @@ test "grouped box plots share seats with grouped bars, pick by edge and bar cont
     let s = prepared(redplot.new().legend(false)
         .box_plot(rows, { r => r.day.clone() }, { r => r.value }, by: { r => r.site.clone() })
         .bar(goal, { r => r.label.clone() }, { r => r.value }, name: "Goal", place: .Grouped, color: .Some(GREEN)))
-    let north_fill = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
-    let south_fill = Rgba { r: 254, g: 220, b: 197, a: 1.0 }
-    assert [b.0 for b in boxes(s, north_fill)] == [63.0, 263.0]
-    assert [b.0 for b in boxes(s, south_fill)] == [116.0, 316.0]
-    assert [b.0 for b in boxes(s, GREEN)] == [168.0, 368.0]
+    let north_fill = Rgba { r: 227, g: 216, b: 251, a: 1.0 }
+    let south_fill = Rgba { r: 251, g: 218, b: 211, a: 1.0 }
+    assert [b.0 for b in boxes(s, north_fill)] == [71.0, 271.0]
+    assert [b.0 for b in boxes(s, south_fill)] == [117.0, 317.0]
+    assert [b.0 for b in boxes(s, GREEN)] == [164.0, 364.0]
     let named: Vec<(str, f64)> = []
     for shape in s.shapes {
         if shape is .Text { text, y, .. } && (text == "North" || text == "South" || text == "Goal") { named.push((text.clone(), std.f64.round(y))) }
@@ -98,7 +99,7 @@ test "grouped box plots share seats with grouped bars, pick by edge and bar cont
     // Near Tue North's upper edge (20) is closer to its edge than to Tue South's, though Tue South's median is nearer.
     assert picked(s, 311.0, 20.0) == Selection { layer: 0, target: 2 }
     // Pointer on the outer half of Mon's grouped bar picks that bar, not a box beside it.
-    assert picked(s, 210.0, 120.0) == Selection { layer: 2, target: 0 }
+    assert picked(s, 200.0, 120.0) == Selection { layer: 2, target: 0 }
 
     let over = prepared(redplot.new().legend(false)
         .bar([Goal { label: "Mon", value: 40.0 }], { r => r.label.clone() }, { r => r.value }, name: "Goal")

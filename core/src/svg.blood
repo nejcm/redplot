@@ -35,12 +35,13 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -
     push_escaped(mut out, s.description)
     out.push("</desc>\n")
     let page = page_of(s)
+    let fades: Set<str> = Set.new()
     // `Chart.svg` lays both out with the same sizes, so they have the same shapes in the same order.
     if night is .Some(dark) && dark.shapes.len() == s.shapes.len() {
         let rules: Set<str> = Set.new()
         let body: str = ""
-        add_shape(mut body, page, s.style, class_of(page, page_of(dark), mut rules))
-        for i in 0..s.shapes.len() { add_shape(mut body, s.shapes[i], s.style, class_of(s.shapes[i], dark.shapes[i], mut rules)) }
+        add_shape(mut body, page, s.style, mut fades, class_of(page, page_of(dark), mut rules))
+        for i in 0..s.shapes.len() { add_shape(mut body, s.shapes[i], s.style, mut fades, class_of(s.shapes[i], dark.shapes[i], mut rules)) }
         if rules.len() > 0 {
             out.push("<style>@media (prefers-color-scheme:dark){")
             for rule in rules.items_view() { out.push(rule) }
@@ -48,8 +49,8 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -
         }
         out.push(body)
     } else {
-        add_shape(mut out, page, s.style, "")
-        for shape in s.shapes { add_shape(mut out, shape, s.style, "") }
+        add_shape(mut out, page, s.style, mut fades, "")
+        for shape in s.shapes { add_shape(mut out, shape, s.style, mut fades, "") }
     }
     out.push("</svg>\n")
     out
@@ -67,10 +68,9 @@ priv fn class_of(day: redplot.Shape, night: redplot.Shape, mut rules: Set<str>) 
         if from == to { continue }
         let name = "redplot-$part-${hex(from)}-${hex(to)}"
         rules.insert(".$name{$part:#${hex(to)}}")
-        names.push(if names == "" { " class=\"" } else { " " })
+        if names != "" { names.push(" ") }
         names.push(name)
     }
-    if names != "" { names.push("\"") }
     names
 }
 
@@ -79,7 +79,7 @@ priv fn colors_of(shape: redplot.Shape) -> Vec<(str, redplot.Rgba)> {
         // A rule for the stroke would draw an edge where there is no border.
         .Rect { fill, border, border_ink, .. } => if border > 0.0 { [("fill", fill), ("stroke", border_ink)] } else { [("fill", fill)] }
         .Path { ink, .. } => [("stroke", ink)]
-        .Area { fill, .. } => [("fill", fill)]
+        .Area { fill, fade, .. } => [(if fade is .Some(_) { "stop-color" } else { "fill" }, fill)]
         .Text { ink, .. } => [("fill", ink)]
     }
 }
@@ -92,7 +92,8 @@ priv fn hex(c: redplot.Rgba) -> str {
 
 priv fn side(v: f64) -> f64 { if std.f64.is_finite(v) { std.f64.max(v, 1.0) } else { 1.0 } }
 
-priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, class: str) {
+priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, mut fades: Set<str>, names: str) {
+    let class = if names == "" { "" } else { " class=\"$names\"" }
     match shape {
         .Rect { x, y, w, h, fill, radius, border, border_ink } => {
             if !std.f64.is_finite(x + y + w + h + radius + border) || w <= 0.0 || h <= 0.0 { return }
@@ -140,7 +141,7 @@ priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, clas
             }
             out.push("/>\n")
         }
-        .Area { upper, lower, fill } => {
+        .Area { upper, lower, fill, fade } => {
             let pen = "M"
             let line: str = ""
             for i in 0..upper.len() + lower.len() {
@@ -153,6 +154,23 @@ priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, clas
                 pen = "L"
             }
             if line == "" { return }
+            if fade is .Some((full, clear)) && std.f64.is_finite(full.x + full.y + clear.x + clear.y) {
+                // The name holds everything the gradient does, so that equal names in two pictures on one page mean the same.
+                let id = "redplot-fade-${if names == "" { hex(fill) } else { names.clone() }}"
+                for v in [opacity(fill), clear.x, clear.y, full.x, full.y] {
+                    id.push("-")
+                    push_number(mut id, v)
+                }
+                if fades.insert(id.clone()) {
+                    out.push("<linearGradient id=\"$id\" gradientUnits=\"userSpaceOnUse\"")
+                    for (name, v) in [("x1", clear.x), ("y1", clear.y), ("x2", full.x), ("y2", full.y)] { add_number(mut out, name, v) }
+                    out.push(" spreadMethod=\"reflect\"><stop$class stop-color=\"#${hex(fill)}\" stop-opacity=\"0\"/><stop$class offset=\"1\" stop-color=\"#${hex(fill)}\"")
+                    add_number(mut out, "stop-opacity", opacity(fill))
+                    out.push("/></linearGradient>")
+                }
+                out.push("<path d=\"${line}Z\" fill=\"url(#$id)\"/>\n")
+                return
+            }
             out.push("<path$class d=\"${line}Z\"")
             add_color(mut out, "fill", fill)
             out.push("/>\n")

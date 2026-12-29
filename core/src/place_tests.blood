@@ -27,10 +27,10 @@ fn plan_and_actual(place: redplot.Place) -> redplot.Chart {
 
 test "grouped bars share a month's width, stacked ones its height, and those of 100% fill it, also on a number axis" {
     let cases: Vec<(redplot.Place, Vec<(f64, f64, f64, f64)>, Vec<(f64, f64, f64, f64)>, str)> = [
-        (.Overlaid, [(51.0, 12.0, 178.0, 200.0), (251.0, 62.0, 178.0, 150.0)], [(51.0, 12.0, 178.0, 200.0), (251.0, 162.0, 178.0, 50.0)], "Bar chart. "),
-        (.Grouped, [(61.0, 12.0, 78.0, 200.0), (261.0, 62.0, 78.0, 150.0)], [(141.0, 12.0, 78.0, 200.0), (341.0, 162.0, 78.0, 50.0)], "Grouped bar chart. "),
-        (.Stacked, [(51.0, 112.0, 178.0, 100.0), (251.0, 137.0, 178.0, 75.0)], [(51.0, 12.0, 178.0, 98.0), (251.0, 112.0, 178.0, 23.0)], "Stacked bar chart. "),
-        (.Percent, [(51.0, 112.0, 178.0, 100.0), (251.0, 62.0, 178.0, 150.0)], [(51.0, 12.0, 178.0, 98.0), (251.0, 12.0, 178.0, 48.0)], "100% stacked bar chart. "),
+        (.Overlaid, [(61.0, 12.0, 158.0, 200.0), (261.0, 62.0, 158.0, 150.0)], [(61.0, 12.0, 158.0, 200.0), (261.0, 162.0, 158.0, 50.0)], "Bar chart. "),
+        (.Grouped, [(71.0, 12.0, 68.0, 200.0), (271.0, 62.0, 68.0, 150.0)], [(141.0, 12.0, 68.0, 200.0), (341.0, 162.0, 68.0, 50.0)], "Grouped bar chart. "),
+        (.Stacked, [(61.0, 112.0, 158.0, 100.0), (261.0, 137.0, 158.0, 75.0)], [(61.0, 12.0, 158.0, 98.0), (261.0, 112.0, 158.0, 23.0)], "Stacked bar chart. "),
+        (.Percent, [(61.0, 112.0, 158.0, 100.0), (261.0, 62.0, 158.0, 150.0)], [(61.0, 12.0, 158.0, 98.0), (261.0, 12.0, 158.0, 48.0)], "100% stacked bar chart. "),
     ]
     for (place, plan, actual, starts) in cases {
         let s = prepared(plan_and_actual(place))
@@ -56,8 +56,8 @@ test "grouped bars share a month's width, stacked ones its height, and those of 
 
 test "in a horizontal chart groups run downwards and stacks to the right" {
     let cases: Vec<(redplot.Place, Vec<(f64, f64, f64, f64)>, Vec<(f64, f64, f64, f64)>)> = [
-        (.Grouped, [(40.0, 23.0, 398.0, 38.0), (40.0, 123.0, 299.0, 38.0)], [(40.0, 63.0, 398.0, 38.0), (40.0, 163.0, 100.0, 38.0)]),
-        (.Stacked, [(40.0, 18.0, 199.0, 88.0), (40.0, 118.0, 149.0, 88.0)], [(241.0, 18.0, 197.0, 88.0), (191.0, 118.0, 48.0, 88.0)]),
+        (.Grouped, [(40.0, 28.0, 398.0, 33.0), (40.0, 128.0, 299.0, 33.0)], [(40.0, 63.0, 398.0, 33.0), (40.0, 163.0, 100.0, 33.0)]),
+        (.Stacked, [(40.0, 23.0, 199.0, 78.0), (40.0, 123.0, 149.0, 78.0)], [(241.0, 23.0, 197.0, 78.0), (191.0, 123.0, 48.0, 78.0)]),
     ]
     for (place, plan, actual) in cases {
         let c = plan_and_actual(place)
@@ -82,10 +82,10 @@ fn mixed(place: redplot.Place) -> redplot.Chart {
 test "a stack adds repeated rows, leaves out missing ones, and puts negative ones below zero" {
     let s = prepared(mixed(.Stacked))
     assert texts(s.shapes, .Right) == ["-40", "-20", "0", "20", "40", "60"]
-    assert boxes(s, BLUE) == [(46.0, 52.0, 88.0, 80.0), (146.0, 132.0, 88.0, 40.0), (346.0, 132.0, 88.0, 0.0)]
-    assert boxes(s, GREEN) == [(46.0, 12.0, 88.0, 38.0), (146.0, 52.0, 88.0, 80.0), (246.0, 92.0, 88.0, 40.0), (346.0, 132.0, 88.0, 0.0)]
+    assert boxes(s, BLUE) == [(51.0, 52.0, 78.0, 80.0), (151.0, 132.0, 78.0, 40.0), (351.0, 132.0, 78.0, 0.0)]
+    assert boxes(s, GREEN) == [(51.0, 12.0, 78.0, 38.0), (151.0, 52.0, 78.0, 80.0), (251.0, 92.0, 78.0, 40.0), (351.0, 132.0, 78.0, 0.0)]
     // A layer without positive values has its zeros below, too.
-    assert boxes(s, RED) == [(146.0, 174.0, 88.0, 38.0), (246.0, 132.0, 88.0, 0.0), (346.0, 132.0, 88.0, 0.0)]
+    assert boxes(s, RED) == [(151.0, 174.0, 78.0, 38.0), (251.0, 132.0, 78.0, 0.0), (351.0, 132.0, 78.0, 0.0)]
     assert s.warnings == ["C: skipped 1 with a NaN, infinite or too large value"]
     assert s.rows(Selection { layer: 0, target: 0 }) == [0, 1]
     assert s.hover(Selection { layer: 0, target: 0 }) is .Some(jan) && jan.text == "Jan: A 40, B 20"
@@ -111,9 +111,9 @@ test "parts of 100% are shares of the absolute values at one x, and the tooltip 
     let s = prepared(mixed(.Percent).line(goal, { r => r.label.clone() }, { r => r.value }, name: "Goal").y_axis(prefix: "$"))
     let labels = texts(s.shapes, .Right)
     assert labels[0] == "-100%" && labels[labels.len() - 1] == "100%"
-    assert boxes(s, BLUE) == [(46.0, 45.0, 88.0, 67.0), (146.0, 112.0, 88.0, 25.0), (346.0, 112.0, 88.0, 0.0)]
-    assert boxes(s, GREEN) == [(46.0, 12.0, 88.0, 31.0), (146.0, 62.0, 88.0, 50.0), (246.0, 12.0, 88.0, 100.0), (346.0, 112.0, 88.0, 0.0)]
-    assert boxes(s, RED) == [(146.0, 139.0, 88.0, 23.0), (246.0, 112.0, 88.0, 0.0), (346.0, 112.0, 88.0, 0.0)]
+    assert boxes(s, BLUE) == [(51.0, 45.0, 78.0, 67.0), (151.0, 112.0, 78.0, 25.0), (351.0, 112.0, 78.0, 0.0)]
+    assert boxes(s, GREEN) == [(51.0, 12.0, 78.0, 31.0), (151.0, 62.0, 78.0, 50.0), (251.0, 12.0, 78.0, 100.0), (351.0, 112.0, 78.0, 0.0)]
+    assert boxes(s, RED) == [(151.0, 139.0, 78.0, 23.0), (251.0, 112.0, 78.0, 0.0), (351.0, 112.0, 78.0, 0.0)]
     let cases: Vec<(u64, str)> = [
         (0, "Jan: A $40 (66.7%), B $20 (33.3%), Goal 50%"), (1, "Feb: A -$20 (-25%), B $40 (50%), C -$20 (-25%)"),
         (2, "Mar: B $20 (100%), C $0 (0%)"), (3, "Apr: A $0 (0%), B $0 (0%), C $0 (0%)"),
@@ -173,9 +173,9 @@ test "a stack takes one place in a group, and a layer keeps its place without ro
     c = with_bars(c, "", [("Feb", 10.0)], .Grouped, BLUE)
     c = with_bars(c, "", [("Jan", 10.0)], .Overlaid, RED)
     let s = prepared(c)
-    assert boxes(s, BLUE) == [(61.0, 112.0, 38.0, 100.0), (261.0, 112.0, 38.0, 100.0), (381.0, 112.0, 38.0, 100.0)]
-    assert boxes(s, GREEN) == [(101.0, 112.0, 38.0, 100.0), (101.0, 12.0, 38.0, 98.0)]
-    assert boxes(s, RED) == [(51.0, 112.0, 178.0, 100.0)]
+    assert boxes(s, BLUE) == [(71.0, 112.0, 33.0, 100.0), (271.0, 112.0, 33.0, 100.0), (376.0, 112.0, 33.0, 100.0)]
+    assert boxes(s, GREEN) == [(106.0, 112.0, 33.0, 100.0), (106.0, 12.0, 33.0, 98.0)]
+    assert boxes(s, RED) == [(61.0, 112.0, 158.0, 100.0)]
     assert s.warnings.len() == 0
 }
 
@@ -277,7 +277,8 @@ fn named_pair(place: redplot.Place, jan: f64, feb: f64) -> redplot.Chart {
 }
 
 test "a series' name is written once, on its first bar with room, beside a grouped bar that is too small, or not at all" {
-    let (white, dark, text) = (Rgba { r: 255, g: 255, b: 255, a: 1.0 }, Rgba { r: 15, g: 23, b: 42, a: 1.0 }, redplot.light().text)
+    let (dark, white, text) = (Rgba { r: 17, g: 17, b: 19, a: 1.0 }, Rgba { r: 255, g: 255, b: 255, a: 1.0 }, redplot.light().text)
+    let deep = with_bars(redplot.new().legend(false), "Plan", [("Jan", 40.0), ("Feb", 40.0)], .Grouped, Rgba { r: 30, g: 64, b: 175, a: 1.0 })
     let flat = named_pair(.Grouped, 2.0, 40.0)
     for l in mut flat.layers { l.horizontal = true }
     let narrow: Vec<Dot> = [Dot { x: i.to_f64(), y: if i == 0 { 40.0 } else { 2.0 } } for i in 0u64..16]
@@ -287,18 +288,19 @@ test "a series' name is written once, on its first bar with room, beside a group
         .range_bar([38.0f64], { _v => "Jan" }, { _v => 40.0f64 }, { v => v }, name: "Actual", place: .Grouped)
     // A name is 20 px wide and 14 px high, and keeps 4 px to either side of a bar.
     let cases: Vec<(redplot.Chart, Vec<(str, f64, f64, redplot.Rgba)>)> = [
-        (named_pair(.Grouped, 40.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 112.0, dark)]),
-        (named_pair(.Grouped, 2.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 195.0, text)]),
-        (named_pair(.Grouped, -2.0, 40.0), [("Plan", 100.0, 92.0, white), ("Actual", 180.0, 187.0, text)]),
+        (named_pair(.Grouped, 40.0, 40.0), [("Plan", 105.0, 112.0, dark), ("Actual", 175.0, 112.0, dark)]),
+        (with_bars(deep, "Actual", [("Jan", 40.0), ("Feb", 40.0)], .Grouped, YELLOW), [("Plan", 105.0, 112.0, white), ("Actual", 175.0, 112.0, dark)]),
+        (named_pair(.Grouped, 2.0, 40.0), [("Plan", 105.0, 112.0, dark), ("Actual", 175.0, 195.0, text)]),
+        (named_pair(.Grouped, -2.0, 40.0), [("Plan", 105.0, 92.0, dark), ("Actual", 175.0, 187.0, text)]),
         // A bar without height is not drawn, so it takes no name.
-        (named_pair(.Grouped, 0.0, -40.0), [("Plan", 100.0, 62.0, white), ("Actual", 380.0, 162.0, dark)]),
-        (named_pair(.Grouped, 0.0, 0.0), [("Plan", 100.0, 112.0, white)]),
-        (move falls, [("Plan", 160.0, 112.0, white), ("Actual", 320.0, 29.0, text)]),
-        (move flat, [("Plan", 239.0, 42.0, white), ("Actual", 74.0, 82.0, text)]),
-        (named_pair(.Stacked, 2.0, 40.0), [("Plan", 140.0, 162.0, white), ("Actual", 340.0, 61.0, dark)]),
-        (named_pair(.Stacked, 2.0, 2.0), [("Plan", 140.0, 132.0, white)]),
+        (named_pair(.Grouped, 0.0, -40.0), [("Plan", 105.0, 62.0, dark), ("Actual", 375.0, 162.0, dark)]),
+        (named_pair(.Grouped, 0.0, 0.0), [("Plan", 105.0, 112.0, dark)]),
+        (move falls, [("Plan", 170.0, 112.0, dark), ("Actual", 310.0, 29.0, text)]),
+        (move flat, [("Plan", 239.0, 45.0, dark), ("Actual", 74.0, 80.0, text)]),
+        (named_pair(.Stacked, 2.0, 40.0), [("Plan", 140.0, 162.0, dark), ("Actual", 340.0, 61.0, dark)]),
+        (named_pair(.Stacked, 2.0, 2.0), [("Plan", 140.0, 132.0, dark)]),
         // Beside these bars is outside the plot.
-        (named_pair(.Grouped, -2.0, -2.0).y_axis(min: .Some(-2.0), max: .Some(40.0)), [("Plan", 100.0, 107.0, white)]),
+        (named_pair(.Grouped, -2.0, -2.0).y_axis(min: .Some(-2.0), max: .Some(40.0)), [("Plan", 105.0, 107.0, dark)]),
         (named_pair(.Overlaid, 40.0, 40.0), []),
         (with_bars(redplot.new(), "Plan", [("Jan", 40.0)], .Stacked, BLUE), []),
         (move thin, []),

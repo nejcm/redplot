@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
 <title>Support tickets by topic</title>
 <desc>Horizontal bar chart. Series: Tickets (6 rows). x axis: 0 to 200, y axis: Password reset to Other.</desc>
-<rect x="0" y="0" width="640" height="320" fill="#0f172a"/>
-<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Support tickets by topic</text>
-<rect x="104" y="42" width="1" height="247" fill="#283042"/>
-<rect x="235" y="42" width="1" height="247" fill="#283042"/>
-<rect x="365" y="42" width="1" height="247" fill="#283042"/>
-<rect x="496" y="42" width="1" height="247" fill="#283042"/>
-<rect x="626" y="42" width="1" height="247" fill="#283042"/>
-<text x="104.7" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">0</text>
-<text x="235.26" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">50</text>
-<text x="365.81" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">100</text>
-<text x="496.37" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">150</text>
-<text x="626.92" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">200</text>
-<rect x="104.7" y="45.06" width="480.45" height="35.05" fill="#60a5fa"/>
-<rect x="104.7" y="86.23" width="370.78" height="35.05" fill="#60a5fa"/>
-<rect x="104.7" y="127.39" width="305.5" height="35.05" fill="#60a5fa"/>
-<rect x="104.7" y="168.56" width="224.56" height="35.05" fill="#60a5fa"/>
-<rect x="104.7" y="209.73" width="107.06" height="35.05" fill="#60a5fa"/>
-<rect x="104.7" y="250.89" width="75.72" height="35.05" fill="#60a5fa"/>
-<text x="96.7" y="66.43" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">Password reset</text>
-<text x="96.7" y="107.6" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">Billing</text>
-<text x="96.7" y="148.77" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">Shipping</text>
-<text x="96.7" y="189.93" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">Returns</text>
-<text x="96.7" y="231.1" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">Account closed</text>
-<text x="96.7" y="272.27" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#94a3b8">Other</text>
+<rect x="0" y="0" width="640" height="320" fill="#22201f"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Support tickets by topic</text>
+<rect x="104" y="42" width="1" height="247" fill="#32302e"/>
+<rect x="235" y="42" width="1" height="247" fill="#32302e"/>
+<rect x="365" y="42" width="1" height="247" fill="#32302e"/>
+<rect x="496" y="42" width="1" height="247" fill="#32302e"/>
+<rect x="626" y="42" width="1" height="247" fill="#32302e"/>
+<text x="104.7" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">0</text>
+<text x="235.26" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">50</text>
+<text x="365.81" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">100</text>
+<text x="496.37" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">150</text>
+<text x="626.92" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">200</text>
+<rect x="104.7" y="47.12" width="480.45" height="30.93" rx="5" fill="#8f61f0"/>
+<rect x="104.7" y="88.28" width="370.78" height="30.93" rx="5" fill="#8f61f0"/>
+<rect x="104.7" y="129.45" width="305.5" height="30.93" rx="5" fill="#8f61f0"/>
+<rect x="104.7" y="170.62" width="224.56" height="30.93" rx="5" fill="#8f61f0"/>
+<rect x="104.7" y="211.78" width="107.06" height="30.93" rx="5" fill="#8f61f0"/>
+<rect x="104.7" y="252.95" width="75.72" height="30.93" rx="5" fill="#8f61f0"/>
+<text x="96.7" y="66.43" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">Password reset</text>
+<text x="96.7" y="107.6" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">Billing</text>
+<text x="96.7" y="148.77" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">Shipping</text>
+<text x="96.7" y="189.93" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">Returns</text>
+<text x="96.7" y="231.1" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">Account closed</text>
+<text x="96.7" y="272.27" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">Other</text>
 </svg>

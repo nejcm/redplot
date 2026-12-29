@@ -178,7 +178,7 @@ priv fn key_width(look: Look, style: redplot.Style) -> f64 { if look.lines && !l
 priv fn add_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, width: f64, look: Look, style: redplot.Style) {
     if look.boxes || !(look.lines || look.points) {
         let size = style.legend_swatch
-        out.push(Shape.rect(x + (width - size) / 2.0, y - size / 2.0, size, size, look.ink))
+        out.push(Shape.rect(x + (width - size) / 2.0, y - size / 2.0, size, size, look.ink, radius: corner(size, size, style)))
         return
     }
     if look.band {

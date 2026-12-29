@@ -21,7 +21,7 @@ test "candlesticks share their axes with a built-in bar" {
             .Area { .. } | .Text { .. } => {}
         }
     }
-    assert bodies == [(296.0, 52.0, 88.0, 80.0)]
+    assert bodies == [(301.0, 52.0, 78.0, 80.0)]
     assert wicks == [[redplot.Pt { x: 340.0, y: 172.0 }, redplot.Pt { x: 340.0, y: 12.0 }]]
 
     let .Some(sel) = s.pick(340.0, 52.0) else { return assert false }

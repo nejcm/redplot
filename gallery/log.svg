@@ -2,40 +2,40 @@
 <title>Cases</title>
 <desc>Line chart. Series: Fast (25 rows), Slow (25 rows). x axis: 0 to 24, y axis, logarithmic: 1 to 1,000,000. Marked: Beds 1,000.</desc>
 <rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
-<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Cases</text>
-<path d="M12 40L36 40" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2"/>
-<path d="M82.2 40L106.2 40" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="42" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Fast</text>
-<text x="112.2" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">Slow</text>
-<rect x="74.45" y="289" width="521.35" height="1" fill="#e2e3e5"/>
-<rect x="74.45" y="251" width="521.35" height="1" fill="#e2e3e5"/>
-<rect x="74.45" y="214" width="521.35" height="1" fill="#e2e3e5"/>
-<rect x="74.45" y="176" width="521.35" height="1" fill="#e2e3e5"/>
-<rect x="74.45" y="139" width="521.35" height="1" fill="#e2e3e5"/>
-<rect x="74.45" y="101" width="521.35" height="1" fill="#e2e3e5"/>
-<rect x="74.45" y="64" width="521.35" height="1" fill="#e2e3e5"/>
-<text x="66.45" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">1</text>
-<text x="66.45" y="255.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">10</text>
-<text x="66.45" y="217.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">100</text>
-<text x="66.45" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">1,000</text>
-<text x="66.45" y="142.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">10,000</text>
-<text x="66.45" y="105.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">100,000</text>
-<text x="66.45" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">1,000,000</text>
-<path d="M74.45 271.11L96.17 262.79L117.9 257.31L139.62 249.95L161.34 242.86L183.06 235.32L204.79 228.13L226.51 221.27L248.23 214L269.96 206.86L291.68 199.74L313.4 192.6L335.12 185.46L356.85 178.32L378.57 171.18L400.29 164.05L422.02 156.91L443.74 149.77L465.46 142.63L487.19 135.5L508.91 128.36L530.63 121.22L552.35 114.08L574.08 106.95L595.8 99.81" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2"/>
-<path d="M74.45 228.92L96.17 225.95L117.9 222.87L139.62 220.04L161.34 217.03L183.06 214L204.79 211.17L226.51 208.17L248.23 205.17L269.96 202.23L291.68 199.21L313.4 196.27L335.12 193.27L356.85 190.32L378.57 187.34L400.29 184.39L422.02 181.4L443.74 178.45L465.46 175.47L487.19 172.51L508.91 169.53L530.63 166.57L552.35 163.6L574.08 160.63L595.8 157.66" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2" stroke-dasharray="6 4"/>
-<path d="M74.45 176.5L595.8 176.5" fill="none" stroke-linejoin="round" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="74.45" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">0</text>
-<text x="117.9" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">2</text>
-<text x="161.34" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">4</text>
-<text x="204.79" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">6</text>
-<text x="248.23" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">8</text>
-<text x="291.68" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">10</text>
-<text x="335.12" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">12</text>
-<text x="378.57" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">14</text>
-<text x="422.02" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">16</text>
-<text x="465.46" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">18</text>
-<text x="508.91" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">20</text>
-<text x="552.35" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">22</text>
-<text x="595.8" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">24</text>
-<text x="603.8" y="180.35" font-family="system-ui, sans-serif" font-size="11" fill="#0f172a">Beds</text>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#111113">Cases</text>
+<path d="M12 40L36 40" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<path d="M82.2 40L106.2 40" fill="none" stroke-linejoin="round" stroke="#ee6c4d" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="42" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">Fast</text>
+<text x="112.2" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">Slow</text>
+<rect x="74.45" y="289" width="521.35" height="1" fill="#eeeeee"/>
+<rect x="74.45" y="251" width="521.35" height="1" fill="#eeeeee"/>
+<rect x="74.45" y="214" width="521.35" height="1" fill="#eeeeee"/>
+<rect x="74.45" y="176" width="521.35" height="1" fill="#eeeeee"/>
+<rect x="74.45" y="139" width="521.35" height="1" fill="#eeeeee"/>
+<rect x="74.45" y="101" width="521.35" height="1" fill="#eeeeee"/>
+<rect x="74.45" y="64" width="521.35" height="1" fill="#eeeeee"/>
+<text x="66.45" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">1</text>
+<text x="66.45" y="255.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">10</text>
+<text x="66.45" y="217.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">100</text>
+<text x="66.45" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">1,000</text>
+<text x="66.45" y="142.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">10,000</text>
+<text x="66.45" y="105.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">100,000</text>
+<text x="66.45" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">1,000,000</text>
+<path d="M74.45 271.11L96.17 262.79L117.9 257.31L139.62 249.95L161.34 242.86L183.06 235.32L204.79 228.13L226.51 221.27L248.23 214L269.96 206.86L291.68 199.74L313.4 192.6L335.12 185.46L356.85 178.32L378.57 171.18L400.29 164.05L422.02 156.91L443.74 149.77L465.46 142.63L487.19 135.5L508.91 128.36L530.63 121.22L552.35 114.08L574.08 106.95L595.8 99.81" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<path d="M74.45 228.92L96.17 225.95L117.9 222.87L139.62 220.04L161.34 217.03L183.06 214L204.79 211.17L226.51 208.17L248.23 205.17L269.96 202.23L291.68 199.21L313.4 196.27L335.12 193.27L356.85 190.32L378.57 187.34L400.29 184.39L422.02 181.4L443.74 178.45L465.46 175.47L487.19 172.51L508.91 169.53L530.63 166.57L552.35 163.6L574.08 160.63L595.8 157.66" fill="none" stroke-linejoin="round" stroke="#ee6c4d" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M74.45 176.5L595.8 176.5" fill="none" stroke-linejoin="round" stroke="#111113" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="74.45" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">0</text>
+<text x="117.9" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">2</text>
+<text x="161.34" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">4</text>
+<text x="204.79" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">6</text>
+<text x="248.23" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">8</text>
+<text x="291.68" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">10</text>
+<text x="335.12" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">12</text>
+<text x="378.57" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">14</text>
+<text x="422.02" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">16</text>
+<text x="465.46" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">18</text>
+<text x="508.91" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">20</text>
+<text x="552.35" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">22</text>
+<text x="595.8" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">24</text>
+<text x="603.8" y="180.35" font-family="system-ui, sans-serif" font-size="11" fill="#111113">Beds</text>
 </svg>
