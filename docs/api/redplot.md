@@ -192,7 +192,7 @@ A line pattern. `Auto` picks one that no earlier layer has, as long as there are
 pub enum Marker { Auto, Circle, Square, Ring, Frame }
 ```
 
-A dot shape. `Ring` is a hollow circle, `Frame` a hollow square, and `Auto` picks one that no earlier scatter layer has, as long as there are any left.
+A dot shape. `Ring` is a hollow circle, `Frame` a hollow square, and `Auto` picks one that no earlier scatter or bubble layer has, as long as there are any left.
 
 ## Chart settings
 
@@ -328,7 +328,7 @@ impl Value for u32
 impl<V: redplot.Value> Value for Option<V>
 ```
 
-The types that y can have. `.None`, NaN and infinite values leave a gap, and the last two also give a warning.
+The types that y and z can have. `.None`, NaN and infinite values leave a gap, and the last two also give a warning.
 
 ## SVG
 

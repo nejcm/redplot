@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works out every part of grouped, stacked, 100% and histogram charts again from their rows, and compares it with the SVG. Exits 1 on any difference.
+"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap and range-band charts again from their rows, and compares it with the SVG. Exits 1 on any difference.
 
 The rules come from docs/charts, never from the library's code: a mistake copied from there would go unseen.
 """
@@ -8,19 +8,29 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from fractions import Fraction
-from math import ceil, floor, log2
+from math import atan2, ceil, floor, hypot, log2, pi, sqrt
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NEAR = 0.02  # an SVG has two decimals
 NEAR_X = 0.05  # places along x are worked out from several of them
+NEAR_ARC = 0.07  # pie arcs stay within 0.05 px of the circle plus two SVG decimals
 GAP = 2  # the most a part is shortened where it meets the one before it
 INSET = 1  # the most a bar is narrower than its place, on each side
 WIDTH_FACTOR = Fraction("1.6")
 BASELINE = Fraction("0.35")  # a text stands this share of its size below its middle
 
 errors = []
-counts = {"bars": 0, "area corners": 0, "bins": 0, "axis labels": 0}
+counts = {
+    "bars": 0,
+    "area corners": 0,
+    "bins": 0,
+    "slices": 0,
+    "bubbles": 0,
+    "cells": 0,
+    "band corners": 0,
+    "axis labels": 0,
+}
 
 
 def expect(ok, text):
@@ -50,8 +60,8 @@ def number(text):
     return Fraction(text[:-1]) / 100 if text.endswith("%") else Fraction(text)
 
 
-def read(svg, across):
-    """Both axes' labels as (text, pixel), and each series' name and shapes. A shape is (from, to) along x and along the values, or the corners of an area."""
+def read(svg, across, legend=True):
+    """Both axes' labels as (text, pixel), each series' name and shapes, and the drawn shapes after the page and legend keys."""
     texts, shapes = [], []
     for e in ET.fromstring(svg):
         tag, get = e.tag.split("}")[1], lambda key: Fraction(e.get(key))
@@ -59,19 +69,24 @@ def read(svg, across):
             texts.append((e.get("text-anchor"), get("x"), get("y") - get("font-size") * BASELINE, e.text))
         elif tag == "rect":
             x, y = (get("x"), get("x") + get("width")), (get("y"), get("y") + get("height"))
-            shapes.append((e.get("fill"), (y, x) if across else (x, y), True))
+            rx = get("rx") if e.get("rx") is not None else Fraction(0)
+            sw = get("stroke-width") if e.get("stroke-width") is not None else Fraction(0)
+            shapes.append(("rect", e.get("fill"), (y, x) if across else (x, y), True, rx, sw))
         elif tag == "path":
             corners = [tuple(map(Fraction, p.split())) for p in re.split("[ML]", e.get("d").rstrip("Z"))[1:]]
-            colour = e.get("fill") if e.get("fill") != "none" else e.get("stroke")
-            shapes.append((colour, [(y, x) for x, y in corners] if across else corners, e.get("fill") != "none"))
-    lowest = max(y for _, _, y, _ in texts)
+            filled = e.get("fill") != "none"
+            colour = e.get("fill") if filled else e.get("stroke")
+            shapes.append(("path", colour, [(y, x) for x, y in corners] if across else corners, filled, Fraction(0), Fraction(0)))
+    lowest = max((y for _, _, y, _ in texts), default=Fraction(0))
     left = [(text, y) for anchor, _, y, text in texts if anchor == "end"]
     below = [(text, x) for anchor, x, y, text in texts if anchor == "middle" and y == lowest]
     names = [text for anchor, _, _, text in texts if anchor is None]
-    # The page's background comes first, then one legend key for each series.
-    keys, drawn = shapes[1 : 1 + len(names)], shapes[1 + len(names) :]
-    series = [(name, [s[1] for s in drawn if s[0] == key[0] and s[2]]) for name, key in zip(names, keys)]
-    return (left, below, series) if across else (below, left, series)
+    # The page's background comes first, then one legend key for each series when a legend is shown.
+    skip = len(names) if legend else 0
+    keys, drawn = shapes[1 : 1 + skip], shapes[1 + skip :]
+    series = [(name, [s[2] for s in drawn if s[1] == key[1] and s[3]]) for name, key in zip(names, keys)]
+    key_colours = [key[1] for key in keys]
+    return (left, below, series, drawn, key_colours) if across else (below, left, series, drawn, key_colours)
 
 
 def seen(items):
@@ -126,7 +141,7 @@ def check_bars(names, series, places, ends, at, pixel, grouped):
             expect(close(offset, step * (seat or 0), NEAR_X), f"{what} is {float(offset):.2f} from the middle of its x")
 
 
-def check_areas(series, places, ends, at, pixel):
+def check_areas(series, places, ends, at, pixel, kind="area corners"):
     for name, areas in series:
         if len(areas) != 1 or len(areas[0]) != 2 * len(places):
             expect(False, f"{name} has {[len(a) for a in areas]} corners, not {2 * len(places)}")
@@ -134,7 +149,7 @@ def check_areas(series, places, ends, at, pixel):
         order = sorted(places, key=lambda x: at[x])
         wanted = [(x, ends[name, x][1]) for x in order] + [(x, ends[name, x][0]) for x in reversed(order)]
         for (along, value), (x, v) in zip(areas[0], wanted):
-            counts["area corners"] += 1
+            counts[kind] += 1
             expect(close(along, at[x], NEAR_X) and close(value, pixel(v)), f"{name} at {x}: a corner at {float(value)}, not {float(pixel(v)):.2f}")
 
 
@@ -167,10 +182,244 @@ def check_bins(rows, bins, asked, at, pixel):
         expect(close(low, ends[0]) and close(high, ends[1]), f"{what} is {float(high - low)} high, not {float(ends[1] - ends[0]):.2f} for {count} rows")
 
 
+def circle_through(p1, p2, p3):
+    (x1, y1), (x2, y2), (x3, y3) = p1, p2, p3
+    d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
+    if d == 0:
+        raise ValueError("three outer corners of the largest slice lie on one line")
+    s1, s2, s3 = x1 * x1 + y1 * y1, x2 * x2 + y2 * y2, x3 * x3 + y3 * y3
+    cx = float((s1 * (y2 - y3) + s2 * (y3 - y1) + s3 * (y1 - y2)) / d)
+    cy = float((s1 * (x3 - x2) + s2 * (x1 - x3) + s3 * (x2 - x1)) / d)
+    return cx, cy, hypot(float(x1) - cx, float(y1) - cy)
+
+
+def split_slice(corners):
+    jump = max(
+        range(len(corners) - 1),
+        key=lambda i: hypot(float(corners[i + 1][0] - corners[i][0]), float(corners[i + 1][1] - corners[i][1])),
+    )
+    return corners[: jump + 1], corners[jump + 1 :]
+
+
+def check_pie(lines, svg, hole):
+    _, _, series, drawn, key_colours = read(svg, False, legend=True)
+    sums = {}
+    for line in lines:
+        _, name, val = line.split("\t")
+        v = None if val in ("none", "NaN") else Fraction(val)
+        if v is not None and v >= 0:
+            sums[name] = sums.get(name, Fraction(0)) + v
+    legend_names = list(sums.keys())
+    total = sum(sums.values())
+    legend_texts = [name for name, _ in series]
+    key_by_name = dict(zip(legend_names, key_colours))
+    if len(legend_texts) != len(legend_names):
+        expect(False, f"legend has {legend_texts}, not {legend_names}")
+    else:
+        for text, name in zip(legend_texts, legend_names):
+            got_name, pct = text.rsplit(" ", 1)
+            expect(got_name == name and pct.endswith("%"), f"legend entry {text!r} does not match {name}")
+            want_pct = Fraction(100) * sums[name] / total
+            expect(abs(Fraction(pct[:-1]) - want_pct) <= Fraction(1, 20), f"legend share for {name} is {pct}, not {float(want_pct):.2f}%")
+    active = [(name, sums[name]) for name in legend_names if sums[name] > 0]
+    slices = [(s[1], s[2]) for s in drawn if s[0] == "path" and s[3]]
+    if len(slices) != len(active):
+        expect(False, f"{len(slices)} slices drawn, not {len(active)}")
+        return
+    parts = [(colour, *split_slice(c)) for colour, c in slices]
+    biggest = max(parts, key=lambda p: len(p[1]))[1]
+    cx, cy, radius = circle_through(biggest[0], biggest[len(biggest) // 2], biggest[-1])
+    cw = lambda pt: atan2(float(pt[0]) - cx, -(float(pt[1]) - cy)) % (2 * pi)
+    angle_err = lambda got, want: abs((got - want + pi) % (2 * pi) - pi) * radius
+    cum = Fraction(0)
+    for (name, val), (colour, outer, inner) in zip(active, parts):
+        counts["slices"] += 1
+        if name in key_by_name:
+            expect(colour == key_by_name[name], f"{name} slice has colour {colour}, not legend key {key_by_name[name]}")
+        for x, y in outer:
+            r = hypot(float(x) - cx, float(y) - cy)
+            expect(abs(r - radius) <= NEAR_ARC, f"{name} outer corner at radius {r:.2f}, not {radius:.2f}")
+        for x, y in inner:
+            r = hypot(float(x) - cx, float(y) - cy)
+            want_r = float(hole) * radius
+            expect(abs(r - want_r) <= NEAR_ARC, f"{name} inner corner at radius {r:.2f}, not {want_r:.2f}")
+        a0 = 2 * pi * float(cum / total)
+        a1 = 2 * pi * float((cum + val) / total)
+        expect(angle_err(cw(outer[0]), a0) <= 0.1, f"{name} starts at {cw(outer[0]):.4f} rad, not {a0:.4f}")
+        expect(angle_err(cw(outer[-1]), a1) <= 0.1, f"{name} ends at {cw(outer[-1]):.4f} rad, not {a1:.4f}")
+        mid_sweep = (cw(outer[len(outer) // 2]) - a0) % (2 * pi)
+        expect(0 < mid_sweep < a1 - a0, f"{name} midpoint sweeps {mid_sweep:.4f} rad, outside (0, {a1 - a0:.4f})")
+        cum += val
+
+
+def check_bubble(lines, svg, across):
+    x_labels, y_labels, _, drawn, _ = read(svg, across, legend=False)
+    along = line_through([(number(t), p) for t, p in x_labels], True)
+    pixel = line_through([(number(t), p) for t, p in y_labels], across)
+    valid = []
+    for line in lines:
+        _, xs, ys, zs = line.split("\t")
+        z = None if zs in ("none", "NaN") else Fraction(zs)
+        if z is not None and z >= 0:
+            valid.append((Fraction(xs), Fraction(ys), z))
+    circles = [
+        s for s in drawn
+        if s[0] == "rect" and s[4] > 0 and close(2 * s[4], s[2][0][1] - s[2][0][0])
+    ]
+    if len(circles) != len(valid):
+        expect(False, f"{len(circles)} circles drawn, not {len(valid)}")
+        return
+    remaining = list(circles)
+    matched = []
+    for x, y, z in valid:
+        tx, ty = along(x), pixel(y)
+        best_i = min(
+            range(len(remaining)),
+            key=lambda i: hypot(float((remaining[i][2][0][0] + remaining[i][2][0][1]) / 2 - tx), float((remaining[i][2][1][0] + remaining[i][2][1][1]) / 2 - ty)),
+        )
+        s = remaining.pop(best_i)
+        (a0, a1), (v0, v1) = s[2]
+        w, h = a1 - a0, v1 - v0
+        expect(close(w, h), f"bubble at ({float(x)}, {float(y)}) is {float(w)} x {float(h)}, not round")
+        expect(close((a0 + a1) / 2, tx, NEAR_X) and close((v0 + v1) / 2, ty, NEAR_X), f"bubble at ({float(x)}, {float(y)}) sits at ({float((a0 + a1) / 2):.2f}, {float((v0 + v1) / 2):.2f}), not ({float(tx):.2f}, {float(ty):.2f})")
+        matched.append((x, y, z, w + s[5]))
+    z_max = max(z for _, _, z, _ in matched)
+    d_max = max(d for _, _, z, d in matched if z == z_max)
+    for x, y, z, full in matched:
+        counts["bubbles"] += 1
+        want_d = float(d_max) * sqrt(float(z / z_max))
+        expect(abs(float(full) - want_d) <= 0.05, f"bubble at ({float(x)}, {float(y)}) for z={float(z)} has width {float(full):.2f}, not {want_d:.2f}")
+
+
+def rgb(colour):
+    h = colour.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def luma(c):
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+
+def dist_to_strip(c, strip_rgbs, share):
+    pos = float(share) * (len(strip_rgbs) - 1)
+    lo = max(0, floor(pos) - 1)
+    hi = min(len(strip_rgbs) - 1, ceil(pos) + 1)
+    best = float("inf")
+    for i in range(lo, hi):
+        a, b = strip_rgbs[i], strip_rgbs[i + 1]
+        d = tuple(b[k] - a[k] for k in range(3))
+        denom = sum(v * v for v in d)
+        t = 0.0 if denom == 0 else max(0.0, min(1.0, sum((c[k] - a[k]) * d[k] for k in range(3)) / denom))
+        err = max(abs(c[k] - (a[k] + t * d[k])) for k in range(3))
+        best = min(best, err)
+    return best
+
+
+two_way_seen = {}
+
+
+def check_heatmap(lines, svg):
+    x_labels, y_labels, _, drawn, _ = read(svg, False, legend=False)
+    rows = []
+    for line in lines:
+        _, col, row_name, val = line.split("\t")
+        rows.append((col, row_name, None if val in ("none", "NaN") else Fraction(val)))
+    cols = seen(c for c, _, _ in rows)
+    row_names = seen(r for _, r, _ in rows)
+    cells_data = {}
+    for col, r, v in rows:
+        if v is not None and (col, r) not in cells_data:
+            cells_data[col, r] = v
+    rects = [s for s in drawn if s[0] == "rect"]
+    strip, cell_rects = sorted(rects[:30], key=lambda s: s[2][0][0]), rects[30:]
+    if len(strip) != 30:
+        expect(False, f"colour strip has {len(strip)} rects, not 30")
+        return
+    strip_bottom = max(s[2][1][1] for s in strip)
+    y_labels = [(t, p) for t, p in y_labels if p > strip_bottom]
+    expect([t for t, _ in sorted(x_labels, key=lambda l: l[1])] == cols, "heatmap columns are not in table order")
+    expect([t for t, _ in sorted(y_labels, key=lambda l: l[1])] == row_names, "heatmap rows are not top to bottom in table order")
+    col_x, row_y = dict(x_labels), dict(y_labels)
+    if len(cell_rects) != len(cells_data):
+        expect(False, f"{len(cell_rects)} cells drawn, not {len(cells_data)}")
+        return
+    values = list(cells_data.values())
+    lo, hi = min(values), max(values)
+    two_ways = lo < 0 < hi
+    share_of = lambda v: (v - lo) / (hi - lo)
+    strip_rgbs = [rgb(s[1]) for s in strip]
+    expect(len(set(strip_rgbs)) > 1, "the colour strip has only one colour")
+    lumas = [luma(c) for c in strip_rgbs]
+    if not two_ways:
+        expect(lumas[0] > lumas[-1] + 30, "a one-way scale in light mode does not run from light to dark")
+        expect(all(a >= b for a, b in zip(lumas, lumas[1:])), "the lightness of a one-way scale does not fall monotonically")
+    remaining = list(cell_rects)
+    by_value = {}
+    for (col, r), v in cells_data.items():
+        tx, ty = col_x[col], row_y[r]
+        best_i = min(
+            range(len(remaining)),
+            key=lambda i: hypot(float((remaining[i][2][0][0] + remaining[i][2][0][1]) / 2 - tx), float((remaining[i][2][1][0] + remaining[i][2][1][1]) / 2 - ty)),
+        )
+        s = remaining.pop(best_i)
+        counts["cells"] += 1
+        mx, my = (s[2][0][0] + s[2][0][1]) / 2, (s[2][1][0] + s[2][1][1]) / 2
+        expect(abs(mx - tx) <= 1 and abs(my - ty) <= 1, f"cell ({col}, {r}) sits at ({float(mx):.2f}, {float(my):.2f}), not ({float(tx):.2f}, {float(ty):.2f})")
+        err = dist_to_strip(rgb(s[1]), strip_rgbs, share_of(v))
+        expect(err <= 6, f"cell ({col}, {r}) with value {float(v)} has colour {s[1]} (off strip by {err:.1f})")
+        by_value[v] = s[1]
+    if two_ways:
+        zero_pos = float(share_of(Fraction(0))) * (len(strip_rgbs) - 1)
+        neutral_i = min(range(len(strip_rgbs)), key=lambda i: max(strip_rgbs[i]) - min(strip_rgbs[i]))
+        expect(abs(neutral_i - zero_pos) <= 1.5, f"the neutral colour of the strip is at step {neutral_i}, not at zero ({zero_pos:.1f})")
+        for v, colour in by_value.items():
+            cr, _, cb = rgb(colour)
+            if v < 0:
+                expect(cr > cb, f"negative value {float(v)} has colour {colour}, not on the orange side")
+            elif v > 0:
+                expect(cb > cr, f"positive value {float(v)} has colour {colour}, not on the blue side")
+            if v > 0 and -v in by_value:
+                expect(colour != by_value[-v], f"values {float(v)} and {float(-v)} share colour {colour}")
+            if v in two_way_seen:
+                expect(colour == two_way_seen[v], f"value {float(v)} has colour {colour}, not {two_way_seen[v]} from the earlier two-way chart")
+            else:
+                two_way_seen[v] = colour
+
+
+def check_band(lines, svg, across, axis):
+    x_labels, y_labels, _, drawn, _ = read(svg, across, legend=False)
+    pixel = line_through([(number(t), p) for t, p in y_labels], across)
+    rows = []
+    for line in lines:
+        _, xs, lo, hi = line.split("\t")
+        x = f"x{xs}" if axis == "category" else Fraction(xs)
+        rows.append((x, Fraction(lo), Fraction(hi)))
+    places = seen(x for x, _, _ in rows)
+    if axis == "category":
+        at = dict(x_labels)
+        expect([t for t, _ in sorted(x_labels, key=lambda l: l[1])] == places, "the categories are not in the order of the table")
+    else:
+        along = line_through([(number(t), p) for t, p in x_labels], True)
+        at = {x: along(x) for x in places}
+    areas = [s[2] for s in drawn if s[0] == "path" and s[3]]
+    ends = {("Band", x): (lo, hi) for x, lo, hi in rows}
+    check_areas([("Band", areas)], places, ends, at, pixel, kind="band corners")
+
+
 def check(lines, svg):
-    mark, how, direction, axis = case.split()
+    words = case.split()
+    mark = words[0]
+    if mark == "pie":
+        return check_pie(lines, svg, Fraction(words[1]))
+    if mark == "bubble":
+        return check_bubble(lines, svg, words[1] == "horizontal")
+    if mark == "heatmap":
+        return check_heatmap(lines, svg)
+    if mark == "band":
+        return check_band(lines, svg, words[1] == "horizontal", words[2])
+    mark, how, direction, axis = words
     place = how.removeprefix("Place.")
-    x_labels, y_labels, series = read(svg, direction == "horizontal")
+    x_labels, y_labels, series, _, _ = read(svg, direction == "horizontal")
     pixel = line_through([(number(text), p) for text, p in y_labels], direction == "horizontal")
     rows = []
     for line in lines:

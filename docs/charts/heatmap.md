@@ -8,9 +8,11 @@
 
 It takes three functions: `x`, `y` (as text) and the value. Use [`z_axis`](../guides/axes#values-off-the-axes) to set the title, scale ends and number format of the colours.
 
+When no value lies on the other side of zero, the scale runs from light to dark in light mode and from dark to light in dark mode, so larger values stand out more from the page.
+
 ## Two-way colours
 
-When values lie on both sides of zero, the chart switches to a two-way scale: orange below zero, neutral at zero and blue above. Both sides reach equally far from zero, so a value and its opposite have equal strength.
+When values lie on both sides of zero, the chart switches to a two-way scale: orange below zero, neutral at zero and blue above. Both sides reach equally far from zero, so a value and its opposite have equal strength. The colour strip above the grid shows the data's range, from the smallest value to the largest, with zero at its place along the strip.
 
 <Chart name="heatmap-two-ways" alt="A two-way heatmap of monthly sales changes against last year across five shops, from -9% to 13%" />
 

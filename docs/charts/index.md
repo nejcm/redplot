@@ -77,3 +77,7 @@ Counts how many rows fall into each range of values.
 Several layers on the same axes, also [one series per name from a single table](./combined#one-table-many-series).
 
 <Chart name="bar-line" alt="Bars of monthly revenue with a line for the goal" />
+
+## [Candlesticks and error bars](../guides/custom-layers)
+
+Built as custom layers from the same public marks.

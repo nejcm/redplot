@@ -1,6 +1,10 @@
 namespace demo.maths
 
 struct Row { series: str, x: f64, y: Option<f64> }
+struct SliceRow { name: str, value: Option<f64> }
+struct BubbleRow { x: f64, y: f64, z: Option<f64> }
+struct HeatRow { col: str, row: str, value: Option<f64> }
+struct BandRow { x: f64, low: f64, high: f64 }
 
 // The generator of POSIX's `rand`, so that every run draws the same tables.
 fn next(mut seed: u64, below: u64) -> u64 {
@@ -31,11 +35,17 @@ fn table(mut seed: u64) -> Vec<Row> {
 
 fn written(y: Option<f64>) -> str { match y { .Some(v) => "$v", .None => "none" } }
 
-fn show(case: str, rows: [Row], move c: redplot.Chart, across: bool, width: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+fn show(case: str, lines: [str], c: redplot.Chart, w: f64, h: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out("==> $case\n")?
-    for r in rows { std.sys.Stdio.write_out("row\t${r.series}\t${r.x}\t${written(r.y)}\n")? }
+    for line in lines { std.sys.Stdio.write_out("row\t$line\n")? }
+    std.sys.Stdio.write_out(c.svg(w, h, redplot.light()))?
+}
+
+fn show_rows(case: str, rows: [Row], move c: redplot.Chart, across: bool, width: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let lines: Vec<str> = []
+    for r in rows { lines.push("${r.series}\t${r.x}\t${written(r.y)}") }
     let (w, h) = if across { (10000.0f64, width) } else { (width, 10000.0f64) }
-    std.sys.Stdio.write_out(c.legend(true).svg(w, h, redplot.light()))?
+    show(case, lines, c.legend(true), w, h)?
 }
 
 fn draw(area: bool, words: bool, rows: [Row], o: redplot.Opts<Row>) -> redplot.Chart {
@@ -46,6 +56,12 @@ fn draw(area: bool, words: bool, rows: [Row], o: redplot.Opts<Row>) -> redplot.C
     c.bar(rows, { r => r.x }, { r => r.y }, o)
 }
 
+fn draw_band(words: bool, rows: [BandRow], across: bool) -> redplot.Chart {
+    let c = redplot.new()
+    if words { return c.range_band(rows, { r => "x${r.x}" }, { r => r.low }, { r => r.high }, horizontal: across).legend(false) }
+    c.range_band(rows, { r => r.x }, { r => r.low }, { r => r.high }, horizontal: across).legend(false)
+}
+
 /// Prints tables and their charts for `scripts/check-maths.py`. Charts are 10,000 pixels long along the values, because an SVG has two decimals.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     let seed: u64 = 1
@@ -54,7 +70,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
             for words in [true, false] {
                 let rows = table(mut seed)
                 let c = draw(mark == "area", words, rows, redplot.Opts { by: { r => r.series.clone() }, place: place, horizontal: across })
-                show("$mark $place ${if across { "horizontal" } else { "upright" }} ${if words { "category" } else { "number" }}", rows, move c, across, 3000.0)?
+                show_rows("$mark $place ${if across { "horizontal" } else { "upright" }} ${if words { "category" } else { "number" }}", rows, move c, across, 3000.0)?
             }
         }
     }
@@ -67,10 +83,109 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
                 rows.push(Row { series: "Rows", x: 0.0, y: match i { 7 => .None, 8 => .Some(0.0 / 0.0), _ => .Some(value) } })
             }
             let c = redplot.new().histogram(rows, { r => r.y }, name: "Rows", bin_width: width, horizontal: across)
-            show("histogram $width ${if across { "horizontal" } else { "upright" }} number", rows, move c, across, 10000.0)?
+            show_rows("histogram $width ${if across { "horizontal" } else { "upright" }} number", rows, move c, across, 10000.0)?
         }
     }
     let one: Vec<Row> = [Row { series: "Up", x: 1.0, y: .Some(40.0) }, Row { series: "Down", x: 1.0, y: .Some(-20.0) }]
     let c = draw(false, true, one, redplot.Opts { by: { r => r.series.clone() }, place: .Grouped })
-    show("bar Place.Grouped upright category", one, move c, false, 3000.0)?
+    show_rows("bar Place.Grouped upright category", one, move c, false, 3000.0)?
+
+    let slices: Vec<SliceRow> = [
+        SliceRow { name: "Alpha", value: .Some(25.0) },
+        SliceRow { name: "Beta", value: .Some(19.0) },
+        SliceRow { name: "Zero", value: .Some(0.0) },
+        SliceRow { name: "Below", value: .Some(-6.0) },
+        SliceRow { name: "Gamma", value: .Some(14.0) },
+        SliceRow { name: "Missing", value: .None },
+        SliceRow { name: "Alpha", value: .Some(18.0) },
+        SliceRow { name: "Alpha", value: .Some(-4.0) },
+        SliceRow { name: "Delta", value: .Some(9.0) },
+        SliceRow { name: "Beta", value: .Some(8.0) },
+        SliceRow { name: "Gamma", value: .None },
+    ]
+    let slice_lines: Vec<str> = []
+    for r in slices { slice_lines.push("${r.name}\t${written(r.value)}") }
+    for hole in [0.0f64, 0.55] {
+        let p = redplot.new().pie(slices, { r => r.name.clone() }, { r => r.value }, hole: hole)
+        show("pie $hole", slice_lines, p, 3000.0, 3000.0)?
+    }
+
+    let bubbles: Vec<BubbleRow> = [
+        BubbleRow { x: 10.0, y: 20.0, z: .Some(200.0) },
+        BubbleRow { x: 25.0, y: 65.0, z: .Some(50.0) },
+        BubbleRow { x: 42.0, y: 35.0, z: .Some(12.0) },
+        BubbleRow { x: 58.0, y: 80.0, z: .Some(128.0) },
+        BubbleRow { x: 75.0, y: 48.0, z: .Some(81.0) },
+        BubbleRow { x: 90.0, y: 15.0, z: .Some(18.0) },
+        BubbleRow { x: 50.0, y: 50.0, z: .None },
+        BubbleRow { x: 30.0, y: 40.0, z: .Some(-15.0) },
+    ]
+    let bubble_lines: Vec<str> = []
+    for r in bubbles { bubble_lines.push("${r.x}\t${r.y}\t${written(r.z)}") }
+    for across in [false, true] {
+        let b = redplot.new().bubble(bubbles, { r => r.x }, { r => r.y }, { r => r.z }, horizontal: across).legend(false)
+        show("bubble ${if across { "horizontal" } else { "upright" }}", bubble_lines, b, 2000.0, 2000.0)?
+    }
+
+    let heat_one: Vec<HeatRow> = [
+        HeatRow { col: "Mon", row: "Morning", value: .Some(10.0) },
+        HeatRow { col: "Tue", row: "Morning", value: .Some(22.0) },
+        HeatRow { col: "Wed", row: "Morning", value: .None },
+        HeatRow { col: "Thu", row: "Morning", value: .Some(50.0) },
+        HeatRow { col: "Mon", row: "Noon", value: .Some(30.0) },
+        HeatRow { col: "Tue", row: "Noon", value: .Some(18.0) },
+        HeatRow { col: "Wed", row: "Noon", value: .Some(42.0) },
+        HeatRow { col: "Thu", row: "Noon", value: .Some(14.0) },
+        HeatRow { col: "Mon", row: "Evening", value: .None },
+        HeatRow { col: "Tue", row: "Evening", value: .Some(36.0) },
+        HeatRow { col: "Wed", row: "Evening", value: .Some(26.0) },
+        HeatRow { col: "Thu", row: "Evening", value: .Some(46.0) },
+        HeatRow { col: "Mon", row: "Morning", value: .Some(99.0) },
+    ]
+    let heat_one_lines: Vec<str> = []
+    for r in heat_one { heat_one_lines.push("${r.col}\t${r.row}\t${written(r.value)}") }
+    let h1 = redplot.new().heatmap(heat_one, { r => r.col.clone() }, { r => r.row.clone() }, { r => r.value })
+    show("heatmap one-way", heat_one_lines, h1, 800.0, 480.0)?
+
+    let heat_two: Vec<HeatRow> = [
+        HeatRow { col: "Q1", row: "North", value: .Some(-4.0) },
+        HeatRow { col: "Q2", row: "North", value: .Some(0.0) },
+        HeatRow { col: "Q3", row: "North", value: .Some(4.0) },
+        HeatRow { col: "Q4", row: "North", value: .Some(12.0) },
+        HeatRow { col: "Q1", row: "South", value: .Some(8.0) },
+        HeatRow { col: "Q2", row: "South", value: .None },
+        HeatRow { col: "Q3", row: "South", value: .Some(-2.0) },
+        HeatRow { col: "Q4", row: "South", value: .Some(6.0) },
+        HeatRow { col: "Q1", row: "West", value: .Some(-4.0) },
+        HeatRow { col: "Q2", row: "West", value: .Some(2.0) },
+        HeatRow { col: "Q3", row: "West", value: .Some(10.0) },
+        HeatRow { col: "Q4", row: "West", value: .None },
+    ]
+    let heat_two_lines: Vec<str> = []
+    for r in heat_two { heat_two_lines.push("${r.col}\t${r.row}\t${written(r.value)}") }
+    let h2 = redplot.new().heatmap(heat_two, { r => r.col.clone() }, { r => r.row.clone() }, { r => r.value })
+    show("heatmap two-ways", heat_two_lines, h2, 800.0, 480.0)?
+
+    heat_two[heat_two.len() - 1].value = .Some(-12.0)
+    let heat_sym_lines: Vec<str> = []
+    for r in heat_two { heat_sym_lines.push("${r.col}\t${r.row}\t${written(r.value)}") }
+    let h3 = redplot.new().heatmap(heat_two, { r => r.col.clone() }, { r => r.row.clone() }, { r => r.value })
+    show("heatmap two-ways-full", heat_sym_lines, h3, 800.0, 480.0)?
+
+    let bands: Vec<BandRow> = [
+        BandRow { x: 1.0, low: 18.5, high: 34.0 },
+        BandRow { x: 2.5, low: 26.0, high: 49.5 },
+        BandRow { x: 4.0, low: 22.0, high: 41.0 },
+        BandRow { x: 6.0, low: 35.5, high: 64.0 },
+        BandRow { x: 8.5, low: 29.0, high: 53.5 },
+    ]
+    let band_lines: Vec<str> = []
+    for r in bands { band_lines.push("${r.x}\t${r.low}\t${r.high}") }
+    for across in [false, true] {
+        for words in [true, false] {
+            let b = draw_band(words, bands, across)
+            let (w, h) = if across { (10000.0f64, 3000.0f64) } else { (3000.0f64, 10000.0f64) }
+            show("band ${if across { "horizontal" } else { "upright" }} ${if words { "category" } else { "number" }}", band_lines, b, w, h)?
+        }
+    }
 }

@@ -2,6 +2,11 @@ namespace demo.look
 
 struct Month { name: str, income: f64, costs: f64, goal: f64 }
 struct Reading { day: u64, value: f64 }
+struct BandRow { month: u64, zone: str, low: f64, mid: f64, high: f64 }
+struct Orb { group: str, x: f64, y: f64, size: f64 }
+struct Slot { x: str, y: str, value: f64 }
+struct DayCell { day: std.time.Date, row: str, value: f64 }
+struct Wedge { name: str, value: f64 }
 
 fn months() -> Vec<Month> {
     [
@@ -82,6 +87,104 @@ fn two_histograms() -> redplot.Chart {
         .x_axis(suffix: " min")
 }
 
+fn band_two_names() -> redplot.Chart {
+    let mids: Vec<f64> = [40.0, 44.0, 49.0, 47.0, 55.0, 62.0, 58.0, 65.0]
+    let rows = [BandRow { month: i + 1, zone: "", low: mids[i] - 5.0 - i.to_f64(), mid: mids[i], high: mids[i] + 6.0 + 1.2 * i.to_f64() } for i in 0..mids.len()]
+    redplot.new()
+        .range_band(rows, { r => r.month }, { r => r.low }, { r => r.high }, name: "Range")
+        .line(rows, { r => r.month }, { r => r.mid }, name: "Median")
+        .title("Band and line with separate names")
+}
+
+fn band_by() -> redplot.Chart {
+    let rows: Vec<BandRow> = []
+    for (zone, base, slope) in [("North", 32.0f64, 3.0f64), ("South", 58.0, 1.5)] {
+        for i in 0u64..8 {
+            let mid = base + slope * i.to_f64() + ((i * 5) % 4).to_f64()
+            rows.push(BandRow { month: i + 1, zone: zone.clone(), low: mid - 4.0 - 0.8 * i.to_f64(), mid, high: mid + 5.0 + i.to_f64() })
+        }
+    }
+    redplot.new()
+        .range_band(rows, { r => r.month }, { r => r.low }, { r => r.high }, by: { r => r.zone.clone() })
+        .line(rows, { r => r.month }, { r => r.mid }, by: { r => r.zone.clone() })
+        .title("Two forecast bands with by")
+}
+
+fn bubble_overlap() -> redplot.Chart {
+    let rows: Vec<Orb> = [
+        Orb { group: "Alpha", x: 20.0, y: 45.0, size: 900.0 },
+        Orb { group: "Beta", x: 22.0, y: 47.0, size: 120.0 },
+        Orb { group: "Gamma", x: 18.0, y: 43.0, size: 55.0 },
+        Orb { group: "Beta", x: 50.0, y: 55.0, size: 800.0 },
+        Orb { group: "Alpha", x: 48.0, y: 53.0, size: 160.0 },
+        Orb { group: "Gamma", x: 53.0, y: 56.0, size: 40.0 },
+        Orb { group: "Gamma", x: 78.0, y: 38.0, size: 700.0 },
+        Orb { group: "Alpha", x: 75.0, y: 40.0, size: 90.0 },
+        Orb { group: "Beta", x: 80.0, y: 35.0, size: 220.0 },
+    ]
+    redplot.new()
+        .bubble(rows, { r => r.x }, { r => r.y }, { r => r.size }, by: { r => r.group.clone() })
+        .title("Overlapping bubbles across series")
+        .z_axis(title: "Volume")
+}
+
+fn heatmap_dense() -> redplot.Chart {
+    let days: Vec<str> = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    let rows: Vec<Slot> = []
+    for d in 0..days.len() {
+        for h in 0u64..24 {
+            let label = if h < 10 { "0$h" } else { "$h" }
+            let peak = if h >= 9 && h <= 18 { 400.0 } else { 100.0 }
+            let val = peak + ((h * 11 + d * 17) % 35).to_f64() * 12.0 + (if d >= 5 { 180.0 } else { 0.0 })
+            rows.push(Slot { x: label, y: days[d].clone(), value: val })
+        }
+    }
+    redplot.new()
+        .heatmap(rows, { r => r.x.clone() }, { r => r.y.clone() }, { r => r.value })
+        .title("Traffic by hour and day (24 x 7)")
+        .z_axis(title: "Requests")
+}
+
+fn heatmap_dates() -> redplot.Chart {
+    let rooms: Vec<str> = ["Lobby", "Cafe", "Desk", "Lab", "Roof"]
+    let start = std.time.days_from_civil(std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(1u8) })
+    let rows: Vec<DayCell> = []
+    for r in 0..rooms.len() {
+        for d in 0u64..14 {
+            let day = std.time.civil_from_days(start + d.to_i64())
+            rows.push(DayCell { day, row: rooms[r].clone(), value: (18 + (d * 7 + r * 13) % 24).to_f64() })
+        }
+    }
+    redplot.new()
+        .heatmap(rows, { r => r.day }, { r => r.row.clone() }, { r => r.value })
+        .title("Visits by date and room")
+        .z_axis(title: "People")
+}
+
+fn pie_nine() -> redplot.Chart {
+    let slices: Vec<Wedge> = [
+        Wedge { name: "Direct", value: 34.0 },
+        Wedge { name: "Search", value: 24.0 },
+        Wedge { name: "Very long partner referral name that stretches wide", value: 15.0 },
+        Wedge { name: "Email", value: 11.0 },
+        Wedge { name: "Social", value: 7.0 },
+        Wedge { name: "Forum", value: 4.0 },
+        Wedge { name: "Blog", value: 3.0 },
+        Wedge { name: "Print", value: 1.5 },
+        Wedge { name: "Other", value: 0.5 },
+    ]
+    redplot.new()
+        .pie(slices, { r => r.name.clone() }, { r => r.value })
+        .title("Nine slices with tiny ones and a long name")
+}
+
+fn pie_one() -> redplot.Chart {
+    let slices: Vec<Wedge> = [Wedge { name: "Complete", value: 100.0 }]
+    redplot.new()
+        .pie(slices, { r => r.name.clone() }, { r => r.value })
+        .title("Single slice")
+}
+
 fn charts() -> Vec<(str, redplot.Chart)> {
     let all = demo.gallery.charts()
     all.push(("overlapping-bars", overlapping_bars()))
@@ -93,6 +196,13 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     all.push(("area-percent", three_areas(.Percent, false).title("Share of sales by region")))
     all.push(("area-stacked-steps", three_areas(.Stacked, true).title("Sales of all regions")))
     all.push(("two-histograms", two_histograms()))
+    all.push(("band-two-names", band_two_names()))
+    all.push(("band-by", band_by()))
+    all.push(("bubble-overlap", bubble_overlap()))
+    all.push(("heatmap-dense", heatmap_dense()))
+    all.push(("heatmap-dates", heatmap_dates()))
+    all.push(("pie-nine", pie_nine()))
+    all.push(("pie-one", pie_one()))
     all
 }
 

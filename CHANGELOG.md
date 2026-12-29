@@ -14,6 +14,7 @@
 ### Changed
 
 - `Mark.Area` has a `both: bool` field, `Mark` has new `Bubble`, `Cell` and `Slice` variants, and `Pick` has a new `Inside` variant. Only code that builds `Mark.Area` directly or matches `Mark` or `Pick` exhaustively has to change.
+- `Target` has a second private field. Build it with `Target.new` or `Target.box`.
 
 ## 0.2.0 (not released yet)
 

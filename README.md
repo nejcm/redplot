@@ -21,7 +21,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 
 ## Install
 
-redplot 0.2 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
+redplot 0.3 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
 
 <!-- #region package -->
 <!-- install-check: package.blood -->
@@ -31,9 +31,9 @@ Package {
     entry: "charts.main"
     toolchain: "0.0.25"
     deps: [
-        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.2.0", path: "core" } }
+        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.3.0", path: "core" } }
         // Only for live charts:
-        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.2.0", path: "ui" }, allow_ffi: true }
+        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.3.0", path: "ui" }, allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }
@@ -75,7 +75,7 @@ blood build charts.main -o chart
 ```
 <!-- #endregion svg -->
 
-Each layer takes its own records, a function for x and a function for y. Range bars take two for y, and a histogram takes one for the value it counts. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name, and `place: .Stacked` or `place: .Grouped` puts their bars on top of each other or side by side. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k.
+Each layer takes its own records, a function for x and a function for y. Range bars and range bands take two for y, bubbles and heatmaps also take a value for size or colour, pies take a name and a value, and a histogram takes one for the value it counts. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name, and `place: .Stacked` or `place: .Grouped` puts their bars on top of each other or side by side. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k.
 
 ## Show it live
 
@@ -149,7 +149,7 @@ blood build charts.live.main -o live
 
 ## More
 
-The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come live charts on the documentation site (0.3). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
+The documentation site has every chart with its code, guides, the API and the full list of limits. Its source is in [`docs/`](docs/). Next come live charts on the documentation site. [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
 
 ## Working on redplot
 
@@ -162,7 +162,7 @@ scripts/blood check && scripts/blood test
 ```
 
 - `scripts/snapshots.sh` compares the pictures in `gallery/` with new ones, and `--accept` replaces them.
-- `scripts/check-maths.py` works out groups, stacks, shares and histograms again in Python and compares them with the charts.
+- `scripts/check-maths.py` works out groups, stacks, shares, histograms, pies, bubbles, heatmaps and range bands again in Python and compares them with the charts.
 - `node docs/check-api.js` compares the API reference with the code.
 - `scripts/look.sh` puts every chart, SVG and live, on one page. On Linux, run `scripts/install-wgpu.sh` first.
 

@@ -16,6 +16,16 @@ Add the layer to a chart with `add`:
 
 <<< ../../demo/src/docs.blood#candle-use
 
+## Example: error bars
+
+A layer of vertical lines and dots adds error bars to a chart with categories. `Target.box` puts both ends in the tooltip (`Mean 5.8, Range 4.9 to 6.4`):
+
+<<< ../../demo/src/docs.blood#error-bars
+
+Add it over bars or a line:
+
+<<< ../../demo/src/docs.blood#error-bars-use
+
 ## Marks
 
 A mark is one thing to draw:

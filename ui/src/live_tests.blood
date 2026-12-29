@@ -485,3 +485,39 @@ test "a picked pie slice has an outline, a tooltip, and its label painted over t
     let _ = app.send([.Move { x: 250.0, y: 100.0 }])
     assert app.tooltip() && app.shell.core.fb.tris.len() > plain
 }
+
+fn pt2(v: simd<f32, 2>) -> (f32, f32) {
+    let a = std.simd.f32x2.to_array(v)
+    (a[0], a[1])
+}
+
+fn sharp_edges(t: ui.engine.TriInst) -> Vec<((f32, f32), (f32, f32))> {
+    let flags = std.simd.u32x4.to_array(t.meta)[1]
+    let (a, b, c) = (pt2(t.a), pt2(t.b), pt2(t.c))
+    let out: Vec<((f32, f32), (f32, f32))> = []
+    if (flags & ui.engine.TRI_SHARP_AB) != 0u32 { out.push((a, b)) }
+    if (flags & ui.engine.TRI_SHARP_BC) != 0u32 { out.push((b, c)) }
+    if (flags & ui.engine.TRI_SHARP_CA) != 0u32 { out.push((c, a)) }
+    out
+}
+
+test "neighbouring pie and donut triangles traverse every shared sharp edge in the same vertex order" {
+    let rows = [Sale { month: "Only", revenue: 100.0 }]
+    for hole in [0.0f64, 0.6] {
+        let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue }, hole: hole)
+        let tris = redplot.ui.prepare(move chart, 300.0, 300.0, redplot.light(), redplot.ui.estimated()).drawing.tris
+        assert tris.len() > 4
+        let shared: u64 = 0
+        for i in 1..tris.len() {
+            let prev = sharp_edges(tris[i - 1])
+            let cur = sharp_edges(tris[i])
+            for (p0, p1) in prev {
+                for (q0, q1) in cur {
+                    assert !(p0 == q1 && p1 == q0)
+                    if p0 == q0 && p1 == q1 { shared += 1 }
+                }
+            }
+        }
+        assert shared > 0
+    }
+}

@@ -4,7 +4,7 @@ This page takes you from an empty app to a chart saved as SVG, and then to a liv
 
 ## Install
 
-redplot works with [Blood](https://github.com/anomalyco/blood#get-started) **0.0.25** only. Make an app:
+redplot 0.3 needs [Blood](https://github.com/anomalyco/blood#get-started) **0.0.25**. Make an app:
 
 ```sh
 blood new charts
@@ -22,7 +22,7 @@ blood pkg lock
 ```
 
 ::: warning Before the first release
-The repository is not public yet and has no `v0.2.0` tag. Until then you need access to the repository, and `rev: "<full commit id>"` in place of `tag: "v0.2.0"`.
+The repository is not public yet and has no `v0.3.0` tag. Until then you need access to the repository, and `rev: "<full commit id>"` in place of `tag: "v0.3.0"`.
 :::
 
 If your app has a `workspace.blood`, put the `toolchain` line there instead.

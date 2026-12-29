@@ -53,12 +53,28 @@ svg_and_live() {
 }
 # usage: swatches <theme> <caption> <colour> <colour>
 swatches() { echo "<figure class=$1><i style=\"background:$3\"></i><i style=\"background:$4\"></i><figcaption>$2</figcaption></figure>"; }
+# usage: ramp <theme> <caption> <c1> <c2> <c3> <c4> <c5>
+ramp() {
+  echo "<figure class='$1 ramp'><i style=\"background:#$3\"></i><i style=\"background:#$4\"></i><i style=\"background:#$5\"></i><i style=\"background:#$6\"></i><i style=\"background:#$7\"></i><figcaption>$2</figcaption></figure>"
+}
 
 light="2563eb f97316 10b981 b71727 ec4899 06b6d4"
 dark="60a5fa fb923c 34d399 cf3546 f472b6 22d3ee"
+one_light="d6e6fd 9dc3fa 5e97f2 2f66d0 1b3a82"
+one_dark="233457 2c5194 3f7ad6 7eb0f8 d6e6fd"
+two_light="9a3412 ec8a50 dfe0e4 6ba0f3 1e4fae"
+two_dark="fdc49c d57a40 3a4252 4b83dd bcd6fd"
 stale=
 for colour in $light $dark; do grep -q "0x$colour" core/src/style.blood || stale=yes; done
 [ -z "$stale" ] || echo "look: the series colours have changed, so the colour-blind numbers and swatches in scripts/look.sh are out of date" >&2
+has_scale() {
+  grep -qF "[srgb(0x$1, 1.0), srgb(0x$2, 1.0), srgb(0x$3, 1.0), srgb(0x$4, 1.0), srgb(0x$5, 1.0)]" core/src/style.blood
+}
+scale_stale=
+for scale in "$one_light" "$one_dark" "$two_light" "$two_dark"; do
+  has_scale $scale || scale_stale=yes
+done
+[ -z "$scale_stale" ] || echo "look: the heatmap colour scales have changed, so the scale numbers and swatches in scripts/look.sh are out of date" >&2
 
 {
 cat <<'HTML'
@@ -89,6 +105,8 @@ figcaption { padding: 0 12px; font-size: 13px }
 .corner img { image-rendering: pixelated }
 .swatches figure { width: 200px }
 .swatches i { display: inline-block; width: 100px; height: 60px; vertical-align: top }
+.swatches figure.ramp { width: 250px }
+.swatches figure.ramp i { width: 50px }
 table { border-collapse: collapse; font-size: 14px }
 th, td { padding: 2px 14px; text-align: right; border-bottom: 1px solid #e2e8f0 }
 th:first-child, td:first-child { text-align: left }
@@ -139,9 +157,9 @@ echo "<p>At a sharp bend the line's corner is round in the SVG and square in the
 pic light sharp-bends.svg "SVG, light"; pic light sharp-bends-light-2.png "Live, light"
 echo "</div><div class='row corner' style='margin-top:12px'>"
 zoom light sharp-bends.svg 8 47 58 "SVG, eight times the size"; zoom light sharp-bends-light-2.png 8 47 58 "Live, eight times the size"
-echo "</div><h3>11. Groups and stacks without colour</h3>"
-echo "<p>The live pictures in grey. Names, gaps and the order in the legend have to tell the parts apart.</p><div class=row>"
-for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps; do
+echo "</div><h3>11. Charts without colour</h3>"
+echo "<p>The live pictures in grey. Names, dashes, shapes, numbers, gaps and the order in the legend have to tell the parts apart.</p><div class=row>"
+for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps range-band band-by bubble bubble-overlap heatmap heatmap-two-ways heatmap-dense pie donut pie-nine; do
   pic "light grey" "$name-light-2.png" "$name, light"; pic "dark grey" "$name-dark-2.png" "$name, dark"
 done
 echo "</div><h2 id=charts>Every chart</h2>"
@@ -199,6 +217,24 @@ TABLE
 cat <<'HTML'
 </table>
 <p>The numbers were worked out once for the current colours. Colour blindness is simulated at full strength with the method of Machado, Oliveira and Fernandes (2009), and the difference is the CIEDE2000 colour distance.</p>
+<h3 id="scales">Heatmap colour scales</h3>
+<p>Five stops each, mixed in sRGB between them. Step distances are the smallest of 8 equal steps across 9 values; page distance is the lowest stop (or zero for two-way scales) against the page; mirrored is the smallest distance between opposite values on two-way scales; number contrast is the worst WCAG contrast of white or black text across the whole scale.</p>
+HTML
+[ -z "$scale_stale" ] || echo "<p class=close>The heatmap colour scales have changed since these swatches and numbers were worked out.</p>"
+echo "<div class='row swatches'>"
+ramp light "Light, one way" $one_light
+ramp dark "Dark, one way" $one_dark
+ramp light "Light, two ways" $two_light
+ramp dark "Dark, two ways" $two_dark
+echo "</div>"
+cat <<'HTML'
+<table style="margin-top:12px">
+<tr><th>Scale<th>Normal<th>Protanopia<th>Deuteranopia<th>Tritanopia<th>Lowest/zero vs page (worst)<th>Mirrored sides (worst)<th>Number contrast (min)<th>Monotonic lightness
+<tr><td>Light, one way<td>5.7<td>5.4<td>6.1<td>5.6<td>11.0<td>—<td>4.58:1<td>yes
+<tr><td>Dark, one way<td>6.0<td>6.4<td>5.7<td>5.9<td>10.3<td>—<td>4.59:1<td>yes
+<tr><td>Light, two ways<td>11.0<td>10.9<td>12.2<td>11.8<td>6.6<td>30.9<td>4.59:1<td>up to zero, then down
+<tr><td>Dark, two ways<td>9.3<td>9.9<td>8.5<td>9.7<td>13.5<td>32.3<td>4.59:1<td>down to zero, then up
+</table>
 </html>
 HTML
 } > "$out/index.html"

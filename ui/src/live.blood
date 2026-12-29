@@ -333,7 +333,23 @@ priv fn overlap(a: redplot.Pt, bend: redplot.Pt, b: redplot.Pt, half: f64) -> f6
 }
 
 priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], ink: ui.Color) {
-    for i in 1..std.num.min(upper.len, lower.len) {
+    let n = std.num.min(upper.len, lower.len)
+    if ink.a >= 1.0 {
+        for i in 1..n {
+            let (a, b, la, lb) = (upper[i - 1], upper[i], lower[i - 1], lower[i])
+            // Metal and Direct3D evaluate sharp edges from each edge's first vertex, so neighbours must share that vertex or float32 rounding can drop pixels on the edge.
+            if la == lb {
+                if i % 2 == 1 { out.push(tri(a, b, la, ink, ink, ink, ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA)) }
+                else { out.push(tri(la, b, a, ink, ink, ink, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA)) }
+                continue
+            }
+            let pieces = band(a, b, la, lb)
+            out.push(tri(pieces[0][0], pieces[0][1], pieces[0][2], ink, ink, ink, ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA))
+            out.push(tri(pieces[1][0], pieces[1][2], pieces[1][1], ink, ink, ink, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA))
+        }
+        return
+    }
+    for i in 1..n {
         let pieces = band(upper[i - 1], upper[i], lower[i - 1], lower[i])
         out.push(tri(pieces[0][0], pieces[0][1], pieces[0][2], ink, ink, ink, ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA))
         out.push(tri(pieces[1][0], pieces[1][1], pieces[1][2], ink, ink, ink, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA))
