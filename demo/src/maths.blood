@@ -70,4 +70,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
             show("histogram $width ${if across { "horizontal" } else { "upright" }} number", rows, move c, across, 10000.0)?
         }
     }
+    let one: Vec<Row> = [Row { series: "Up", x: 1.0, y: .Some(40.0) }, Row { series: "Down", x: 1.0, y: .Some(-20.0) }]
+    let c = draw(false, true, one, redplot.Opts { by: { r => r.series.clone() }, place: .Grouped })
+    show("bar Place.Grouped upright category", one, move c, false, 3000.0)?
 }

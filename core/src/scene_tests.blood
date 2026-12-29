@@ -506,13 +506,17 @@ test "a crowded band keeps the peaks and dips of both edges, in pairs" {
     let rows: Vec<(f64, f64, f64)> = [(0.0, 150.0, 50.0), (0.1, 160.0, 60.0), (0.2, 155.0, 0.0), (0.3, 200.0, 40.0), (0.4, 150.0, 70.0), (0.5, 140.0, 50.0), (0.6, 150.0, 50.0), (0.7, 150.0, 50.0), (2.0, 160.0, 60.0)]
     let upper = [At.new(Pos.num(r.0), Pos.num(r.1)) for r in rows]
     let lower = [At.new(Pos.num(r.0), Pos.num(r.2)) for r in rows]
-    let s = prepared(redplot.new().add(redplot.layer("", .SharedX, [Mark.area(move upper, move lower)], [])).margins(left: .Some(40.0), right: .Some(410.0)))
+    let layer = redplot.layer("", .SharedX, [Mark.area(move upper, move lower)], [])
+    let s = prepared(redplot.new().add(layer.clone()).margins(left: .Some(40.0), right: .Some(410.0)))
     let (top, bottom) = bands(s)[0].clone()
     assert [212.0 - p.y for p in top] == [150.0, 155.0, 200.0, 150.0, 140.0, 150.0, 160.0]
     assert [212.0 - p.y for p in bottom] == [50.0, 0.0, 40.0, 70.0, 50.0, 50.0, 60.0]
     assert [p.x for p in top] == [p.x for p in bottom]
     // The line on top only follows the upper edge.
     assert [212.0 - p.y for p in drawn(s, BLUE).0[0]] == [150.0, 200.0, 140.0, 150.0, 160.0]
+    // With steps a point left out would move one, so there the line is the edge of the fill.
+    let steps = prepared(redplot.new().add(layer.step()).margins(left: .Some(40.0), right: .Some(410.0)))
+    assert drawn(steps, BLUE).0 == [bands(steps)[0].0.clone()]
 }
 
 fn step_line(rows: [(f64, Option<f64>)], flat: bool) -> Vec<Vec<redplot.Pt>> {

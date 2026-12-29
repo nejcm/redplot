@@ -38,7 +38,7 @@ def line_through(labels, rising):
         raise ValueError("an axis has fewer than two labels")
     labels = sorted(labels)
     (v0, p0), (v1, p1) = labels[0], labels[-1]
-    expect((p1 > p0) == rising, f"the axis from {float(v0)} to {float(v1)} runs the wrong way")
+    expect(p1 > p0 if rising else p1 < p0, f"the axis from {float(v0)} to {float(v1)} runs the wrong way")
     pixel = lambda v: p0 + (v - v0) * (p1 - p0) / (v1 - v0)
     for v, p in labels:
         counts["axis labels"] += 1
@@ -103,7 +103,7 @@ def ends_of_parts(rows, names, places, place):
 
 def check_bars(names, series, places, ends, at, pixel, grouped):
     middles = sorted(at[x] for x in places)
-    seat, gap = None, min(b - a for a, b in zip(middles, middles[1:]))
+    seat, gap = None, min((b - a for a, b in zip(middles, middles[1:])), default=float("inf"))
     for i, (name, bars) in enumerate(series):
         # A bar without height is not drawn.
         wanted = sorted((at[x], *ends[name, x], x) for x in places if ends[name, x][0] != ends[name, x][1])

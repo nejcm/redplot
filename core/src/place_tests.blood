@@ -290,6 +290,9 @@ test "a series' name is written once, on its first bar with room, beside a group
         (named_pair(.Grouped, 40.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 112.0, dark)]),
         (named_pair(.Grouped, 2.0, 40.0), [("Plan", 100.0, 112.0, white), ("Actual", 180.0, 195.0, text)]),
         (named_pair(.Grouped, -2.0, 40.0), [("Plan", 100.0, 92.0, white), ("Actual", 180.0, 187.0, text)]),
+        // A bar without height is not drawn, so it takes no name.
+        (named_pair(.Grouped, 0.0, -40.0), [("Plan", 100.0, 62.0, white), ("Actual", 380.0, 162.0, dark)]),
+        (named_pair(.Grouped, 0.0, 0.0), [("Plan", 100.0, 112.0, white)]),
         (move falls, [("Plan", 160.0, 112.0, white), ("Actual", 320.0, 29.0, text)]),
         (move flat, [("Plan", 239.0, 42.0, white), ("Actual", 74.0, 82.0, text)]),
         (named_pair(.Stacked, 2.0, 40.0), [("Plan", 140.0, 162.0, white), ("Actual", 340.0, 61.0, dark)]),

@@ -703,7 +703,8 @@ priv fn add_band(mut out: Vec<redplot.Shape>, p: Plot, move top: Vec<redplot.Pt>
         bottom = [bottom[i] for i in kept]
     }
     add_fill(mut out, p, top, bottom, look, style)
-    add_run(mut out, p, move top, thinned, look, style, mut dots)
+    // The points kept for the bottom only are left out here, but a step without one would leave the fill's edge.
+    add_run(mut out, p, move top, thinned && !look.step, look, style, mut dots)
 }
 
 priv fn add_fill(mut out: Vec<redplot.Shape>, p: Plot, top: Vec<redplot.Pt>, bottom: Vec<redplot.Pt>, look: Look, style: redplot.Style) {
@@ -804,6 +805,7 @@ priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: 
         let need = turn(p, width + 2.0 * style.bar_label_pad, style.label_line)
         for t in lanes[i].parts {
             let (start, room, near, far) = p.bar(lanes[i], t, style)
+            if near == far { continue }
             let middle = (near + far) / 2.0
             let ink = readable_on(looks[i].ink)
             if need.x > room || need.y > std.f64.abs(far - near) {
