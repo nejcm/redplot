@@ -169,6 +169,7 @@ scripts/blood check && scripts/blood test
 - `scripts/snapshots.sh` compares the pictures and hover tables in `gallery/` with new ones, checks the documentation site's hover script against the library, and `--accept` replaces `gallery/`. It needs Node.
 - `scripts/check-maths.py` works out groups, stacks, shares, histograms, pies, bubbles, heatmaps, range bands, box plots, log axes and reference lines again in Python and compares them with the charts.
 - `node docs/check-api.js` compares the API reference with the code.
+- `scripts/check-release.sh vX.Y.Z` checks, before a release is tagged, that the packages, the changelog, the README and the docs name that version and that the commit is on `main`. A pushed tag is checked again, with everything else, by the `Release check` workflow.
 - `scripts/look.sh` puts every chart, SVG and live, on one page; with `--against <commit>` it also lists the live pictures that differ from that commit's. On Linux, run `scripts/install-wgpu.sh` first.
 
 MIT licence.
