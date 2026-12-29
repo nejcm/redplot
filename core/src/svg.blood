@@ -34,11 +34,12 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -
     out.push("</title>\n<desc>")
     push_escaped(mut out, s.description)
     out.push("</desc>\n")
+    let page = page_of(s)
     // Styles differ only in their colours, so both scenes have the same shapes in the same order.
     if night is .Some(dark) && dark.shapes.len() == s.shapes.len() {
         let rules: Set<str> = Set.new()
         let body: str = ""
-        add_shape(mut body, page_of(s), s.style, class_of(page_of(s), page_of(dark), mut rules))
+        add_shape(mut body, page, s.style, class_of(page, page_of(dark), mut rules))
         for i in 0..s.shapes.len() { add_shape(mut body, s.shapes[i], s.style, class_of(s.shapes[i], dark.shapes[i], mut rules)) }
         if rules.len() > 0 {
             out.push("<style>@media (prefers-color-scheme:dark){")
@@ -47,7 +48,7 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -
         }
         out.push(body)
     } else {
-        add_shape(mut out, page_of(s), s.style, "")
+        add_shape(mut out, page, s.style, "")
         for shape in s.shapes { add_shape(mut out, shape, s.style, "") }
     }
     out.push("</svg>\n")

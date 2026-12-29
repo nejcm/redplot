@@ -224,13 +224,13 @@ priv fn paint_texts<Msg>(mut v: ui.View<Msg>, shapes: [redplot.Shape], room: f64
     for s in shapes {
         match s {
             .Text { x, y, text, size, bold, ink, align } => {
-                let (left, side) = match align {
-                    .Left => (x, ui.TextAlign.Left)
-                    .Center => (x - room / 2.0, ui.TextAlign.Center)
-                    .Right => (x - room, ui.TextAlign.Right)
+                let (left, wide, side) = match align {
+                    .Left => (x, room - x, ui.TextAlign.Left)
+                    .Center => (x - room / 2.0, room, ui.TextAlign.Center)
+                    .Right => (x - room, room, ui.TextAlign.Right)
                 }
                 let _ = v.paint_text(text, ui.PaintText {
-                    at: area(left, y - size, room, 2.0 * size), color: color(ink), font: ui.Font.aligned(size.to_f32(), face(bold), side)
+                    at: area(left, y - size, wide, 2.0 * size), color: color(ink), font: ui.Font.aligned(size.to_f32(), face(bold), side)
                 })
             }
             _ => {}

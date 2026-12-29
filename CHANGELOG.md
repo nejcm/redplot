@@ -20,6 +20,10 @@
 - Linear x axes with at least two whole numbers and no fractions now stay on whole-number steps unless `decimals` is set, so years read `2018 2019 2020` instead of `2018.0 2018.5 ...`.
 - On an x or y axis where any label has a thousands mark, four-digit numbers in tooltips, descriptions and reference words for that axis now use the mark too (`$2,469.14` beside `$2,000.00`).
 
+### Fixed
+
+- A live chart shortens a chart or axis title that is too long for it with a visible `…`, instead of cutting it off at the right edge.
+
 ## 0.4.0 (not released yet)
 
 ### New

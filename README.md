@@ -22,7 +22,7 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 
 ## Install
 
-redplot 0.4 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
+redplot 0.5 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
 
 <!-- #region package -->
 <!-- install-check: package.blood -->
@@ -32,9 +32,9 @@ Package {
     entry: "charts.main"
     toolchain: "0.0.25"
     deps: [
-        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.4.0", path: "core" } }
+        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.5.0", path: "core" } }
         // Only for live charts:
-        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.4.0", path: "ui" }, allow_ffi: true }
+        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.5.0", path: "ui" }, allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }

@@ -8,6 +8,9 @@ struct BandRow { x: f64, low: f64, high: f64 }
 struct BoxRow { series: str, cat: str, y: Option<f64> }
 struct LogRow { x: f64, y: Option<f64> }
 struct RefRow { cat: str, x: f64, y: f64 }
+struct TimeRow { at: i64, y: f64 }
+struct SizeRow { x: f64, y: f64, size: f64 }
+struct NumberCase { rows: Vec<LogRow>, x: redplot.Axis = .{}, y: redplot.Axis = .{}, marks: redplot.Numbers = .{} }
 
 // The generator of POSIX's `rand`, so that every run draws the same tables.
 fn next(mut seed: u64, below: u64) -> u64 {
@@ -36,6 +39,9 @@ fn table(mut seed: u64) -> Vec<Row> {
     rows
 }
 
+const DAY: i64 = 86400
+const MONDAY_AFTERNOON: i64 = 1798464600
+
 fn written(y: Option<f64>) -> str { match y { .Some(v) => "$v", .None => "none" } }
 
 fn show(case: str, lines: [str], c: redplot.Chart, w: f64, h: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
@@ -63,6 +69,38 @@ fn draw_band(words: bool, rows: [BandRow], across: bool) -> redplot.Chart {
     let c = redplot.new()
     if words { return c.range_band(rows, { r => "x${r.x}" }, { r => r.low }, { r => r.high }, horizontal: across).legend(false) }
     c.range_band(rows, { r => r.x }, { r => r.low }, { r => r.high }, horizontal: across).legend(false)
+}
+
+fn show_dates(whole_days: bool, first: i64, count: i64, step: i64, pattern: str, offset: i64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let rows = [TimeRow { at: first + i * step, y: (i * 7 % 11).to_f64() } for i in 0i64..count]
+    let lines: Vec<str> = ["$pattern\t$offset"]
+    for r in rows { lines.push("${r.at}\t${r.y}") }
+    let c = if whole_days {
+        redplot.new().line(rows, { r => std.time.civil_from_days(r.at / DAY) }, { r => r.y })
+    } else {
+        redplot.new().line(rows, { r => std.time.Timestamp { ns: r.at * 1000000000 } }, { r => r.y })
+    }
+    show("dates ${if whole_days { "days" } else { "moments" }}", lines, c.x_axis(date_format: pattern.clone(), utc_offset: offset).legend(false), 1500.0, 400.0)?
+}
+
+fn format_line(a: redplot.Axis) -> str {
+    let decimals = match a.decimals { .Some(n) => "$n", .None => "none" }
+    let kept = a.log || a.min is .Some(_)
+    "${a.format}\t${a.prefix}\t${a.suffix}\t$decimals\t${if a.log { "log" } else { "linear" }}\t${if kept { "kept" } else { "free" }}"
+}
+
+fn curve(ys: [f64]) -> Vec<LogRow> { [LogRow { x: i.to_f64(), y: .Some(ys[i]) } for i in 0..ys.len()] }
+
+fn show_sizes(kind: str, sizes: [f64], in_slots: bool, across: bool, z: redplot.Axis, marks: redplot.Numbers, w: f64, h: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let rows = [SizeRow { x: i.to_f64(), y: (i * 7 % 5).to_f64(), size: sizes[i] } for i in 0..sizes.len()]
+    let lines: Vec<str> = ["${format_line(z)}\t${marks.decimal_mark}\t${marks.thousands_mark}"]
+    for r in rows { lines.push("${r.size}") }
+    let c = if in_slots {
+        redplot.new().bubble(rows, { r => "Town ${r.x}" }, { r => r.y }, { r => r.size }, horizontal: across)
+    } else {
+        redplot.new().bubble(rows, { r => r.x }, { r => r.y }, { r => r.size }, horizontal: across)
+    }
+    show("sizes $kind", lines, c.z_axis(z.clone()).numbers(marks.clone()), w, h)?
 }
 
 /// Prints tables and their charts for `scripts/check-maths.py`. Charts are 10,000 pixels long along the values, because an SVG has two decimals.
@@ -358,4 +396,65 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
             .legend(false)
         show("ref ${if across { "horizontal" } else { "upright" }} number", ref_num_lines, rn, 3000.0, 3000.0)?
     }
+
+    let patterns = ["%Y-%m-%d", "%d.%m.%y", "%b %Y", "%-d. %B", "%-m/%-d %H:%M", "%F %T", "%a %-H.%-M.%-S", "%A, %d %b %y", "%Y", "100%% %d/%m é"]
+    for pattern in patterns {
+        for offset in [0i64, 7200, -12600] {
+            for (count, step) in [(21i64, 1800i64), (73, 3600), (61, 86400), (87, 5 * 86400), (86, 30 * 86400)] {
+                show_dates(false, MONDAY_AFTERNOON, count, step, pattern, offset)?
+            }
+        }
+        for (count, step) in [(61i64, DAY), (86, 30 * DAY)] { show_dates(true, 20815 * DAY, count, step, pattern, 7200)? }
+    }
+
+    let money = curve([1049.0, 2469.137, 9480.5, 6210.25, 11875.8])
+    let shares = curve([0.137, 0.861, 0.4, 0.52])
+    let middling = curve([0.27, 0.73, 0.4, 0.55])
+    let debts = curve([-4321.5, 8750.25, 120.0, -90.125])
+    let small = curve([1.2, 3.4, 2.05, 2.9])
+    let euro: redplot.Numbers = .{ decimal_mark: ",", thousands_mark: "." }
+    let years = [LogRow { x: (2018 + i).to_f64(), y: .Some((i * 3 % 5).to_f64()) } for i in 0u64..5]
+    let cases: Vec<NumberCase> = [
+        NumberCase { rows: money.clone(), y: .{ suffix: " €", decimals: .Some(2) }, marks: euro.clone() },
+        NumberCase { rows: money.clone(), y: .{ prefix: "$", decimals: .Some(0) } },
+        NumberCase { rows: money.clone(), y: .{ prefix: "$", format: .Compact, decimals: .Some(1) } },
+        NumberCase { rows: money.clone(), y: .{ decimals: .Some(1) }, marks: .{ thousands_mark: "’" } },
+        NumberCase { rows: money.clone(), y: .{ decimals: .Some(3) }, marks: .{ thousands_mark: "" } },
+        NumberCase { rows: money.clone(), marks: euro.clone() },
+        NumberCase { rows: shares.clone(), y: .{ format: .Percent, decimals: .Some(0) } },
+        NumberCase { rows: shares.clone(), y: .{ format: .Percent, decimals: .Some(2) }, marks: euro.clone() },
+        NumberCase { rows: middling.clone(), y: .{ decimals: .Some(0) } },
+        NumberCase { rows: middling.clone(), y: .{ decimals: .Some(1) } },
+        NumberCase { rows: middling.clone(), y: .{ decimals: .Some(0), min: .Some(0.2), max: .Some(0.8) }, marks: euro.clone() },
+        NumberCase { rows: debts.clone(), y: .{ prefix: "$", decimals: .Some(2) } },
+        NumberCase { rows: debts.clone(), y: .{ suffix: " kr", format: .Compact, decimals: .Some(0) } },
+        NumberCase { rows: small.clone(), y: .{ decimals: .Some(0), ticks: 20 } },
+        NumberCase { rows: small.clone(), y: .{ decimals: .Some(12) } },
+        NumberCase { rows: curve([1000.2, 1001.1, 1000.7]), y: .{ decimals: .Some(1) } },
+        NumberCase { rows: curve([1200000.0, 4700000.0, 2350000.0]), y: .{ format: .Compact, decimals: .Some(2) }, marks: euro.clone() },
+        NumberCase { rows: curve([1200000.0, 4700000.0, 2350000.0]), marks: euro.clone() },
+        NumberCase { rows: curve([0.013, 0.4, 7.0, 90.0]), y: .{ log: true, decimals: .Some(0) }, marks: euro.clone() },
+        NumberCase { rows: curve([3.0, 400.0, 70000.0]), y: .{ log: true, decimals: .Some(2) } },
+        NumberCase { rows: curve([0.3, 4000.0, 5000000.0, 2000000000.0, 7000000000000.0, 300000000000000.0]), y: .{ log: true, format: .Compact } },
+        NumberCase { rows: years.clone() },
+        NumberCase { rows: years.clone(), x: .{ decimals: .Some(1) }, marks: euro.clone() },
+    ]
+    for n in cases {
+        let lines: Vec<str> = ["${n.marks.decimal_mark}\t${n.marks.thousands_mark}", format_line(n.x), format_line(n.y)]
+        for r in n.rows { lines.push("${r.x}\t${written(r.y)}") }
+        for across in [false, true] {
+            let c = redplot.new().line(n.rows, { r => r.x }, { r => r.y }, horizontal: across).legend(false)
+            show("numbers ${if across { "horizontal" } else { "upright" }}", lines, c.x_axis(n.x.clone()).y_axis(n.y.clone()).numbers(n.marks.clone()), 3000.0, 3000.0)?
+        }
+    }
+
+    let towns: Vec<f64> = [200.0, 50.0, 12.0, 128.0, 81.0, 18.0]
+    let many = [(i * 37 % 16 + 1).to_f64() * 40.0 for i in 0u64..16]
+    show_sizes("all", towns, false, false, .{ title: "People", suffix: "M" }, .{}, 2000.0, 2000.0)?
+    show_sizes("all", towns, false, true, .{}, .{}, 2000.0, 2000.0)?
+    show_sizes("all", towns, false, false, .{ title: "People", max: .Some(300.0) }, .{}, 2000.0, 2000.0)?
+    show_sizes("all", many, true, false, .{ title: "People" }, .{}, 640.0, 320.0)?
+    show_sizes("all", [12500.0, 31000.0, 88000.0, 4100.0], false, false, .{ suffix: " €", decimals: .Some(2) }, euro, 2000.0, 2000.0)?
+    show_sizes("all", [2300000.0, 740000.0, 96000.0], false, false, .{ prefix: "$", format: .Compact, decimals: .Some(1) }, euro, 2000.0, 2000.0)?
+    show_sizes("some", many, false, false, .{ title: "People", suffix: " thousand" }, .{}, 260.0, 320.0)?
 }

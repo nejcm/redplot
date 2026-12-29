@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts again from their rows, and compares it with the SVG. Exits 1 on any difference.
+"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts, their dates, numbers and example circles again from their rows, and compares it with the SVG. Exits 1 on any difference.
 
 The rules come from docs/charts and docs/guides, never from the library's code: a mistake copied from there would go unseen.
 """
@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta
+from decimal import Decimal
 from fractions import Fraction
 from math import atan2, ceil, floor, hypot, log10, log2, pi, sqrt
 from pathlib import Path
@@ -33,6 +35,10 @@ counts = {
     "outliers": 0,
     "log marks": 0,
     "references": 0,
+    "dates": 0,
+    "described dates": 0,
+    "numbers": 0,
+    "example circles": 0,
     "axis labels": 0,
 }
 
@@ -718,6 +724,205 @@ def check_ref(lines, svg, across, axis):
             expect(close(g0, w0, NEAR_X) and close(g1, w1, NEAR_X), f"x_band {label} runs {float(g0)}..{float(g1)}, not {float(w0):.2f}..{float(w1):.2f}")
 
 
+def through_rows(rows, log=False):
+    """The axis as a function from value to pixel, from the smallest and largest drawn row."""
+    turn = (lambda v: log10(float(v))) if log else (lambda v: v)
+    (v0, p0), (v1, p1) = min(rows), max(rows)
+    return lambda v: p0 + (turn(v) - turn(v0)) * (p1 - p0) / (turn(v1) - turn(v0))
+
+
+def line_corners(drawn, count):
+    lines = [s[2] for s in drawn if s[0] == "path" and not s[3]]
+    if len(lines) != 1 or len(lines[0]) != count:
+        raise ValueError(f"lines with {[len(l) for l in lines]} corners, not one with {count}")
+    return lines[0]
+
+
+FIRST_DAY = datetime(1970, 1, 1)
+
+
+def rounds_of_time(first, last):
+    """Every row of round times that an axis can have between two moments: parts of an hour, full hours, days, Mondays, months or years. Each comes with its step in seconds."""
+    midnight = first.replace(hour=0, minute=0, second=0)
+    monday = midnight - timedelta(days=first.weekday())
+    starts = [(minutes, midnight) for minutes in (15, 30, 60, 120, 180, 360, 720, 1440, 2880)] + [(2880, midnight + timedelta(days=1)), (7 * 1440, monday)]
+    for minutes, start in starts:
+        step = timedelta(minutes=minutes)
+        if (last - first) / step > 100:
+            continue  # an axis has at most about 50 labels
+        yield minutes * 60, [t for t in (start + i * step for i in range((last - start) // step + 1)) if t >= first]
+    for months in 1, 3, 6, 12, 24, 60:
+        starts = [datetime(m // 12, m % 12 + 1, 1) for m in range(first.year * 12, last.year * 12 + 12) if m % months == 0]
+        yield months * 30 * 86400, [t for t in starts if first <= t <= last]
+
+
+def finest_part(pattern):
+    units = {"Y": 360 * 86400, "y": 360 * 86400, "m": 30 * 86400, "b": 30 * 86400, "B": 30 * 86400, "H": 3600, "M": 60, "S": 1, "T": 1}
+    return min(units.get(part, 86400) for part in re.findall("%-?([A-Za-z])", pattern))
+
+
+def check_dates(lines, svg, kind):
+    _, pattern, offset = lines[0].split("\t")
+    # The offset moves moments, but never calendar days.
+    shift = int(offset) if kind == "moments" else 0
+    x_labels, _, _, drawn, _ = read(svg, False, legend=False)
+    times = [int(line.split("\t")[1]) + shift for line in lines[1:]]
+    pixel = through_rows([(t, x) for t, (x, _) in zip(times, line_corners(drawn, len(times)))])
+    first, last = (FIRST_DAY + timedelta(seconds=t) for t in (times[0], times[-1]))
+    labels = sorted(x_labels, key=lambda l: l[1])
+    counts["dates"] += len(labels)
+
+    # A step finer than the pattern is only for an axis that would have fewer than two times without it.
+    steps = [(step, row) for step, row in rounds_of_time(first, last) if len(row) > 1]
+    steps = [s for s in steps if s[0] >= finest_part(pattern)] or steps
+    rows = []
+    for _, row in steps:
+        texts = [t.strftime(pattern) for t in row]
+        rows.append([(text, pixel((t - FIRST_DAY) // timedelta(seconds=1))) for i, (t, text) in enumerate(zip(row, texts)) if i == 0 or text != texts[i - 1]])
+    fits = any(len(row) == len(labels) and all(a == b and close(p, q, NEAR_X) for (a, p), (b, q) in zip(labels, row)) for row in rows)
+    expect(fits, f"{pattern} {offset}: the labels {[(text, float(p)) for text, p in labels]} from {first} to {last} are not all round times of one step, each at its place")
+
+    counts["described dates"] += 2
+    found = re.search(r"x axis: (.*), y axis", svg)
+    # Over a few days the time of day follows, where the pattern has none.
+    clock = "" if kind == "days" or last - first > timedelta(days=7) or re.search("%-?[HMST]", pattern) else ", %H:%M"
+    a, b = first.strftime(pattern + clock), last.strftime(pattern + clock)
+    want = a if a == b else f"{a} to {b}"
+    expect(found and found[1] == want, f"{pattern} {offset}: the description says {found and found[1]!r}, not {want!r}")
+
+
+class Format:
+    """How an axis writes its numbers, from a line that `format_line` printed and the marks of the chart."""
+
+    def __init__(self, fields, decimal, thousands):
+        self.kind, self.prefix, self.suffix, decimals, scale, ends = fields
+        self.kind = self.kind.removeprefix("Format.")
+        self.decimals = None if decimals == "none" else min(10, int(decimals))
+        self.log, self.kept = scale == "log", ends == "kept"
+        self.decimal, self.thousands = decimal, thousands
+
+    def value(self, text):
+        """The number that a reader takes from a label."""
+        minus, rest = text.startswith("-"), text.removeprefix("-")
+        if not rest.startswith(self.prefix) or not rest.endswith(self.suffix):
+            raise ValueError(f"{text!r} is not between {self.prefix!r} and {self.suffix!r}")
+        digits = rest[len(self.prefix) : len(rest) - len(self.suffix)]
+        power = {"%": -2, "k": 3, "M": 6, "B": 9, "T": 12}.get(digits[-1:], 0)
+        whole, _, part = (digits[:-1] if power else digits).partition(self.decimal)
+        plain = whole.replace(self.thousands, "") if self.thousands else whole
+        if not re.fullmatch("[0-9]+", plain) or not re.fullmatch("[0-9]*", part):
+            raise ValueError(f"{text!r} cannot be read with the marks {self.decimal!r} and {self.thousands!r}")
+        value = Decimal(f"{plain}.{part or 0}").scaleb(power)
+        return -value if minus else value
+
+    def sized(self, value):
+        """A value without its sign in the unit that the format gives it, and the sign of this unit."""
+        size = abs(value)
+        if self.kind == "Percent":
+            return size.scaleb(2), "%"
+        if self.kind == "Compact" and size < Decimal("1e15"):
+            for power, letter in (12, "T"), (9, "B"), (6, "M"), (3, "k"):
+                if size >= Decimal(10) ** power:
+                    return size.scaleb(-power), letter
+        return size, ""
+
+    def write(self, value, decimals, least):
+        """The label of a value, with thousands marked from `least` digits on."""
+        size, letter = self.sized(value)
+        whole, _, part = f"{size:.{decimals}f}".partition(".")
+        if len(whole) >= least:
+            whole = f"{int(whole):,}".replace(",", self.thousands)
+        return ("-" if value < 0 else "") + self.prefix + whole + (self.decimal + part if part else "") + letter + self.suffix
+
+
+def check_labels(texts, form):
+    """The values of an axis's labels. Each is written as the format asks for."""
+    values = [form.value(text) for text in texts]
+    sizes = [form.sized(value)[0] for value in values]
+    least = 4 if any(size >= 10000 for size in sizes) else 5
+    needed = [max(0, -size.normalize().as_tuple().exponent) for size in sizes]
+    if not form.log:
+        needed = [max(needed, default=0)] * len(needed)
+    if form.decimals is not None:
+        enough = max(needed, default=0) <= form.decimals
+        expect(enough or form.kept, f"{texts} have more than {form.decimals} decimals, though the step is free")
+        if enough:
+            needed = [form.decimals] * len(needed)
+    for text, value, decimals in zip(texts, values, needed):
+        want = form.write(value, decimals, least)
+        expect(text == want, f"the label {text!r} should read {want!r}")
+    return values
+
+
+def is_full(values, low, high, log):
+    """Whether labels are all the round numbers of one step from one end of the rows to the other."""
+    values = sorted(Fraction(v) for v in values)
+    if log:
+        powers = range(-12, 20)
+        grids = [[d * Fraction(10) ** e for e in powers for d in (1, 2, 5)]] + [[Fraction(10) ** e for e in powers if e % n == k] for n in (1, 2, 3) for k in range(n)]
+        return any(set(values) <= set(grid) and {v for v in grid if low <= v <= high} <= set(values) for grid in grids)
+    step = values[1] - values[0]
+    even = all(b - a == step for a, b in zip(values, values[1:])) and (values[0] / step).denominator == 1
+    return even and round_below(step) == step and values[0] - step < low and values[-1] + step > high
+
+
+def check_numbers(lines, svg, across):
+    fields = [line.split("\t")[1:] for line in lines]
+    marks, x_form, y_form = fields[0], Format(fields[1], *fields[0]), Format(fields[2], *fields[0])
+    rows = [(Fraction(x), Fraction(y)) for x, y in fields[3:]]
+    x_labels, y_labels, _, drawn, _ = read(svg, across, legend=False)
+    corners = line_corners(drawn, len(rows))
+    for side, labels, form in (0, x_labels, x_form), (1, y_labels, y_form):
+        pixel = through_rows([(row[side], corner[side]) for row, corner in zip(rows, corners)], form.log)
+        texts = [text for text, _ in labels]
+        values = check_labels(texts, form)
+        ends = [row[side] for row in rows]
+        expect(len(set(values)) == len(values) > 1 and is_full(values, min(ends), max(ends), form.log), f"{marks}: the labels {texts} are not all round numbers of one step from {float(min(ends))} to {float(max(ends))}")
+        for value, (text, p) in zip(values, labels):
+            counts["numbers"] += 1
+            want = pixel(Fraction(value))
+            expect(close(p, want, NEAR_X), f"the label {text!r} is at {float(p)}, not {float(want):.2f}")
+        if side == 0 and form.decimals is None:
+            # Every x of these rows is a whole number.
+            expect(all(value % 1 == 0 for value in values), f"whole x values have the labels {texts}")
+
+
+def round_below(v):
+    return max(d * Fraction(10) ** e for e in range(-12, 16) for d in (1, 2, 5) if d * Fraction(10) ** e <= v)
+
+
+def check_sizes(lines, svg, kind):
+    header = lines[0].split("\t")[1:]
+    form = Format(header[:6], *header[6:])
+    sizes = sorted(Fraction(line.split("\t")[1]) for line in lines[1:])
+    page, circles, texts = None, [], []
+    for e in ET.fromstring(svg):
+        tag, get = e.tag.split("}")[1], lambda key: Fraction(e.get(key))
+        if tag == "rect":
+            page = page or e.get("fill")
+            if e.get("rx") is not None:
+                border = get("stroke-width") if e.get("stroke-width") else 0
+                circles.append((e.get("fill") == page, get("width") + border, get("x") + get("width"), get("y") + get("height") / 2))
+        elif tag == "text" and e.get("text-anchor") is None:
+            texts.append((get("x"), get("y") - get("font-size") * BASELINE, e.text))
+    bubbles = sorted(width for hollow, width, _, _ in circles if not hollow)
+    if len(bubbles) != len(sizes):
+        raise ValueError(f"{len(bubbles)} bubbles drawn, not {len(sizes)}")
+    across = lambda size: float(bubbles[-1]) * sqrt(float(size / sizes[-1]))
+    for width, size in zip(bubbles, sizes):
+        expect(abs(float(width) - max(5, across(size))) <= 0.05, f"the bubble of {float(size)} is {float(width):.2f} wide, not {across(size):.2f}")
+    hollow = sorted((c for c in circles if c[0]), key=lambda c: c[2])
+    names = [min((t for t in texts if t[0] > right and close(t[1], middle)), default=(0, 0, ""))[2] for _, _, right, middle in hollow]
+    keys = [Fraction(value) for value in check_labels(names, form)]
+    for (_, width, _, _), text, value in zip(hollow, names, keys):
+        counts["example circles"] += 1
+        expect(abs(float(width) - across(value)) <= 0.05, f"the example circle {text!r} is {float(width):.2f} wide, not {across(value):.2f}")
+    # A circle no wider than the smallest dot is left out, and a narrow chart leaves out the small ones first.
+    wanted = [v for v in (round_below(sizes[-1] / share) for share in (25, 5, 1)) if across(v) > 5]
+    fits = keys == wanted if kind == "all" else 0 < len(keys) < len(wanted) and keys == wanted[-len(keys) :]
+    expect(fits, f"the example circles are {[float(k) for k in keys]}, not {[float(v) for v in wanted]}")
+
+
 def check(lines, svg):
     words = case.split()
     mark = words[0]
@@ -735,6 +940,12 @@ def check(lines, svg):
         return check_log(lines, svg, words[1], words[2], words[3] == "horizontal")
     if mark == "ref":
         return check_ref(lines, svg, words[1] == "horizontal", words[2])
+    if mark == "dates":
+        return check_dates(lines, svg, words[1])
+    if mark == "numbers":
+        return check_numbers(lines, svg, words[1] == "horizontal")
+    if mark == "sizes":
+        return check_sizes(lines, svg, words[1])
     mark, how, direction, axis = words
     place = how.removeprefix("Place.")
     x_labels, y_labels, series, _, _ = read(svg, direction == "horizontal")
@@ -782,6 +993,7 @@ for text in cases:
         expect(False, f"cannot be read: {e!r}")
     expect(sum(counts.values()) - counts["axis labels"] > before, "no parts were compared")
 
+errors += [f"no {what} were compared" for what, n in counts.items() if not n]
 for error in errors[:20]:
     print(f"check-maths: {error}", file=sys.stderr)
 if errors or not cases:

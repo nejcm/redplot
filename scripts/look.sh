@@ -24,11 +24,14 @@ if sed -n 's/^==> //p' build/look.txt | grep -qvE '^[a-z0-9][a-z0-9-]*\.svg$'; t
 awk -v dir="$out" '/^==> /{ file = dir "/" $2; next } { print > file }' build/look.txt || fail "the SVG output could not be split"
 all=$(sed -n 's/^==> \(.*\)-dark\.svg$/\1/p' build/look.txt)
 
+# As wide as in demo/src/look.blood.
+width_of() { case $1 in bubble-narrow*) echo 260 ;; *) echo 640 ;; esac; }
+
 # Files are named <chart>-<theme>-<scale>[-hover, -keys or -app].png; -app has the colours of Blood's own theme. Tab gives the chart the focus, then come three presses of the right arrow.
 shoot() {
-  if [ "$1" = donut ]; then at="390 150"; else at="300 150"; fi
+  case $1 in donut) at="390 150" ;; bubble-narrow) at="130 150" ;; *) at="300 150" ;; esac
   {
-    echo "open 640 320 $2 $1"
+    echo "open $(width_of "$1") 320 $2 $1"
     for theme in light dark; do
       f=$out/$1-$theme-$2
       printf '%s\n' "theme $theme" "shot $f-app.png" "style $theme" "shot $f.png" "move $at" "shot $f-hover.png" "move -5 -5" \
@@ -42,7 +45,7 @@ shoot line 1 & jobs="$jobs $!"
 for job in $jobs; do wait "$job" || fail "a live chart could not be drawn"; done
 
 # usage: pic <theme> <file> <caption>
-pic() { echo "<figure class='$1'><img src=\"$2\" width=640 height=320 alt=\"\"><figcaption>$3</figcaption></figure>"; }
+pic() { echo "<figure class='$1'><img src=\"$2\" width=$(width_of "$2") height=320 alt=\"\"><figcaption>$3</figcaption></figure>"; }
 # usage: zoom <theme> <file> <times> <left> <top> <caption>   shows the part of a picture that starts at left, top
 zoom() {
   echo "<figure class=$1><div class=zoom><img src=\"$2\" width=$((640 * $3)) height=$((320 * $3)) style=\"left:-$(($4 * $3))px;top:-$(($5 * $3))px\" alt=\"\"></div><figcaption>$6</figcaption></figure>"
@@ -159,7 +162,7 @@ echo "</div><div class='row corner' style='margin-top:12px'>"
 zoom light sharp-bends.svg 8 47 58 "SVG, eight times the size"; zoom light sharp-bends-light-2.png 8 47 58 "Live, eight times the size"
 echo "</div><h3>11. Charts without colour</h3>"
 echo "<p>The live pictures in grey. Names, dashes, shapes, numbers, gaps and the order in the legend have to tell the parts apart.</p><div class=row>"
-for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps range-band band-by bubble bubble-overlap heatmap heatmap-two-ways heatmap-dense pie donut pie-nine box-plot box-plot-grouped box-seven box-few reference-lines reference-horizontal log bubble-log-x log-narrow; do
+for name in bar-grouped bar-stacked bar-percent area-stacked stacked-negative grouped-horizontal area-percent area-stacked-steps range-band band-by bubble bubble-overlap heatmap heatmap-two-ways heatmap-dense pie donut pie-nine box-plot box-plot-grouped box-seven box-few reference-lines reference-horizontal log bubble-log-x log-narrow dates-iso dates-german dates-hours candles bubble-categories bubble-narrow no-name no-name-titles; do
   pic "light grey" "$name-light-2.png" "$name, light"; pic "dark grey" "$name-dark-2.png" "$name, dark"
 done
 echo "</div><h2 id=charts>Every chart</h2>"

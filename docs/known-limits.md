@@ -40,7 +40,7 @@
 - A pie cannot share its chart with any other chart type.
 - A pie slice thinner than its separating outline disappears under it, while staying in the legend, tooltips and keyboard navigation.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
-- A title wider than the chart is cut off.
+- A title wider than the chart is cut off in an SVG. A live chart ends it with `…`.
 - SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. In live charts, emoji get a little too little space.
 - Translucent areas over other shapes look different in SVG and in live charts.
 - A chart less than about 90 pixels wide can have a tooltip wider than itself.

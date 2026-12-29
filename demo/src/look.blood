@@ -8,6 +8,7 @@ struct Slot { x: str, y: str, value: f64 }
 struct DayCell { day: std.time.Date, row: str, value: f64 }
 struct Wedge { name: str, value: f64 }
 struct BoxPoint { day: str, group: str, value: f64 }
+struct Moment { at: std.time.Timestamp, value: f64 }
 
 fn months() -> Vec<Month> {
     [
@@ -260,6 +261,68 @@ fn log_narrow() -> redplot.Chart {
         .title("Log axis under one decade")
 }
 
+fn daily() -> Vec<DayCell> {
+    let start = std.time.days_from_civil(std.time.Date { year: 2026, month: std.time.Month(12u8), day: std.time.Day(13u8) })
+    [DayCell { day: std.time.civil_from_days(start + d.to_i64()), row: "", value: 1200.0 + d.to_f64() * 140.5 + (d * 37 % 11).to_f64() * 210.25 } for d in 0u64..60]
+}
+
+fn dates_iso() -> redplot.Chart {
+    redplot.new()
+        .line(daily(), { r => r.day }, { r => r.value }, name: "Orders")
+        .x_axis(date_format: "%Y-%m-%d")
+        .y_axis(prefix: "$", decimals: .Some(2))
+        .title("ISO dates and dollars")
+}
+
+fn dates_german() -> redplot.Chart {
+    redplot.new()
+        .line(daily(), { r => r.day }, { r => r.value }, name: "Umsatz")
+        .x_axis(date_format: "%d.%m.%Y")
+        .y_axis(suffix: " €", decimals: .Some(2))
+        .numbers(decimal_mark: ",", thousands_mark: ".")
+        .title("German dates and numbers")
+}
+
+fn dates_hours() -> redplot.Chart {
+    let hours = [Moment { at: std.time.Timestamp { ns: (1798416000 + h * 3600) * 1000000000 }, value: (20 + h * 7 % 24 + h / 3).to_f64() } for h in 0i64..72]
+    redplot.new()
+        .line(hours, { r => r.at }, { r => r.value }, name: "Load")
+        .x_axis(date_format: "%Y-%m-%d")
+        .title("Hours under a pattern for days")
+}
+
+fn candles() -> redplot.Chart {
+    let days: Vec<candle.Candle> = [
+        candle.Candle { day: "Mon", open: 40.0, high: 52.0, low: 38.0, close: 50.0 },
+        candle.Candle { day: "Tue", open: 50.0, high: 55.0, low: 44.0, close: 46.0 },
+        candle.Candle { day: "Wed", open: 46.0, high: 49.0, low: 45.0, close: 48.5 },
+        candle.Candle { day: "Thu", open: 48.5, high: 61.0, low: 47.5, close: 59.0 },
+        candle.Candle { day: "Fri", open: 59.0, high: 60.5, low: 53.0, close: 54.0 },
+    ]
+    redplot.new().add(candle.layer(days, "Price")).title("Share price")
+}
+
+fn towns() -> Vec<Orb> { [Orb { group: "Town $i", x: i.to_f64(), y: 5.0 + (i * 3 % 7).to_f64(), size: (i + 1).to_f64() * 40.0 } for i in 1u64..17] }
+
+fn bubble_categories() -> redplot.Chart {
+    redplot.new()
+        .bubble(towns(), { r => r.group.clone() }, { r => r.y }, { r => r.size })
+        .z_axis(title: "People")
+        .title("Bubbles on 16 categories")
+}
+
+fn bubble_narrow() -> redplot.Chart {
+    redplot.new()
+        .bubble(towns(), { r => r.x }, { r => r.y }, { r => r.size })
+        .z_axis(title: "People", suffix: " thousand")
+        .title("A narrow chart")
+}
+
+fn no_names() -> redplot.Chart {
+    let load = [Reading { day: i, value: (30 + i * 7 % 24).to_f64() } for i in 0u64..12]
+    redplot.new().line(load, { r => r.day }, { r => r.value })
+}
+
 fn charts() -> Vec<(str, redplot.Chart)> {
     let all = demo.gallery.charts()
     all.push(("overlapping-bars", overlapping_bars()))
@@ -283,12 +346,21 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     all.push(("reference-horizontal", reference_horizontal()))
     all.push(("bubble-log-x", bubble_log_x()))
     all.push(("log-narrow", log_narrow()))
+    all.push(("dates-iso", dates_iso()))
+    all.push(("dates-german", dates_german()))
+    all.push(("dates-hours", dates_hours()))
+    all.push(("candles", candles()))
+    all.push(("bubble-categories", bubble_categories()))
+    all.push(("bubble-narrow", bubble_narrow()))
+    all.push(("no-name", no_names().title("No name and no axis titles")))
+    all.push(("no-name-titles", no_names().x_axis(title: "Hour").y_axis(title: "Load").title("No name, but axis titles")))
     all
 }
 
 fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out("==> $name.svg\n${c.svg(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light())}")?
-    std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.dark())}")?
+    let width = if name == "bubble-narrow" { 260.0 } else { demo.gallery.WIDTH }
+    std.sys.Stdio.write_out("==> $name.svg\n${c.svg(width, demo.gallery.HEIGHT, redplot.light())}")?
+    std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(width, demo.gallery.HEIGHT, redplot.dark())}")?
 }
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { show(name, chart)? } }

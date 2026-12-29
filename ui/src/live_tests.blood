@@ -306,6 +306,12 @@ test "the hover band is painted before the chart" {
     assert (first.x, first.w) == (243.0, 194.0)
 }
 
+test "a title gets no room beyond the right edge, so that it is shortened where one can see it" {
+    let app = opened(quarter().title("Revenue in the first quarter of the year"), 200.0, 150.0)
+    let title = app.scene.slab.v.decl.paint_texts[0]
+    assert (title.x, title.w) == (12.0, 188.0)
+}
+
 test "text is as wide as its characters, and one outside the measured ones counts as an em" {
     let f = Fonts { regular: [i.to_f64() for i in 0..673u64], bold: [2.0 for _ in 0..673u64] }
     assert [width(f, t, 10.0, false) for t in ["!", "Ͱ", "−", "漢", "!漢"]] == [10.0, 3520.0, 6720.0, 10.0, 20.0]
