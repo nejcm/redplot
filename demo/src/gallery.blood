@@ -376,6 +376,58 @@ fn donut() -> redplot.Chart {
 }
 // #endregion donut
 
+// #region box-plot
+struct Wait { day: str, minutes: f64 }
+
+fn box_plot() -> redplot.Chart {
+    let waits: Vec<Wait> = [
+        Wait { day: "Mon", minutes: 12.0 }, Wait { day: "Mon", minutes: 15.0 }, Wait { day: "Mon", minutes: 18.0 },
+        Wait { day: "Mon", minutes: 21.0 }, Wait { day: "Mon", minutes: 25.0 }, Wait { day: "Mon", minutes: 31.0 },
+        Wait { day: "Tue", minutes: 14.0 }, Wait { day: "Tue", minutes: 19.0 }, Wait { day: "Tue", minutes: 22.0 },
+        Wait { day: "Tue", minutes: 24.0 }, Wait { day: "Tue", minutes: 29.0 }, Wait { day: "Tue", minutes: 36.0 },
+        Wait { day: "Wed", minutes: 16.0 }, Wait { day: "Wed", minutes: 20.0 }, Wait { day: "Wed", minutes: 23.0 },
+        Wait { day: "Wed", minutes: 26.0 }, Wait { day: "Wed", minutes: 32.0 }, Wait { day: "Wed", minutes: 61.0 },
+        Wait { day: "Thu", minutes: 10.0 }, Wait { day: "Thu", minutes: 14.0 }, Wait { day: "Thu", minutes: 17.0 },
+        Wait { day: "Thu", minutes: 20.0 }, Wait { day: "Thu", minutes: 24.0 }, Wait { day: "Thu", minutes: 28.0 },
+    ]
+    redplot.new()
+        .box_plot(waits, { r => r.day.clone() }, { r => r.minutes }, name: "Wait")
+        .title("Waiting time by day")
+        .y_axis(suffix: " min")
+}
+// #endregion box-plot
+
+// #region box-plot-grouped
+struct SiteWait { day: str, site: str, minutes: f64 }
+
+fn box_plot_grouped() -> redplot.Chart {
+    let waits: Vec<SiteWait> = [
+        SiteWait { day: "Mon", site: "North", minutes: 12.0 }, SiteWait { day: "Mon", site: "North", minutes: 16.0 },
+        SiteWait { day: "Mon", site: "North", minutes: 19.0 }, SiteWait { day: "Mon", site: "North", minutes: 22.0 },
+        SiteWait { day: "Mon", site: "North", minutes: 28.0 },
+        SiteWait { day: "Mon", site: "South", minutes: 18.0 }, SiteWait { day: "Mon", site: "South", minutes: 23.0 },
+        SiteWait { day: "Mon", site: "South", minutes: 27.0 }, SiteWait { day: "Mon", site: "South", minutes: 31.0 },
+        SiteWait { day: "Mon", site: "South", minutes: 38.0 },
+        SiteWait { day: "Tue", site: "North", minutes: 14.0 }, SiteWait { day: "Tue", site: "North", minutes: 18.0 },
+        SiteWait { day: "Tue", site: "North", minutes: 21.0 }, SiteWait { day: "Tue", site: "North", minutes: 25.0 },
+        SiteWait { day: "Tue", site: "North", minutes: 31.0 },
+        SiteWait { day: "Tue", site: "South", minutes: 20.0 }, SiteWait { day: "Tue", site: "South", minutes: 24.0 },
+        SiteWait { day: "Tue", site: "South", minutes: 29.0 }, SiteWait { day: "Tue", site: "South", minutes: 34.0 },
+        SiteWait { day: "Tue", site: "South", minutes: 58.0 },
+        SiteWait { day: "Wed", site: "North", minutes: 11.0 }, SiteWait { day: "Wed", site: "North", minutes: 15.0 },
+        SiteWait { day: "Wed", site: "North", minutes: 18.0 }, SiteWait { day: "Wed", site: "North", minutes: 21.0 },
+        SiteWait { day: "Wed", site: "North", minutes: 44.0 },
+        SiteWait { day: "Wed", site: "South", minutes: 22.0 }, SiteWait { day: "Wed", site: "South", minutes: 26.0 },
+        SiteWait { day: "Wed", site: "South", minutes: 30.0 }, SiteWait { day: "Wed", site: "South", minutes: 35.0 },
+        SiteWait { day: "Wed", site: "South", minutes: 42.0 },
+    ]
+    redplot.new()
+        .box_plot(waits, { r => r.day.clone() }, { r => r.minutes }, by: { r => r.site.clone() })
+        .title("Waiting time by site")
+        .y_axis(suffix: " min")
+}
+// #endregion box-plot-grouped
+
 const WIDTH: f64 = 640.0
 const HEIGHT: f64 = 320.0
 
@@ -386,7 +438,7 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()),
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
-        ("pie", pie()), ("donut", donut()),
+        ("pie", pie()), ("donut", donut()), ("box-plot", box_plot()), ("box-plot-grouped", box_plot_grouped()),
     ]
 }
 

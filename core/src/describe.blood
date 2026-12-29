@@ -8,7 +8,9 @@ priv fn description(c: redplot.Chart, ways: [Way], shown: str, orig: [u64] = [])
     let out = heading(c, ways)
     for i in 0..if ways.any({ w => w.round }) { 0u64 } else { c.layers.len() } {
         let rows: u64 = 0
-        for t in c.layers[i].targets { rows += if t.bounds is .Some(b) { b.view().rows.len() } else { 1 } }
+        // The box of an outlier already counts its row.
+        let has_boxes = ways[i].boxed && c.layers[i].targets.any({ t => t.bounds is .Some(_) })
+        for t in c.layers[i].targets { rows += if t.bounds is .Some(b) { b.view().rows.len() } else if has_boxes { 0 } else { 1 } }
         out.push(if i == 0 { ". Series: " } else { ", " })
         out.push(layer_name(c, i, orig))
         if rows > 0 { out.push(if rows == 1 { " (1 row)" } else { " ($rows rows)" }) }
@@ -22,7 +24,7 @@ priv fn heading(c: redplot.Chart, ways: [Way]) -> str {
     let kinds: Vec<str> = []
     for i in 0..c.layers.len() {
         let .Some(name) = kind_name(c.layers[i]) else { continue }
-        let kind = "${match if ways[i].round { redplot.Place.Overlaid } else { ways[i].place } { .Overlaid => "", .Grouped => "grouped ", .Stacked => "stacked ", .Percent => "100% stacked " }}$name"
+        let kind = "${match if ways[i].round || ways[i].boxed { redplot.Place.Overlaid } else { ways[i].place } { .Overlaid => "", .Grouped => "grouped ", .Stacked => "stacked ", .Percent => "100% stacked " }}$name"
         if !kinds.contains(kind) { kinds.push(move kind) }
     }
     if kinds.len() == 0 { return "Chart" }
@@ -32,16 +34,17 @@ priv fn heading(c: redplot.Chart, ways: [Way]) -> str {
         if i > 0 { out.push(if i == last { " and " } else { ", " }) }
         out.push(kinds[i])
     }
-    if kinds[last] != "histogram" && kinds[last] != "heatmap" { out.push(" chart") }
+    if kinds[last] != "histogram" && kinds[last] != "heatmap" && kinds[last] != "box plot" { out.push(" chart") }
     "${out[0..1].upper()}${out[1..out.len]}"
 }
 
 priv fn kind_name(l: redplot.Layer) -> Option<str> {
+    if l.marks.any({ m => m is .Quartiles { .. } }) { return .Some("box plot") }
     let kind: str = ""
     for m in l.marks {
         if m is .Path { pts } && pts.len() == 0 { continue }
         if m is .Area { upper, lower } && std.num.min(upper.len(), lower.len()) == 0 { continue }
-        let own: str = match m { .Box { x0, x1, y0, .. } => if bins(x0, x1, y0) { "histogram" } else { "bar" }, .Path { .. } => "line", .Area { both, .. } => if both { "range band" } else { "area" }, .Point { .. } => "scatter", .Bubble { .. } => "bubble", .Cell { .. } => "heatmap", .Slice { hole, .. } => if hole_of(hole) > 0.0 { "donut" } else { "pie" } }
+        let own: str = match m { .Box { x0, x1, y0, .. } => if bins(x0, x1, y0) { "histogram" } else { "bar" }, .Path { .. } => "line", .Area { both, .. } => if both { "range band" } else { "area" }, .Point { .. } => "scatter", .Bubble { .. } => "bubble", .Cell { .. } => "heatmap", .Slice { hole, .. } => if hole_of(hole) > 0.0 { "donut" } else { "pie" }, .Quartiles { .. } => "box plot" }
         if kind != "" && kind != own { return .None }
         kind = move own
     }

@@ -5,7 +5,7 @@ priv fn Scene.spot(s: redplot.Scene, sel: redplot.Selection) -> Option<u64> {
     s.series[sel.layer].spots.find_index({ t => t.target == sel.target })
 }
 
-/// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. For `Inside` layers, a cell, slice or box containing the pointer wins, later layers on top. On a category axis, `SharedX` layers only offer targets of the category under the pointer. At one x, the bar of a group whose column holds the pointer comes first, and the stacked part or range bar under the pointer, unless a line's or an area's point is right at it. Outside the plot area only a target right at the pointer counts.
+/// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. For `Inside` layers, a cell, slice or box containing the pointer wins, later layers on top. On a category axis, `SharedX` layers only offer targets of the category under the pointer. At one x, the bar of a group whose column holds the pointer comes first, and the stacked part or range bar under the pointer, unless a line's or an area's point is right at it; a box plot's box counts from its edge, and a bar under the pointer comes before a box beside it. Outside the plot area only a target right at the pointer counts.
 pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> {
     let p = s.plot
     let r = s.style.dot_radius
@@ -19,6 +19,9 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
     let near = std.f64.INFINITY
     let near_size = std.f64.INFINITY
     let tie = (std.f64.INFINITY, std.f64.INFINITY)
+    let has_boxes = s.series.any({ ser => ser.placed.any({ t => t.boxed }) })
+    // A bar under the pointer comes before a box beside it.
+    let on_bar = has_boxes && s.series.any({ o => o.pick == .SharedX && o.placed.any({ t => !t.boxed && held(t, to) }) })
     for i in 0..s.series.len() {
         let shared = s.series[i].pick == .SharedX
         for j in 0..s.series[i].spots.len() {
@@ -39,21 +42,31 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
             let across = std.f64.abs(at.y - to.y)
             let d = std.f64.abs(along - to.x)
             let gap = std.f64.hypot(at.x - to.x, across)
+            // A box is as near as its nearest edge.
+            if !shared && own is .Some(t) && t.boxed && t.bar is .Some((left, right)) {
+                let dx = std.f64.max(std.f64.max(left - to.x, to.x - right), 0.0)
+                let dy = std.f64.max(std.f64.max(t.low - to.y, to.y - t.high), 0.0)
+                gap = if dx == 0.0 && dy <= r { 0.0 } else { std.f64.hypot(dx, dy) }
+                if on_bar && gap > 0.0 { continue }
+            }
             // Adding to a pixel and taking it off again leaves a rounding error, and the dot's edge belongs to the dot.
             let touches = gap <= std.f64.max(r, radius) + SLACK
             if !inside && !touches { continue }
             let dot = touches && s.series[i].spots[j].dot
             if on_dot && !dot { continue }
             let beside: f64 = 0.0
+            let front = false
             if own is .Some(t) {
                 if t.bar is .Some((left, right)) { beside = std.f64.max(std.f64.max(left - to.x, to.x - right), 0.0) }
                 if p.ranged && !(gap <= r && t.bar is .None) { across = r + std.f64.max(std.f64.max(t.low - to.y, to.y - t.high), 0.0) }
+                front = on_bar && shared && held(t, to)
+                if has_boxes && !shared && t.boxed && gap == 0.0 { across = r / 2.0 }
             } else if p.ranged && gap > r {
                 across += r
             }
             if dot || !shared { d = if touches { gap } else { gap - radius } }
             let size = if dot { radius } else { 0.0 }
-            if (dot && !on_dot) || size < near_size || (size == near_size && (d < near || (d == near && (beside, across) < tie))) {
+            if (dot && !on_dot) || size < near_size || (size == near_size && (d < near || (d == near && ((beside, across) < tie || (front && (beside, across) == tie))))) {
                 near_size = size
                 on_dot = dot
                 best = .Some(Selection { layer: i, target: s.series[i].spots[j].target })
@@ -63,6 +76,10 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
         }
     }
     best
+}
+
+priv fn held(t: Placed, to: redplot.Pt) -> bool {
+    t.bar is .Some((left, right)) && std.f64.is_finite(left) && std.f64.is_finite(right) && to.x >= left && to.x <= right && to.y >= t.low && to.y <= t.high
 }
 
 priv fn Scene.end(s: redplot.Scene, first: bool) -> Option<redplot.Selection> {
@@ -77,9 +94,13 @@ priv fn Scene.end(s: redplot.Scene, first: bool) -> Option<redplot.Selection> {
 // Goes by place, not by row, so the arrows also follow the screen when the rows are not sorted.
 priv fn Scene.beside(s: redplot.Scene, layer: u64, from: Option<(f64, u64)>, ahead: bool) -> Option<redplot.Selection> {
     let best: Option<(f64, u64)> = .None
-    for t in s.series[layer].spots {
+    // The dots beside a box are reached across the axis.
+    let boxed = s.series[layer].placed.any({ t => t.boxed })
+    for j in 0..s.series[layer].spots.len() {
+        let t = s.series[layer].spots[j]
+        if boxed && !s.series[layer].placed[j].boxed { continue }
         let at = (turn(s.plot, t.px.x, t.px.y).x, t.target)
-        if from is .Some(f) && (at == f || (at > f) != ahead) { continue }
+        if from is .Some(f) && (if boxed { at.0 == f.0 || (at.0 > f.0) != ahead } else { at == f || (at > f) != ahead }) { continue }
         if best is .Some(b) && (at > b) == ahead { continue }
         best = .Some(at)
     }
@@ -132,7 +153,7 @@ priv fn Scene.turned(s: redplot.Scene, from: Option<redplot.Selection>, ahead: b
 /// An arrow key, for `Scene.step`.
 @derive(Copy, Eq, Show) pub enum Arrow { Left, Right, Up, Down }
 
-/// The selection after an arrow key. Along the x axis it moves to the next target of the same layer. Across it, it moves to the nearest target of any layer that lies further that way at the same x, or at the closest x of a layer without a value there. On a grid, arrows stay in the same row or column across all `Inside` layers. On a pie, arrows go round the slices. Without a selection, or with one that no longer exists, it starts at an end of the first layer. At an end it stays.
+/// The selection after an arrow key. Along the x axis it moves to the next target of the same layer, skipping a box plot's outliers. Across it, it moves to the nearest target of any layer that lies further that way at the same x, or at the closest x of a layer without a value there. On a grid, arrows stay in the same row or column across all `Inside` layers. On a pie, arrows go round the slices. Without a selection, or with one that no longer exists, it starts at an end of the first layer. At an end it stays.
 pub fn Scene.step(s: redplot.Scene, from: Option<redplot.Selection>, a: redplot.Arrow) -> Option<redplot.Selection> {
     if s.plot.round is .Some(_) { return s.turned(from, a is .Right | .Down) }
     let ahead = match a { .Right => true, .Left => false, .Up => !s.plot.flip, .Down => s.plot.flip }
@@ -218,7 +239,10 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
 
     let rows: Vec<(str, redplot.Rgba, str)> = []
     let noise = largest(s.plot.y) * VALUE_NOISE
-    if s.series[sel.layer].pick == .Nearest {
+    let listed = own is .Some(t) && t.values.any({ p => usable(p.1) })
+    if listed && own is .Some(t) {
+        for (name, v) in t.values { if usable(v) { rows.push((name.clone(), s.series[sel.layer].ink, written(brief(v, noise), s.plot.y_format))) } }
+    } else if s.series[sel.layer].pick == .Nearest {
         rows.push((s.series[sel.layer].name.clone(), s.series[sel.layer].ink, value_text(s.plot, s.series[sel.layer], from, noise)))
         if own is .Some(t) && t.z is .Some(z) { rows.push((if s.plot.z_format.title == "" { "size" } else { s.plot.z_format.title.clone() }, s.series[sel.layer].ink, written(brief(z, 0.0), s.plot.z_format))) }
     } else if inside && own is .Some(t) {
@@ -239,6 +263,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
         x_text(s.plot, picked.x, std.f64.INFINITY)
     }
 
+    if listed && s.series[sel.layer].name != "" { title.push(", ${s.series[sel.layer].name}") }
     let text = "$title: "
     for i in 0..rows.len() {
         if i > 0 { text.push(", ") }

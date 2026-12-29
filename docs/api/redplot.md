@@ -44,6 +44,15 @@ pub fn Chart.range_bar<T, X: redplot.AxisValue, Y: redplot.Value>(
 
 Adds a bar from one value to another for each row. See [Range bar](../charts/range-bar).
 
+### Chart.box_plot
+
+```blood
+pub fn Chart.box_plot<T, X: redplot.AxisValue, Y: redplot.Value>(
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+```
+
+Adds a box for all rows of one x: from the first to the third quartile, with a line at the median, whiskers to the furthest values within 1.5 times the box's height of it, and a dot for each value beyond. See [Box plot](../charts/box-plot).
+
 ### Chart.line
 
 ```blood
@@ -159,16 +168,16 @@ pub struct Opts<T> {
 }
 ```
 
-The options of `bar`, `range_bar`, `line`, `area`, `range_band`, `scatter` and `bubble`.
+The options of `bar`, `range_bar`, `box_plot`, `line`, `area`, `range_band`, `scatter` and `bubble`.
 
 - `name`: the series' name in the legend, the tooltip and the description.
 - `by`: a function that names the series of a row. Every name becomes a layer of its own, in the order in which the names first appear. Rows with an empty name belong to `name`. It cannot use variables from outside. See [One table, many series](../charts/combined#one-table-many-series).
-- `place`: how bars or areas share the chart with those of other layers. Lines, range bands, scatter and bubble layers ignore it with a warning, and range bars do so unless it is `.Grouped`.
-- `step`: draws lines and the edges of areas and range bands as [steps](../charts/line#steps). Bars, scatter and bubble layers ignore it with a warning.
+- `place`: how bars or areas share the chart with those of other layers. Lines, range bands, scatter and bubble layers ignore it with a warning, and range bars and box plots do so when stacked.
+- `step`: draws lines and the edges of areas and range bands as [steps](../charts/line#steps). Bars, box plots, scatter and bubble layers ignore it with a warning.
 - `horizontal`: runs x down the left side. The first layer decides for the whole chart, and a heatmap makes it vertical.
 - `color`: replaces the colour from the style.
-- `dash`: how lines and the edges of areas and range bands are broken up. Bars, scatter and bubble layers ignore it with a warning.
-- `marker`: the shape of dots and bubbles. Bars ignore it with a warning.
+- `dash`: how lines and the edges of areas and range bands are broken up. Bars, box plots, scatter and bubble layers ignore it with a warning.
+- `marker`: the shape of dots, bubbles and box plot outliers. Bars ignore it with a warning.
 
 ### Place
 
@@ -457,7 +466,7 @@ One selected value: the layer, counted from 0, and the place in that layer. Use 
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64>
 ```
 
-Gives the numbers of the selected rows in the records you gave to the layer: several when they share a bin, a pie slice, or one part of a group or stack. It is empty when the selection no longer exists.
+Gives the numbers of the selected rows in the records you gave to the layer: several when they share a bin, a box, a pie slice, or one part of a group or stack. It is empty when the selection no longer exists.
 
 ### Scene.pick
 
@@ -625,6 +634,14 @@ pub fn Target.z(move t: redplot.Target, z: redplot.Pos) -> redplot.Target
 
 Gives the target the value that its cell or bubble shows.
 
+### Target.values
+
+```blood
+pub fn Target.values(move t: redplot.Target, move named: Vec<(str, f64)>) -> redplot.Target
+```
+
+Lists these numbers in the tooltip, each with its name, in place of the value at the target's dot.
+
 ### Mark
 
 ```blood
@@ -636,6 +653,7 @@ pub enum Mark {
     Bubble { at: redplot.At, z: redplot.Pos }
     Cell { at: redplot.At, z: redplot.Pos }
     Slice { z: redplot.Pos, hole: f64 }
+    Quartiles { x: redplot.Pos, five: [f64; 5] }
 }
 ```
 
@@ -704,6 +722,14 @@ pub fn Mark.slice(move z: redplot.Pos, hole: f64 = 0.0) -> redplot.Mark
 ```
 
 Makes a slice of a circle whose angle shows `z`.
+
+### Mark.quartiles
+
+```blood
+pub fn Mark.quartiles(move x: redplot.Pos, five: [f64; 5]) -> redplot.Mark
+```
+
+Makes a box from the second to the fourth of `five` numbers, with a line at the third and whiskers out to the first and the last. A layer that holds one can only hold others and points, and stands beside other grouped layers.
 
 ### At
 

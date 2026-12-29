@@ -965,6 +965,17 @@ test "a setting that cannot be used is ignored with a warning" {
     let plain_band = redplot.new().range_band(band_rows, { r => r.x }, { r => r.y }, { r => r.y + 5.0 })
     let stacked_band = prepared(redplot.new().range_band(band_rows, { r => r.x }, { r => r.y }, { r => r.y + 5.0 }, place: .Stacked))
     assert stacked_band.warnings == ["Layer 1: place ignored, because range bands overlap"] && stacked_band.shapes == prepared(plain_band).shapes
+    let stacked_box = prepared(redplot.new().box_plot(band_rows, { r => r.x }, { r => r.y }, name: "Wait", place: .Stacked, step: true, dash: .Dashed))
+    assert stacked_box.warnings == [
+        "Wait: place ignored, because box plots do not stack",
+        "Wait: step ignored, because the layer has no lines",
+        "Wait: dash ignored, because the layer has no lines",
+    ]
+    let mixed_box = redplot.new().add(redplot.layer("Custom", .Nearest, [
+        Mark.quartiles(Pos.cat("Mon", 0.0), [1.0, 2.0, 3.0, 4.0, 5.0]),
+        Mark.path([on("Mon", 1.0), on("Mon", 5.0)]),
+    ], []))
+    assert prepared(mixed_box).warnings == ["Custom: its lines, areas and bars are left out, because box plots only have boxes and dots"]
     let plain_bubble = redplot.new().legend(false).bubble(band_rows, { r => r.x }, { r => r.y }, { r => r.y })
     let bad_z = prepared(plain_bubble.clone().z_axis(ticks: 3, min: .Some(1.0)))
     assert bad_z.warnings == ["z_axis: ticks ignored, because colours and sizes have no ticks", "z_axis: min ignored, because sizes start at zero"] && bad_z.shapes == prepared(plain_bubble).shapes

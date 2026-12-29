@@ -52,6 +52,10 @@ test "a description names the chart types, series, rows and axes unless the call
     assert prepared(flat).description() == "Horizontal bar and area chart. Series: Layer 1 (2 rows), Range (2 rows). x axis: 0 to 5, y axis: 0.5 to 2.5."
     let unpaired = Mark.area([At.new(Pos.num(1.0), Pos.num(1.0))], [])
     assert prepared(redplot.new().line(dots, { r => r.x }, { r => r.y }).add(redplot.layer("", .SharedX, [move unpaired], []))).description().starts_with("Line chart.")
+    let boxes_up = redplot.new().box_plot([1.0f64, 2.0, 3.0, 4.0, 100.0], { _v => "Mon" }, { v => v }, name: "Wait")
+    assert prepared(boxes_up).description() == "Box plot. Series: Wait (5 rows). x axis: Mon, y axis: 0 to 100."
+    let boxes_flat = redplot.new().box_plot([1.0f64, 2.0, 3.0, 4.0, 100.0], { _v => "Mon" }, { v => v }, name: "Wait", horizontal: true)
+    assert prepared(boxes_flat).description() == "Horizontal box plot. Series: Wait (5 rows). x axis: 0 to 100, y axis: Mon."
     assert prepared(two_bars().describe("Sales doubled.")).description() == "Sales doubled."
 }
 

@@ -45,6 +45,7 @@ pub enum Mark {
     Bubble { at: redplot.At, z: redplot.Pos }
     Cell { at: redplot.At, z: redplot.Pos }
     Slice { z: redplot.Pos, hole: f64 }
+    Quartiles { x: redplot.Pos, five: [f64; 5] }
 }
 pub fn Mark.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos) -> redplot.Mark {
     .Box { x0: move x0, x1: move x1, y0: move y0, y1: move y1 }
@@ -61,6 +62,9 @@ pub fn Mark.bubble(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .
 pub fn Mark.cell(move at: redplot.At, move z: redplot.Pos) -> redplot.Mark { .Cell { at: move at, z: move z } }
 /// A slice of a circle whose angle shows `z`.
 pub fn Mark.slice(move z: redplot.Pos, hole: f64 = 0.0) -> redplot.Mark { .Slice { z: move z, hole } }
+
+/// A box from the second to the fourth of `five` numbers, with a line at the third and whiskers out to the first and the last. A layer that holds one can only hold others and points, and stands beside other grouped layers.
+pub fn Mark.quartiles(move x: redplot.Pos, five: [f64; 5]) -> redplot.Mark { .Quartiles { x: move x, five } }
 
 /// How a layer's bars or areas share the chart with those of other layers: over each other, side by side, on top of each other, or on top of each other as shares of 100%.
 @derive(Copy, Eq, Show) pub enum Place { Overlaid, Grouped, Stacked, Percent }
@@ -88,8 +92,16 @@ pub fn Target.z(move t: redplot.Target, z: redplot.Pos) -> redplot.Target {
     move t
 }
 
+/// Lists these numbers in the tooltip, each with its name, in place of the value at the target's dot.
+pub fn Target.values(move t: redplot.Target, move named: Vec<(str, f64)>) -> redplot.Target {
+    let own = Bounds { x0: t.at.x.clone(), x1: t.at.x.clone(), from: t.at.y.clone(), rows: rows_of(t), values: move named }
+    if t.bounds is .Some(b) { own.x0 = b.view().x0.clone(); own.x1 = b.view().x1.clone(); own.from = b.view().from.clone() }
+    t.bounds = .Some(Box.new(move own))
+    move t
+}
+
 // Apart from `Target`, so that a plain one stays small.
-priv struct Bounds { x0: redplot.Pos, x1: redplot.Pos, from: redplot.Pos, rows: Vec<u64> }
+priv struct Bounds { x0: redplot.Pos, x1: redplot.Pos, from: redplot.Pos, rows: Vec<u64>, values: Vec<(str, f64)> = [] }
 
 priv fn halfway(a: redplot.Pos, b: redplot.Pos) -> redplot.Pos {
     match (a, b) {
@@ -264,6 +276,79 @@ pub fn Chart.range_bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplo
         }
     }
     c.add_each(move layers)
+}
+
+priv struct BoxGroup { at: redplot.Pos, values: Vec<(f64, u64)>, unusable: Vec<redplot.Mark> }
+
+/// Adds a box for all rows of one x: from the first to the third quartile, with a line at the median, whiskers to the furthest values within 1.5 times the box's height of it, and a dot for each value beyond.
+pub fn Chart.box_plot<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, y, .Nearest, o) { _pts => [] }
+    for l in mut layers {
+        // Keeps its keys in the order they came in.
+        let places: Map<(u8, str, i64), u64> = Map.new()
+        let marks: Vec<redplot.Mark> = []
+        let groups: Vec<BoxGroup> = []
+        for t in move std.mem.take(mut l.targets) {
+            let key: (u8, str, i64) = match t.at.x {
+                .Cat { name, .. } => (0u8, name.clone(), 0)
+                .Num(n) => (1u8, "", bits_of(n))
+                .Time(s) => (2u8, "", bits_of(s))
+                .Day(s) => (3u8, "", bits_of(s))
+                .Missing => (4u8, "", 0)
+            }
+            let k = places.ensure(move key, groups.len())
+            if k == groups.len() { groups.push(BoxGroup { at: t.at.x.clone(), values: [], unusable: [] }) }
+            if kind_of(t.at.x, t.at.x) is .Some(_) && t.at.y is .Num(v) && usable(v) {
+                groups[k].values.push((v, t.row))
+            } else {
+                groups[k].unusable.push(Mark.point(t.at.clone()))
+            }
+        }
+        let targets: Vec<redplot.Target> = []
+        for g in move groups {
+            marks.append_move(move g.unusable)
+            let values = move g.values
+            if values.len() == 0 { continue }
+            values.sort()
+            let five = five_of(values)
+            marks.push(Mark.quartiles(g.at.clone(), five))
+            let rows = [row for (_v, row) in values]
+            rows.sort()
+            targets.push(Target.box(g.at.clone(), g.at.clone(), Pos.num(five[0]), Pos.num(five[4]), move rows).values([
+                ("Upper whisker", five[4]), ("Upper quartile", five[3]), ("Median", five[2]), ("Lower quartile", five[1]), ("Lower whisker", five[0]),
+            ]))
+            for (v, row) in values {
+                if v >= five[0] && v <= five[4] { continue }
+                marks.push(Mark.point(At.new(g.at.clone(), Pos.num(v))))
+                targets.push(Target.new(At.new(g.at.clone(), Pos.num(v)), row))
+            }
+        }
+        l.marks = move marks
+        l.targets = move targets
+    }
+    c.add_each(move layers)
+}
+
+priv fn bits_of(n: f64) -> i64 { std.f64.to_bits(if n == 0.0 { 0.0 } else { n }).to_i64() }
+
+// The whiskers' ends, the quartiles and the median of sorted values. A quartile between two values is interpolated, as spreadsheets and NumPy do by default.
+priv fn five_of(sorted: [(f64, u64)]) -> [f64; 5] {
+    let (q1, median, q3) = (at_share(sorted, 0.25), at_share(sorted, 0.5), at_share(sorted, 0.75))
+    let reach = 1.5 * (q3 - q1)
+    let (low, high) = (q1, q3)
+    for (v, _row) in sorted {
+        if v >= q1 - reach { low = std.f64.min(low, v) }
+        if v <= q3 + reach { high = std.f64.max(high, v) }
+    }
+    [low, q1, median, q3, high]
+}
+
+priv fn at_share(sorted: [(f64, u64)], share: f64) -> f64 {
+    let at = share * (sorted.len - 1).to_f64()
+    let i = std.f64.floor(at).to_u64()
+    if i + 1 >= sorted.len { return sorted[i].0 }
+    let (a, b) = (sorted[i].0, sorted[i + 1].0)
+    a + (at - i.to_f64()) * (b - a)
 }
 
 pub struct HistogramOpts { name: str = "", bin_width: f64 = 0.0, horizontal: bool = false, color: Option<redplot.Rgba> = .None }

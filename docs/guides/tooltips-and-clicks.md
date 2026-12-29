@@ -14,6 +14,7 @@ Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a toolt
 - Parts of [100%](../charts/bar#shares-of-100): it adds the share, as in `40 (25%)`.
 - [Range bars](../charts/range-bar) and [range bands](../charts/range-band): it shows both ends, as in `10 to 40`, or only the upper end if every value starts at zero.
 - [Histograms](../charts/histogram): it shows the edges of the bin and the number of rows in it.
+- [Box plots](../charts/box-plot): it shows the box's five numbers from upper whisker to lower whisker, or the single value for an outlier.
 - Scatter: it shows the dot nearest to the pointer.
 - [Bubbles](../charts/bubble): it shows the smallest circle under the pointer, or the one whose edge is nearest, with both y and the size.
 - [Heatmaps](../charts/heatmap): it outlines the cell under the pointer and shows its row name, colour and value.
@@ -30,7 +31,7 @@ Click a bar or the plan line above to try it: `layer` and `row` in the line belo
 
 With [`by`](../charts/combined#one-table-many-series), every name is a layer and counts in `sel.layer`. In a [pie or donut](../charts/pie), `sel.layer` counts slices in the same way. The row numbers are still those of your one table.
 
-One part of a [group or stack](../charts/bar#groups-and-stacks) or one slice of a [pie](../charts/pie) can hold several rows. The tooltip then shows their sum, and `rows` gives all of their numbers, so go through the list instead of taking the first. The same goes for a bin of a [histogram](../charts/histogram), whose rows are all those it counts.
+One part of a [group or stack](../charts/bar#groups-and-stacks) or one slice of a [pie](../charts/pie) can hold several rows. The tooltip then shows their sum, and `rows` gives all of their numbers, so go through the list instead of taking the first. The same goes for a bin of a [histogram](../charts/histogram), whose rows are all those it counts, and for a box of a [box plot](../charts/box-plot), whose rows include its outliers (while an outlier gives only its own row).
 
 ::: tip
 For something outside the chart, such as a "Details" button, keep the selection from `.Click`. The one from `.Hover` is cleared when the pointer or the keyboard leaves the chart.

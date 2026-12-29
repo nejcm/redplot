@@ -33,7 +33,7 @@ priv fn looks_of(c: redplot.Chart, style: redplot.Style, drawn: [bool] = []) -> 
         let (boxes, lines, points, band) = (false, false, l.marks.len() == 0 && l.pick == .Nearest, false)
         for m in l.marks {
             match m {
-                .Box { .. } => { boxes = true }
+                .Box { .. } | .Quartiles { .. } => { boxes = true }
                 .Path { .. } => { lines = true }
                 .Area { both, .. } => { lines = true; band = band || both }
                 .Point { .. } | .Bubble { .. } => { points = true }

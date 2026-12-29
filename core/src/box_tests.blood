@@ -1,0 +1,196 @@
+namespace redplot
+
+struct BoxRow { day: str, site: str, value: Option<f64> }
+struct MaybeX { at: Option<f64> }
+impl AxisValue for MaybeX { fn axis_pos(v: MaybeX) -> redplot.Pos { match v.at { .Some(n) => Pos.num(n), .None => Pos.missing() } } }
+
+fn box_rows(day: str, values: [f64], site: str = "") -> Vec<BoxRow> {
+    [BoxRow { day: day.clone(), site: site.clone(), value: .Some(v) } for v in values]
+}
+
+test "a box plot draws its box, median, whiskers and outliers, and reports its five numbers and rows" {
+    // Unsorted so the sort and table-order row list are both exercised.
+    let rows = box_rows("Mon", [100.0, 3.0, 1.0, 4.0, 2.0])
+    let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }).legend(false))
+    let tint = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
+    assert boxes(s, tint) == [(216.0, 204.0, 48.0, 4.0)]
+    let (lines, dots) = drawn(s, BLUE)
+    assert lines == [
+        [Pt { x: 240.0, y: 210.0 }, Pt { x: 240.0, y: 208.0 }],
+        [Pt { x: 216.0, y: 208.0 }, Pt { x: 264.0, y: 208.0 }, Pt { x: 264.0, y: 204.0 }, Pt { x: 216.0, y: 204.0 }, Pt { x: 216.0, y: 208.0 }],
+        [Pt { x: 216.0, y: 206.0 }, Pt { x: 264.0, y: 206.0 }],
+    ]
+    assert dots == [Pt { x: 240.0, y: 12.0 }]
+
+    let box_sel = picked(s, 240.0, 206.0)
+    assert box_sel == Selection { layer: 0, target: 0 }
+    assert picked(s, 266.0, 206.0) == box_sel
+    assert s.rows(box_sel) == [0, 1, 2, 3, 4]
+    assert s.hover(box_sel) is .Some(tip) && tip.text == "Mon: Upper whisker 4, Upper quartile 4, Median 3, Lower quartile 2, Lower whisker 1"
+
+    let out_sel = picked(s, 240.0, 12.0)
+    assert out_sel == Selection { layer: 0, target: 1 }
+    assert s.rows(out_sel) == [0]
+    assert s.hover(out_sel) is .Some(out_tip) && out_tip.text == "Mon: 100"
+}
+
+test "one value and two values give the expected five numbers, without forcing zero" {
+    let rows = box_rows("One", [5.0])
+    rows.append_move(box_rows("Two", [4.0, 9.0]))
+    let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }).legend(false))
+    assert texts(s.shapes, .Right) == ["4", "5", "6", "7", "8", "9"]
+    let tint = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
+    // One value draws only its median line, two values draw a box.
+    assert boxes(s, tint).len() == 1
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(one) && one.text == "One: Upper whisker 5, Upper quartile 5, Median 5, Lower quartile 5, Lower whisker 5"
+    assert s.hover(Selection { layer: 0, target: 1 }) is .Some(two) && two.text == "Two: Upper whisker 9, Upper quartile 7.75, Median 6.5, Lower quartile 5.25, Lower whisker 4"
+}
+
+test "categories with only missing or NaN values keep their order, -0.0 joins 0.0, and missing x leaves 0 alone" {
+    let rows: Vec<BoxRow> = [
+        BoxRow { day: "Mon", site: "", value: .None },
+        BoxRow { day: "Tue", site: "", value: .Some(std.f64.NAN) },
+        BoxRow { day: "Wed", site: "", value: .Some(10.0) },
+        BoxRow { day: "Wed", site: "", value: .Some(20.0) },
+        BoxRow { day: "Thu", site: "", value: .None },
+    ]
+    let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }, name: "Wait"))
+    assert texts(s.shapes, .Center) == ["Mon", "Tue", "Wed", "Thu"]
+    assert s.warnings == ["Wait: skipped 1 with a NaN, infinite or too large value"]
+    let none: Vec<BoxRow> = [BoxRow { day: "Mon", site: "", value: .None }]
+    assert texts(prepared(redplot.new().box_plot(none, { r => r.day.clone() }, { r => r.value })).shapes, .Center) == ["No data"]
+
+    let signed: Vec<(f64, f64)> = [(-0.0, 2.0), (0.0, 6.0)]
+    let zeros = prepared(redplot.new().box_plot(signed, { r => r.0 }, { r => r.1 }))
+    assert zeros.rows(Selection { layer: 0, target: 0 }) == [0, 1]
+    assert zeros.hover(Selection { layer: 0, target: 1 }) is .None
+
+    let odd: Vec<(MaybeX, f64)> = [(MaybeX { at: .None }, 1.0), (MaybeX { at: .Some(0.0) }, 2.0), (MaybeX { at: .Some(0.0) }, 4.0), (MaybeX { at: .Some(2.0) }, 5.0)]
+    let kept = prepared(redplot.new().box_plot(odd, { r => r.0 }, { r => r.1 }, name: "Num"))
+    assert kept.warnings == ["Num: skipped 1 that do not fit the number axis"]
+    assert kept.rows(Selection { layer: 0, target: 0 }) == [1, 2]
+}
+
+test "grouped box plots share seats with grouped bars, pick by edge and bar containment, and place names clear of outliers" {
+    // Mon North outlier at 26 sits inside the above-whisker label slot, pushing "North" below.
+    // Mon South's 32 is 1.25 box heights above Q3, inside Tukey's 1.5 reach.
+    let rows = box_rows("Mon", [22.0, 22.5, 23.0, 23.5, 26.0], "North")
+    rows.append_move(box_rows("Tue", [10.0, 20.0, 30.0, 40.0, 48.0], "North"))
+    rows.append_move(box_rows("Mon", [10.0, 14.0, 18.0, 22.0, 32.0], "South"))
+    rows.append_move(box_rows("Tue", [25.0, 28.0, 31.0, 34.0, 37.0], "South"))
+    let goal: Vec<Goal> = [Goal { label: "Mon", value: 40.0 }, Goal { label: "Tue", value: 50.0 }]
+    let s = prepared(redplot.new().legend(false)
+        .box_plot(rows, { r => r.day.clone() }, { r => r.value }, by: { r => r.site.clone() })
+        .bar(goal, { r => r.label.clone() }, { r => r.value }, name: "Goal", place: .Grouped, color: .Some(GREEN)))
+    let north_fill = Rgba { r: 201, g: 216, b: 250, a: 1.0 }
+    let south_fill = Rgba { r: 254, g: 220, b: 197, a: 1.0 }
+    assert [b.0 for b in boxes(s, north_fill)] == [63.0, 263.0]
+    assert [b.0 for b in boxes(s, south_fill)] == [116.0, 316.0]
+    assert [b.0 for b in boxes(s, GREEN)] == [168.0, 368.0]
+    let named: Vec<(str, f64)> = []
+    for shape in s.shapes {
+        if shape is .Text { text, y, .. } && (text == "North" || text == "South" || text == "Goal") { named.push((text.clone(), std.f64.round(y))) }
+    }
+    assert named == [("North", 131.0), ("South", 77.0), ("Goal", 132.0)]
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(tip) && tip.text == "Mon, North: Upper whisker 23.5, Upper quartile 23.5, Median 23, Lower quartile 22.5, Lower whisker 22"
+    assert s.hover(Selection { layer: 0, target: 1 }) is .Some(out) && out.text == "Mon: North 26"
+    assert s.hover(Selection { layer: 1, target: 0 }) is .Some(south) && south.text == "Mon, South: Upper whisker 32, Upper quartile 22, Median 18, Lower quartile 14, Lower whisker 10"
+    // Near Tue North's upper edge (20) is closer to its edge than to Tue South's, though Tue South's median is nearer.
+    assert picked(s, 311.0, 20.0) == Selection { layer: 0, target: 2 }
+    // Pointer on the outer half of Mon's grouped bar picks that bar, not a box beside it.
+    assert picked(s, 210.0, 120.0) == Selection { layer: 2, target: 0 }
+
+    let over = prepared(redplot.new().legend(false)
+        .bar([Goal { label: "Mon", value: 40.0 }], { r => r.label.clone() }, { r => r.value }, name: "Goal")
+        .box_plot(box_rows("Mon", [10.0, 15.0, 20.0, 25.0, 30.0]), { r => r.day.clone() }, { r => r.value }, name: "Wait"))
+    assert picked(over, 150.0, 112.0) == Selection { layer: 0, target: 0 }
+    assert picked(over, 240.0, 112.0) == Selection { layer: 1, target: 0 }
+}
+
+test "arrow keys step from box to box and reach outliers across the axis" {
+    let rows = box_rows("Mon", [1.0, 2.0, 3.0, 4.0, 100.0])
+    rows.append_move(box_rows("Tue", [10.0, 12.0, 14.0, 16.0, 80.0]))
+    for flat in [false, true] {
+        let s = prepared(redplot.new().box_plot(rows, { r => r.day.clone() }, { r => r.value }, horizontal: flat).legend(false))
+        let (next, back, over, under): (redplot.Arrow, redplot.Arrow, redplot.Arrow, redplot.Arrow) = if flat { (.Down, .Up, .Right, .Left) } else { (.Right, .Left, .Up, .Down) }
+        let mon = Selection { layer: 0, target: 0 }
+        let mon_out = Selection { layer: 0, target: 1 }
+        let tue = Selection { layer: 0, target: 2 }
+        let tue_out = Selection { layer: 0, target: 3 }
+        assert s.step(.None, next) == .Some(mon)
+        assert s.step(.Some(mon), next) == .Some(tue)
+        assert s.step(.Some(tue), back) == .Some(mon)
+        assert s.step(.Some(mon), over) == .Some(mon_out)
+        assert s.step(.Some(mon_out), under) == .Some(mon)
+        assert s.step(.Some(mon_out), next) == .Some(tue)
+        assert s.step(.Some(mon_out), back) == .Some(mon_out)
+        assert s.step(.Some(tue_out), back) == .Some(mon)
+    }
+}
+
+test "custom layers without boxes keep their pick and arrow-key behaviour, and Target.values skips unusable numbers" {
+    let box_marks: Vec<redplot.Mark> = [
+        Mark.box(Pos.cat("A", -0.25), Pos.cat("A", 0.25), Pos.num(10.0), Pos.num(30.0)),
+        Mark.box(Pos.cat("B", -0.25), Pos.cat("B", 0.25), Pos.num(20.0), Pos.num(40.0)),
+        Mark.box(Pos.cat("C", -0.25), Pos.cat("C", 0.25), Pos.num(30.0), Pos.num(50.0)),
+    ]
+    let box_targets: Vec<redplot.Target> = [
+        Target.box(Pos.cat("A", -0.25), Pos.cat("A", 0.25), Pos.num(10.0), Pos.num(30.0), [0]),
+        Target.box(Pos.cat("B", -0.25), Pos.cat("B", 0.25), Pos.num(20.0), Pos.num(40.0), [1]),
+        Target.box(Pos.cat("C", -0.25), Pos.cat("C", 0.25), Pos.num(30.0), Pos.num(50.0), [2]),
+    ]
+    let custom_boxes = prepared(redplot.new().add(redplot.layer("Custom", .Nearest, move box_marks, move box_targets)))
+    assert picked(custom_boxes, 240.0, 120.0) == Selection { layer: 0, target: 1 }
+
+    let dot_marks: Vec<redplot.Mark> = [Mark.point(on("A", 10.0)), Mark.point(on("B", 20.0)), Mark.point(on("C", 30.0))]
+    let dot_targets: Vec<redplot.Target> = [
+        Target.new(on("A", 10.0), 0).values([("Good", 5.0), ("Bad", std.f64.NAN), ("Inf", std.f64.INFINITY)]),
+        Target.new(on("B", 20.0), 1),
+        Target.new(on("C", 30.0), 2).values([("Open", 30.0)]),
+    ]
+    let dots = prepared(redplot.new().add(redplot.layer("", .Nearest, move dot_marks, move dot_targets)))
+    assert dots.step(.Some(Selection { layer: 0, target: 0 }), .Right) == .Some(Selection { layer: 0, target: 1 })
+    assert dots.hover(Selection { layer: 0, target: 0 }) is .Some(tip) && tip.text == "A: Good 5"
+}
+
+test "custom quartiles widen the axis for unordered values, format Target.box ranges, and count plain targets" {
+    let ranged = redplot.layer("Q", .Nearest, [Mark.quartiles(Pos.cat("A", 0.0), [10.0, 2.0, 50.0, 30.0, 20.0])], [
+        Target.box(Pos.cat("A", 0.0), Pos.cat("A", 0.0), Pos.num(10.0), Pos.num(20.0), [0]),
+    ])
+    let s = prepared(redplot.new().add(move ranged))
+    assert texts(s.shapes, .Right) == ["0", "10", "20", "30", "40", "50"]
+    assert s.hover(Selection { layer: 0, target: 0 }) is .Some(tip) && tip.text == "A: Q 10 to 20"
+
+    let plain = redplot.layer("Q", .Nearest, [Mark.quartiles(Pos.cat("A", 0.0), [1.0, 2.0, 3.0, 4.0, 5.0])], [Target.new(on("A", 3.0), 0)])
+    assert prepared(redplot.new().add(move plain)).description().contains("Series: Q (1 row).")
+}
+
+test "the front one of two overlaid bars wins beside a box plot" {
+    let plan: Vec<Goal> = [Goal { label: "Mon", value: 60.0 }, Goal { label: "Tue", value: 80.0 }]
+    let actual: Vec<Goal> = [Goal { label: "Mon", value: 30.0 }, Goal { label: "Tue", value: 40.0 }]
+    let s = prepared(redplot.new().legend(false)
+        .bar(plan, { r => r.label.clone() }, { r => r.value }, name: "Plan")
+        .bar(actual, { r => r.label.clone() }, { r => r.value }, name: "Actual")
+        .box_plot(box_rows("Tue", [10.0, 20.0, 30.0, 40.0, 50.0]), { r => r.day.clone() }, { r => r.value }, name: "Wait"))
+    assert picked(s, 100.0, 180.0) == Selection { layer: 1, target: 0 }
+    assert picked(s, 100.0, 100.0) == Selection { layer: 0, target: 0 }
+}
+
+test "a box of one value over a taller bar wins within a dot's radius of its flat line" {
+    let s = prepared(redplot.new().legend(false)
+        .bar([Goal { label: "Mon", value: 80.0 }], { r => r.label.clone() }, { r => r.value }, name: "Goal")
+        .box_plot(box_rows("Mon", [30.3]), { r => r.day.clone() }, { r => r.value }, name: "Wait"))
+    // The flat line lies at y = 136.25; 138 is within r = 2.5 but not on it.
+    assert picked(s, 240.0, 138.0) == Selection { layer: 1, target: 0 }
+}
+
+test "a line's point inside a bar still wins 1 px beside it when a box plot shares the chart" {
+    let bars_rows: Vec<Goal> = [Goal { label: "Mon", value: 80.0 }, Goal { label: "Tue", value: 80.0 }]
+    let line_rows: Vec<Goal> = [Goal { label: "Mon", value: 40.0 }, Goal { label: "Tue", value: 40.0 }]
+    let s = prepared(redplot.new().legend(false)
+        .bar(bars_rows, { r => r.label.clone() }, { r => r.value }, name: "Bar")
+        .line(line_rows, { r => r.label.clone() }, { r => r.value }, name: "Line")
+        .box_plot(box_rows("Tue", [10.0, 20.0, 30.0, 40.0, 50.0]), { r => r.day.clone() }, { r => r.value }, name: "Wait"))
+    // Mon's line point is at (140, 112), inside the bar.
+    assert picked(s, 141.0, 112.0) == Selection { layer: 1, target: 0 }
+}

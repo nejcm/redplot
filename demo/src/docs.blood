@@ -9,6 +9,7 @@ struct Visit { day: std.time.Date }
 struct Year { year: u64, revenue: f64 }
 struct Slot { day: str, at: str, orders: Option<u64> }
 struct Daily { day: std.time.Date, shop: str, orders: u64 }
+struct Wait { day: str, minutes: f64 }
 
 fn sales() -> Vec<Sale> { [Sale { month: "Jan", revenue: 420.0 }, Sale { month: "Feb", revenue: 515.0 }, Sale { month: "Mar", revenue: 480.0 }] }
 fn points() -> Vec<Point> { [Point { x: 1.0, y: 3.0 }, Point { x: 2.0, y: 5.0 }, Point { x: 3.0, y: 4.0 }] }
@@ -37,6 +38,14 @@ fn scatter_marker(points: [Point]) -> redplot.Chart {
     // #region scatter-marker
     redplot.new().scatter(points, { r => r.x }, { r => r.y }, name: "Samples", marker: .Ring)
     // #endregion scatter-marker
+}
+
+fn box_horizontal(waits: [Wait]) -> redplot.Chart {
+    // #region box-horizontal
+    redplot.new()
+        .box_plot(waits, { r => r.day.clone() }, { r => r.minutes }, name: "Wait", horizontal: true)
+        .y_axis(suffix: " min")
+    // #endregion box-horizontal
 }
 
 fn area_line(used: [Point], limit: [Point]) -> redplot.Chart {
@@ -254,7 +263,7 @@ test "the examples draw without a warning" {
     let first = std.time.days_from_civil(std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(2u8) })
     let daily = [Daily { day: std.time.civil_from_days(first), shop: "North", orders: 12 }, Daily { day: std.time.civil_from_days(first + 1), shop: "North", orders: 18 }]
     let charts: Vec<redplot.Chart> = [
-        bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), area_line(points(), points()), area_step(points()),
+        bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), box_horizontal([Wait { day: "Mon", minutes: 12.0 }, Wait { day: "Mon", minutes: 24.0 }]), area_line(points(), points()), area_step(points()),
         count_days(visits()), move numbers, move categories,
         described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), pie_custom(), clock()?, prices(), error_bar_chart(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),

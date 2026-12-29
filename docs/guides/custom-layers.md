@@ -40,6 +40,7 @@ A mark is one thing to draw:
 | `Mark.bubble(at, z)` | a circle whose area shows `z` |
 | `Mark.cell(at, z)` | a cell of a grid whose colour shows `z`. Put a cell first in a layer so the chart gives the y axis categories |
 | `Mark.slice(z, hole)` | a slice of a circle whose angle shows `z`. Each slice is its own layer, and `hole` defaults to 0 |
+| `Mark.quartiles(x, five)` | a box from `five[1]` to `five[3]` with a median line at `five[2]` and whiskers out to `five[0]` and `five[4]`. A layer that holds one can only hold others and points, and stands beside other grouped layers |
 
 ## Positions
 
@@ -57,7 +58,7 @@ A mark is one thing to draw:
 
 A target is a place that can be selected, together with the number of its row. Add one for each row, also for rows without a value, with `Pos.missing()` as their y. Then a selection stays on the same row when the data changes.
 
-`Target.new(at, row)` is a target at one point. Add `.z(pos)` for a bubble or a cell, so that its size or value appears in the tooltip and sets its pick radius or colour. For a slice, give `Target.new` the slice's name as x (`Pos.cat`) and its value as y (`Pos.num`). `Target.box(x0, x1, y0, y1, rows)` covers a box and can stand for several rows, as a bin of a histogram does. Its dot is halfway between `x0` and `x1`, at `y1`. The tooltip gives both ends along x if they are different numbers or times, and both along y if any target of the layer starts away from zero.
+`Target.new(at, row)` is a target at one point. Add `.z(pos)` for a bubble or a cell, so that its size or value appears in the tooltip and sets its pick radius or colour. For a slice, give `Target.new` the slice's name as x (`Pos.cat`) and its value as y (`Pos.num`). `Target.box(x0, x1, y0, y1, rows)` covers a box and can stand for several rows, as a bin of a histogram does. Its dot is halfway between `x0` and `x1`, at `y1`. The tooltip gives both ends along x if they are different numbers or times, and both along y if any target of the layer starts away from zero. Add `.values(named)` to list named numbers in the tooltip in place of the value at the target's dot, as box plots do.
 
 `Pick` says how the pointer finds targets: `.SharedX` by x only, as bars and lines do, `.Nearest` in both directions, as dots do, or `.Inside` for a cell, slice or box that contains the pointer. On a grid (category y), arrow keys step along the row or column across all `.Inside` layers; on a pie, they go round the circle; on a numeric y axis, `.Inside` boxes use the usual arrow keys.
 

@@ -74,6 +74,12 @@ Counts how many rows fall into each range of values.
 
 <Chart name="histogram" alt="A histogram of rides by duration, most of them between 30 and 40 minutes" />
 
+## [Box plot](./box-plot)
+
+Summarises the spread of values at each x with quartiles, whiskers and outliers.
+
+<Chart name="box-plot" alt="Box plot of waiting time by day from Monday to Thursday, with one outlier on Wednesday at 61 minutes" />
+
 ## [Combined](./combined)
 
 Several layers on the same axes, also [one series per name from a single table](./combined#one-table-many-series).

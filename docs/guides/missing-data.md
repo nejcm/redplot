@@ -53,6 +53,8 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `place ignored, because areas cannot be grouped` | Use `.Stacked`, or bars |
 | `place ignored, because range bars do not stack` | Use `.Grouped`, or leave `place` out |
 | `place ignored, because range bands overlap` | Leave `place` out for range bands |
+| `place ignored, because box plots do not stack` | Leave `place` out for box plots |
+| `its lines, areas and bars are left out, because box plots only have boxes and dots` | Put lines, areas and bars in a separate layer from `Mark.quartiles` |
 | `place ignored, because its bars do not start at zero`, `because its bars have their own width`, or another reason | Leave `place` out of this [custom layer](./custom-layers#place) |
 | `stacked like the first stacked layer` | Use `.Stacked` or `.Percent` for all layers, not both |
 | `drawn solid, because it is too long for dashes` | Nothing, or set `dash: .Solid` |

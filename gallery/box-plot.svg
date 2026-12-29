@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Waiting time by day</title>
+<desc>Box plot. Series: Wait (24 rows). x axis: Mon to Thu, y axis: 10 min to 70 min.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Waiting time by day</text>
+<rect x="56.3" y="289" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="247" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="206" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="165" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="124" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="83" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="42" width="571.7" height="1" fill="#e2e3e5"/>
+<text x="48.3" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">10 min</text>
+<text x="48.3" y="251.68" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">20 min</text>
+<text x="48.3" y="210.52" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">30 min</text>
+<text x="48.3" y="169.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">40 min</text>
+<text x="48.3" y="128.18" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">50 min</text>
+<text x="48.3" y="87.02" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">60 min</text>
+<text x="48.3" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">70 min</text>
+<rect x="103.76" y="231.37" width="48" height="33.96" fill="#c9d8fa"/>
+<rect x="246.69" y="215.93" width="48" height="32.93" fill="#c9d8fa"/>
+<rect x="389.61" y="204.61" width="48" height="40.14" fill="#c9d8fa"/>
+<rect x="532.54" y="235.48" width="48" height="33.96" fill="#c9d8fa"/>
+<path d="M127.76 280.77L127.76 265.33" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M127.76 231.37L127.76 202.55" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M103.76 265.33L151.76 265.33L151.76 231.37L103.76 231.37L103.76 265.33" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M103.76 249.89L151.76 249.89" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2.5"/>
+<path d="M270.69 272.53L270.69 248.86" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M270.69 215.93L270.69 181.97" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M246.69 248.86L294.69 248.86L294.69 215.93L246.69 215.93L246.69 248.86" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M246.69 235.48L294.69 235.48" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2.5"/>
+<path d="M413.61 264.3L413.61 244.75" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M413.61 204.61L413.61 198.43" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M389.61 244.75L437.61 244.75L437.61 204.61L389.61 204.61L389.61 244.75" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M389.61 229.31L437.61 229.31" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2.5"/>
+<path d="M556.54 289L556.54 269.45" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M556.54 235.48L556.54 214.9" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M532.54 269.45L580.54 269.45L580.54 235.48L532.54 235.48L532.54 269.45" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M532.54 254.01L580.54 254.01" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2.5"/>
+<rect x="411.11" y="76.55" width="5" height="5" rx="2.5" fill="#2563eb"/>
+<text x="127.76" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mon</text>
+<text x="270.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Tue</text>
+<text x="413.61" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Wed</text>
+<text x="556.54" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Thu</text>
+</svg>

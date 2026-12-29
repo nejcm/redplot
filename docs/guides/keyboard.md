@@ -18,6 +18,7 @@ Click the chart above or reach it with Tab to try the keys. They work the same a
 - In a horizontal chart the arrows swap: Up and Down go from bar to bar.
 - In a [group or stack](../charts/bar#groups-and-stacks), Up and Down go through the bars or parts at the same x, in order of their ends.
 - In a [range band](../charts/range-band) or [bubble](../charts/bubble) chart, the arrows move as in a line or scatter chart.
+- In a [box plot](../charts/box-plot), Left and Right step from box to box, and Up and Down reach its outliers and the boxes of other series at the same x.
 - In a [heatmap](../charts/heatmap), Left and Right move along the same row, Up and Down move along the same column, and both jump over missing cells.
 - In a [pie or donut](../charts/pie), Right and Down step clockwise to the next slice and Left and Up step back, going round the circle without stopping at an end. Without a selection, Right and Down start at the first slice, and Left and Up at the last.
 - Without a selection, an arrow starts at an end of the first layer that has values.

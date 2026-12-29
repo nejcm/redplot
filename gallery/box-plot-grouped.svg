@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Waiting time by site</title>
+<desc>Box plot. Series: North (15 rows), South (15 rows). x axis: Mon to Wed, y axis: 10 min to 60 min.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Waiting time by site</text>
+<rect x="12" y="36" width="8" height="8" fill="#2563eb"/>
+<rect x="72.25" y="36" width="8" height="8" fill="#f97316"/>
+<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">North</text>
+<text x="86.25" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#64748b">South</text>
+<rect x="56.3" y="289" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="244" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="199" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="154" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="109" width="571.7" height="1" fill="#e2e3e5"/>
+<rect x="56.3" y="64" width="571.7" height="1" fill="#e2e3e5"/>
+<text x="48.3" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">10 min</text>
+<text x="48.3" y="247.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">20 min</text>
+<text x="48.3" y="202.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">30 min</text>
+<text x="48.3" y="157.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">40 min</text>
+<text x="48.3" y="112.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">50 min</text>
+<text x="48.3" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#64748b">60 min</text>
+<rect x="89.47" y="235" width="48" height="27" fill="#c9d8fa"/>
+<rect x="280.04" y="221.5" width="48" height="31.5" fill="#c9d8fa"/>
+<rect x="470.6" y="239.5" width="48" height="27" fill="#c9d8fa"/>
+<path d="M113.47 280L113.47 262" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M113.47 235L113.47 208" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M89.47 262L137.47 262L137.47 235L89.47 235L89.47 262" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M89.47 248.5L137.47 248.5" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2.5"/>
+<path d="M304.04 271L304.04 253" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M304.04 221.5L304.04 194.5" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M280.04 253L328.04 253L328.04 221.5L280.04 221.5L280.04 253" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M280.04 239.5L328.04 239.5" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2.5"/>
+<path d="M494.6 284.5L494.6 266.5" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M470.6 266.5L518.6 266.5L518.6 239.5L470.6 239.5L470.6 266.5" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="1"/>
+<path d="M470.6 253L518.6 253" fill="none" stroke-linejoin="round" stroke="#2563eb" stroke-width="2.5"/>
+<rect x="492.1" y="133.5" width="5" height="5" rx="2.5" fill="#2563eb"/>
+<rect x="165.7" y="194.5" width="48" height="36" fill="#fedcc5"/>
+<rect x="356.26" y="181" width="48" height="45" fill="#fedcc5"/>
+<rect x="546.83" y="176.5" width="48" height="40.5" fill="#fedcc5"/>
+<path d="M189.7 253L189.7 230.5" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M189.7 194.5L189.7 163" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M165.7 230.5L213.7 230.5L213.7 194.5L165.7 194.5L165.7 230.5" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M165.7 212.5L213.7 212.5" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2.5"/>
+<path d="M380.26 244L380.26 226" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M356.26 226L404.26 226L404.26 181L356.26 181L356.26 226" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M356.26 203.5L404.26 203.5" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2.5"/>
+<path d="M570.83 235L570.83 217" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M570.83 176.5L570.83 145" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M546.83 217L594.83 217L594.83 176.5L546.83 176.5L546.83 217" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="1"/>
+<path d="M546.83 199L594.83 199" fill="none" stroke-linejoin="round" stroke="#f97316" stroke-width="2.5"/>
+<rect x="378.51" y="71.25" width="3.5" height="3.5" fill="#ffffff" stroke="#f97316" stroke-width="1.5"/>
+<text x="113.47" y="204.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#0f172a">North</text>
+<text x="189.7" y="159.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#0f172a">South</text>
+<text x="151.58" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Mon</text>
+<text x="342.15" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Tue</text>
+<text x="532.72" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">Wed</text>
+</svg>

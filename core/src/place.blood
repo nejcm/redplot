@@ -1,10 +1,10 @@
 namespace redplot
 
 // How a layer is placed in the end, whether any of its bars starts away from zero, and why it is not placed as it asked.
-priv struct Way { place: redplot.Place = .Overlaid, area: bool = false, ranged: bool = false, round: bool = false, ignored: str = "" }
+priv struct Way { place: redplot.Place = .Overlaid, area: bool = false, ranged: bool = false, round: bool = false, boxed: bool = false, ignored: str = "" }
 
 // All rows of a placed layer at one x, as a bar or as a point of an area. `stop` counts the chart's x values along the axis, and `from` and `to` lie on the y axis. `lost` is what adding the rows rounded away, and `size` their sum without signs.
-priv struct Part { stop: u64, value: f64 = 0.0, lost: f64 = 0.0, size: f64 = 0.0, share: Option<f64> = .None, from: f64 = 0.0, to: f64 = 0.0, rows: Vec<u64> = [], target: Option<u64> = .None }
+priv struct Part { stop: u64, value: f64 = 0.0, lost: f64 = 0.0, size: f64 = 0.0, share: Option<f64> = .None, from: f64 = 0.0, to: f64 = 0.0, rows: Vec<u64> = [], target: Option<u64> = .None, five: Option<[f64; 5]> = .None }
 
 // The parts of a placed layer along the x axis, and its place in the group of bars. With `ranged`, every bar is a part of its own.
 priv struct Lane { seat: u64 = 0, ranged: bool = false, parts: Vec<Part> = [] }
@@ -22,6 +22,14 @@ priv fn rows_of(t: redplot.Target) -> Vec<u64> { if t.bounds is .Some(b) { b.vie
 
 priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
     if sliced(l) { return Way { place: .Percent, round: true } }
+    if l.marks.any({ m => m is .Quartiles { .. } }) {
+        let ignored = if !l.marks.all({ m => m is .Quartiles { .. } | .Point { .. } }) {
+            "its lines, areas and bars are left out, because box plots only have boxes and dots"
+        } else if l.place is .Stacked | .Percent {
+            "place ignored, because box plots do not stack"
+        } else { "" }
+        return Way { place: .Grouped, ranged: true, boxed: true, ignored: ignored.clone() }
+    }
     let away = starts_away(l)
     if l.place == .Overlaid { return Way { ranged: away } }
     let (bars, areas, others, narrow, lifted) = (false, false, false, false, false)
@@ -37,7 +45,7 @@ priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
                 areas = true
                 for i in 0..std.num.min(upper.len(), lower.len()) { lifted = lifted || (upper[i].x == lower[i].x && x_fits(upper[i].x, lower[i].x, kind) && lower[i].y is .Num(n) && lifts(n)) }
             }
-            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => { others = true }
+            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } | .Quartiles { .. } => { others = true }
         }
     }
     // Dots that wait for their rows look like bars that do, but for how they are picked.
@@ -86,6 +94,7 @@ priv fn stops_of(c: redplot.Chart, e: Extent) -> Vec<f64> {
             match m {
                 .Box { x0, .. } => add_stop(e, mut at, x0)
                 .Area { upper, .. } => { for p in upper { add_stop(e, mut at, p.x) } }
+                .Quartiles { x, .. } => add_stop(e, mut at, x)
                 .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => {}
             }
         }
@@ -128,7 +137,7 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
                     if upper[i].y is .Num(v) { add_value(mut parts, mut index, stop, v) }
                 }
             }
-            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => {}
+            .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } | .Quartiles { .. } => {}
         }
     }
     for j in 0..l.targets.len() {
@@ -153,6 +162,12 @@ priv fn ranges(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>) -> Vec<
     for m in l.marks {
         if m is .Box { x0, x1, y0, y1 } && std.num.max(fault(x0, y0, e.kind), fault(x1, y1, e.kind)) == .Fine && stop_of(e, x0) is .Some(stop) && y0 is .Num(from) && y1 is .Num(to) {
             parts.push(Part { stop, value: to, from, to })
+        }
+        if m is .Quartiles { x, five } && five.all({ v => usable(v) }) && stop_of(e, x) is .Some(stop) {
+            parts.push(Part { stop, value: five[2], from: five[0], to: five[4], five: .Some(five) })
+        }
+        if m is .Point { at } && fault(at.x, at.y, e.kind) == .Fine && stop_of(e, at.x) is .Some(stop) && at.y is .Num(v) {
+            parts.push(Part { stop, value: v, from: v, to: v })
         }
     }
     parts.sort_by_key { t => t.stop }
@@ -216,7 +231,7 @@ priv fn arrange(mut e: Extent, c: redplot.Chart, mut skips: Vec<Skips>) {
             }
         }
         e.lanes[i].parts.sort_by_key { t => t.stop }
-        if e.ways[i].place == .Grouped { for t in mut e.lanes[i].parts { t.to = t.value } }
+        if e.ways[i].place == .Grouped && !e.ways[i].boxed { for t in mut e.lanes[i].parts { t.to = t.value } }
     }
     if e.ways.any({ w => w.round }) { clean_slices(mut e) }
     stack(mut e, count, false, mut skips)
@@ -224,6 +239,7 @@ priv fn arrange(mut e: Extent, c: redplot.Chart, mut skips: Vec<Skips>) {
     for i in 0..e.lanes.len() {
         for t in e.lanes[i].parts {
             e.y = grow(grow(e.y, t.from), t.to)
+            if t.five is .Some(five) { for v in five { e.y = grow(e.y, v) } }
             if e.ways[i].place == .Percent && std.f64.abs(t.share ?? 0.0) >= VALUE_NOISE { e.y = grow(e.y, if t.value < 0.0 { -1.0 } else { 1.0 }) }
         }
     }

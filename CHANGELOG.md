@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (not released yet)
+
+### New
+
+- Box plots with quartiles, Tukey whiskers and outliers, also grouped with `by` and horizontal: `.box_plot(rows, x, y)`.
+- For custom layers: `Mark.quartiles` and `Target.values`.
+
+### Changed
+
+- `Mark` has a new `Quartiles` variant. Only code that matches `Mark` exhaustively has to change.
+
 ## 0.3.0 (not released yet)
 
 ### New

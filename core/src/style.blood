@@ -13,6 +13,10 @@ pub struct Style {
     priv cell_gap: f64
     priv cell_gap_min: f64
     priv band_line: f64
+    priv whisker: f64
+    priv median: f64
+    priv box_width: f64
+    priv box_fill: f64
     priv picked_line: f64
     priv scale_width: f64
     priv scale_step: f64
@@ -146,6 +150,11 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         cell_gap: 1.0
         cell_gap_min: 4.0
         band_line: 1.0
+        whisker: 1.0
+        median: 2.5
+        // Wider boxes read as bars.
+        box_width: 48.0
+        box_fill: 0.25
         picked_line: 2.0
         scale_width: 120.0
         scale_step: 4.0
