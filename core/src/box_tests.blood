@@ -170,6 +170,13 @@ test "custom layers without boxes keep their pick and arrow-key behaviour, and T
     assert picked(beside, 240.0, 102.0) == Selection { layer: 1, target: 0 }
     let within = prepared(redplot.new().range_bar(goal, { r => r.label.clone() }, { _r => 20.0f64 }, { r => r.value }).add(own))
     assert picked(within, 240.0, 112.0) == Selection { layer: 1, target: 0 }
+    // At 35, inside the bar from 0 to 60 and nearer to the line's 20 than to the bar's top.
+    let filled = redplot.layer("Own", .SharedX, [Mark.box(Pos.cat("A", -0.2), Pos.cat("A", 0.2), Pos.num(0.0), Pos.num(60.0))], [Target.new(on("A", 60.0), 0).values([("High", 80.0)])])
+    let with_boxes = prepared(redplot.new().legend(false)
+        .line([Goal { label: "A", value: 20.0 }], { r => r.label.clone() }, { r => r.value })
+        .add(move filled)
+        .box_plot(box_rows("B", [10.0, 20.0, 30.0, 40.0, 50.0]), { r => r.day.clone() }, { r => r.value }))
+    assert picked(with_boxes, 140.0, 95.0) == Selection { layer: 1, target: 0 }
 }
 
 test "custom quartiles widen the axis for unordered values, format Target.box ranges, and count plain targets" {

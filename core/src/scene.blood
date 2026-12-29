@@ -1201,9 +1201,8 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     let legend_end = if top is .Some(v) { v - above_room - style.label_line / 2.0 } else { h - under_room(below, bottom, style) - style.legend_plot - above_room - style.title_gap }
     let names = if round { [slice_name(c, e, i, orig) for i in 0..c.layers.len()] } else { [if looks[i].lead == i { c.layers[i].name.clone() } else { "" } for i in 0..c.layers.len()] }
     head += add_legend(mut shapes, c, names, mut looks, w, h, head, legend_end, style, measure, mut warnings)
-    if !round && z_own.lo <= z_own.hi && (c.legend ?? true) {
-        head += if e.cells { add_colour_scale(mut shapes, c, e.z, w, head, legend_end, style, measure, mut warnings) } else { add_size_scale(mut shapes, c, z_own, w, head, legend_end, style, measure, mut warnings) }
-    }
+    if e.cells && !round && z_own.lo <= z_own.hi && (c.legend ?? true) { head += add_colour_scale(mut shapes, c, e.z, w, head, legend_end, style, measure, mut warnings) }
+    let names_end = head
     if head > 0.0 { head += style.title_gap }
     head += above_room
     if round {
@@ -1215,14 +1214,38 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     let circle = if e.bubbles { std.f64.min(style.bubble_radius, style.bubble_share * std.f64.min(w, h)) } else { 0.0 }
     let frame = Frame { w, h, head, side: ref_side, row: ref_row, above: move above, below: move below, margins: Margins { top, right, bottom, left } }
     let (plot, x, y, times) = choose_axes(mut e, c, y_ends, style, dates)
-    plot.circle = circle
     plot.dot = style.bubble_least
-    fit_layout(mut plot, mut x, mut y, mut times, frame, flip, style, measure)
-    if plot.kind == .Category { plot.circle = std.f64.min(circle, slot_of(plot) / 2.0) }
-    if circle > 0.0 && make_room(mut plot, mut x, mut y, c) {
+    // Under a far larger `max` every circle is the smallest one, however large the chart is.
+    let sized = !e.cells && (c.legend ?? true) && z_own.hi > 0.0 && style.bubble_radius * std.f64.sqrt(round_below(z_own.hi) / e.z.hi) > style.bubble_least
+    let sizes_top = names_end + if names_end > 0.0 { style.legend_top } else { 0.0 }
+    let sizes: Option<Sizes> = .None
+    let (row, most) = (sized, circle)
+    while true {
+        let fresh: Option<(Plot, Ticks, Ticks, Times)> = if row { .Some((plot.clone(), x.clone(), y.clone(), times.clone())) } else { .None }
+        plot.circle = most
+        sizes = if row { size_keys(c, plot, z_own.hi, w, legend_end - style.margin - sizes_top, style, measure) } else { .None }
+        if sizes is .None {
+            row = false
+            most = circle
+            plot.circle = circle
+        }
+        frame.head = if sizes is .Some(s) { sizes_top + s.height + style.title_gap + above_room } else { head }
         fit_layout(mut plot, mut x, mut y, mut times, frame, flip, style, measure)
-        if plot.kind == .Category { plot.circle = std.f64.min(circle, slot_of(plot) / 2.0) }
+        if plot.kind == .Category { plot.circle = std.f64.min(most, slot_of(plot) / 2.0) }
+        if circle > 0.0 && make_room(mut plot, mut x, mut y, c) {
+            fit_layout(mut plot, mut x, mut y, mut times, frame, flip, style, measure)
+            if plot.kind == .Category { plot.circle = std.f64.min(most, slot_of(plot) / 2.0) }
+        }
+        if !row || plot.circle >= most { break }
+        // Narrow categories made the circles smaller than those the legend has room for.
+        most = plot.circle
+        let .Some((p, own_x, own_y, own_times)) = move fresh else { break }
+        plot = move p
+        x = move own_x
+        y = move own_y
+        times = move own_times
     }
+    if sizes is .Some(s) { add_sizes(mut shapes, s, style.margin + sizes_top + s.height / 2.0, style, measure) } else if sized { warnings.push("legend: sizes left out, because there is no room for them") }
     add_bands(mut shapes, plot, c, refs, style)
     add_grid(mut shapes, plot, y, style)
     let series: Vec<Series> = []
@@ -1264,7 +1287,7 @@ priv fn scene_of(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure
     add_axis_titles(mut shapes, plot, frame, style, measure)
     add_reference_labels(mut shapes, plot, c, refs, w, h, style, measure, mut warnings)
     if x.alike { warnings.push("x_axis: labels left out, because date_format writes them like the one before") }
-    for (t, name) in [(x.uncut, "x_axis"), (y.uncut, "y_axis")] { if t { warnings.push("$name: labels have more decimals than asked, because rounded ones would stand at the wrong place") } }
+    for (t, name) in [(x.uncut, "x_axis"), (y.uncut, "y_axis"), (sizes is .Some(s) && s.uncut, "z_axis")] { if t { warnings.push("$name: labels have more decimals than asked, because rounded ones would stand at the wrong place") } }
     let x_say = if x.uncut { Axis { decimals: .None, ..c.x_axis.clone() } } else { c.x_axis.clone() }
     let across = match plot.kind {
         .Category => span(x.labels[0], x.labels[x.labels.len() - 1])

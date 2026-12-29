@@ -252,7 +252,7 @@ pub fn Chart.numbers(move c: redplot.Chart, o: redplot.Numbers = .{}) -> redplot
     move c
 }
 
-/// Shows or hides the legend above the plot, which lists the layers that have a name, and the line or strip that explains sizes or colours. Without this call the legend is there when at least two layers have a name, and the line or strip always.
+/// Shows or hides the legend above the plot, which lists the layers that have a name, and the example circles or colour strip that explain sizes or colours. Without this call the legend is there when at least two layers have a name, and the circles or strip whenever they fit.
 pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart {
     c.legend = .Some(show)
     move c

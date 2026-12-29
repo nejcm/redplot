@@ -10,6 +10,7 @@
 
 ### Changed
 
+- Bubble charts show up to three example circles with their sizes above the plot, instead of a line that names the largest size. The plot begins a little lower.
 - Tooltips show each layer's key from the legend instead of a square: its line with dash and marker, or a range band's strip.
 - Tooltips write the title of the x axis before a number or a bin (`Income per person $9k`), and the title of the y axis for a layer without a name.
 - Candlesticks show open, high, low and close in the tooltip. `Target.values` also works in `.SharedX` layers, beside the values of other layers.

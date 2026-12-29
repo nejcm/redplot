@@ -81,7 +81,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `left out, because a pie shares its chart with no other type`, or `because a pie needs a chart of its own` | Put the pie in a chart of its own |
 | `format ignored, because the axis has no numbers`, or `prefix`, `suffix` or `decimals` | Leave it out on a category or time axis |
 | `decimals above 10 count as 10` | Give 10 or less |
-| `labels have more decimals than asked, because rounded ones would stand at the wrong place` | Allow more decimals, or widen `min` and `max`; this can also be about a label that has no room and is not drawn |
+| `labels have more decimals than asked, because rounded ones would stand at the wrong place` | Allow more decimals, or widen `min` and `max` of an axis; this can also be about a label that has no room and is not drawn |
 | `numbers ignored, because the marks must be two different single characters and no digit or minus` | Give marks like `,` and `.`; the thousands mark may be empty |
 | `date_format "…" ignored, because it has no part such as %Y, %m or %d` | Write a pattern like `%Y-%m-%d` |
 | `date_format "…" ignored, because it has a % part that redplot does not know` | Use the parts in the table of [Axes and dates](./axes#date-formats), and `%%` for a percent sign |
@@ -92,6 +92,7 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `utc_offset ignored, because it is more than a day` | Give it in seconds |
 | `left ignored, because it is negative, NaN or infinite`, or another side | Give a margin of 0 or more |
 | `left and right ignored, because they leave no room for the plot`, or `top and bottom` | Make the margins smaller or the chart larger |
+| `sizes left out, because there is no room for them` | Make the chart larger, or call `.legend(false)` |
 | `left out, because there is no room for it` | Make the chart larger, or call `.legend(false)` |
 
 If a warning about a value ends with `; times are in seconds, not milliseconds`, divide by 1000.

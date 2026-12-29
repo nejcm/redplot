@@ -152,6 +152,18 @@ test "marks and decimals reach donuts, heatmaps, bubbles and 100% bars" {
         .bubble([Dot { x: 1.0, y: 2.0 }, Dot { x: 2.0, y: 3.0 }], { r => r.x }, { r => r.y }, { r => r.y * 1000.0 })
         .z_axis(decimals: .Some(1))
         .numbers(eu))
-    assert texts(bubbles.shapes, .Left) == ["Size: largest 3000,0"]
+    assert texts(bubbles.shapes, .Left) == ["Size", "100,0", "500,0", "2000,0"]
     assert bubbles.hover(Selection { layer: 0, target: 1 }) is .Some(btip) && btip.text == "2: 3, size 3000,0"
+}
+
+fn sizes_to(top: f64, z: redplot.Axis) -> redplot.Scene {
+    prepared(redplot.new().bubble([Dot { x: 1.0, y: top }], { r => r.x }, { _r => 1.0f64 }, { r => r.y }).z_axis(z))
+}
+test "an example circle's size is never rounded, and one long size gives all of them a thousands mark" {
+    let whole = sizes_to(16.0, Axis { suffix: "M", decimals: .Some(0) })
+    assert texts(whole.shapes, .Left) == ["Size", "2M", "10M"] && whole.warnings == []
+    let small = sizes_to(0.9, Axis { decimals: .Some(0) })
+    assert texts(small.shapes, .Left) == ["Size", "0.02", "0.1", "0.5"]
+    assert small.warnings == ["z_axis: labels have more decimals than asked, because rounded ones would stand at the wrong place"]
+    assert texts(sizes_to(12000.0, Axis {}).shapes, .Left) == ["Size", "200", "2,000", "10,000"]
 }

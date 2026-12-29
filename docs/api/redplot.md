@@ -309,7 +309,7 @@ The options of `numbers`.
 pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart
 ```
 
-Shows or hides the legend, the size line of a bubble chart and the colour strip of a heatmap. Without this call the legend is there when at least two layers have a name, and the size line or colour strip is always shown.
+Shows or hides the legend, the example circles of a bubble chart and the colour strip of a heatmap. Without this call the legend is there when at least two layers have a name, and the circles or colour strip are always shown if they fit.
 
 ### Chart.margins
 

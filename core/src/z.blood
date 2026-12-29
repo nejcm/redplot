@@ -156,14 +156,53 @@ priv fn scale_fits(needed: f64, w: f64, y: f64, end: f64, style: redplot.Style, 
     false
 }
 
-// What the circle sizes mean, in one line below the names.
-priv fn add_size_scale(mut out: Vec<redplot.Shape>, c: redplot.Chart, own: Range, w: f64, head: f64, end: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, mut warnings: Vec<str>) -> f64 {
-    let gap = if head > 0.0 { style.legend_top } else { 0.0 }
-    let y = style.margin + head + gap + style.legend_line / 2.0
-    let sizes = "${if c.z_axis.title == "" { "Size" } else { c.z_axis.title }}: largest ${said(own.hi, 0.0, c.z_axis, c.numbers)}"
-    if !scale_fits(measure(sizes, style.label_size, false), w, y, end, style, mut warnings) { return 0.0 }
-    out.push(Shape.text(style.margin, y, sizes, style.label_size, style.muted))
-    gap + style.legend_line
+// The largest of 1, 2 and 5 times a power of ten that is not above `v`.
+priv fn round_below(v: f64) -> f64 {
+    let power = std.f64.floor(std.f64.log10(v)).to_i64()
+    for d in [10u64, 5, 2, 1] {
+        let z = std.num.parse_f64("${d}e$power") ?? 0.0
+        if z <= v * (1.0 + VALUE_NOISE) { return z }
+    }
+    v
+}
+
+// The example circles of the legend, small to large: the radius, the text and its width.
+priv struct Sizes { title: str, keys: Vec<(f64, str, f64)>, height: f64, uncut: bool }
+
+priv fn size_keys(c: redplot.Chart, p: Plot, largest: f64, w: f64, room: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) -> Option<Sizes> {
+    let all = [round_below(largest / share) for share in [1.0f64, 5.0, 25.0]]
+    // Like an axis with a wider step, the row leaves out sizes that `decimals` would round, unless that leaves none.
+    let exact = [z for z in all if keeps([number(z)], c.z_axis)]
+    let sizes = if exact.len() > 0 { move exact } else { move all }
+    let t = formatted(Ticks { at: [], labels: [number(z) for z in sizes] }, c.z_axis, c.numbers)
+    let title = if c.z_axis.title == "" { "Size" } else { c.z_axis.title.clone() }
+    let keys: Vec<(f64, str, f64)> = []
+    let (x, height) = (style.margin + measure(title, style.label_size, false), style.legend_line)
+    for i in 0..sizes.len() {
+        let r = circle_of(p, sizes[i])
+        let width = measure(t.labels[i], style.label_size, false)
+        x += style.legend_gap + 2.0 * r + style.legend_pad + width
+        if r <= p.dot || x > w - style.margin { break }
+        height = std.f64.max(height, 2.0 * r)
+        keys.push((r, t.labels[i].clone(), width))
+    }
+    if keys.len() == 0 || height > room { return .None }
+    keys.reverse()
+    .Some(Sizes { title: move title, keys: move keys, height, uncut: t.uncut })
+}
+
+priv fn add_sizes(mut out: Vec<redplot.Shape>, s: Sizes, y: f64, style: redplot.Style, measure: (str, f64, bool) -> f64) {
+    let texts: Vec<redplot.Shape> = [Shape.text(style.margin, y, s.title, style.label_size, style.muted)]
+    let x = style.margin + measure(s.title, style.label_size, false)
+    for (r, text, width) in s.keys {
+        x += style.legend_gap
+        out.push(Shape.rect(x, y - r, 2.0 * r, 2.0 * r, style.background, radius: r, border: style.marker_border, border_ink: .Some(style.muted)))
+        x += 2.0 * r + style.legend_pad
+        texts.push(Shape.text(x, y, text, style.label_size, style.muted))
+        x += width
+    }
+    // After all circles, as in `add_grid`.
+    out.append_move(move texts)
 }
 
 // What the cell colours mean, in one line below the names.

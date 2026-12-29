@@ -5,6 +5,12 @@ struct Town { x: f64, y: f64, people: Option<f64> }
 fn town(x: f64, y: f64, people: f64) -> Town { Town { x, y, people: .Some(people) } }
 fn towns(rows: [Town]) -> redplot.Chart { redplot.new().legend(false).bubble(rows, { r => r.x }, { r => r.y }, { r => r.people }) }
 fn widths(s: redplot.Scene) -> Vec<f64> { [w for (_, w) in circles_in(s)] }
+fn hundredths(all: [f64]) -> Vec<f64> { [std.f64.round(v * 100.0) / 100.0 for v in all] }
+fn example_widths(s: redplot.Scene) -> Vec<f64> {
+    let out: Vec<f64> = []
+    for shape in s.shapes { if shape is .Rect { w, fill, radius, .. } && fill == redplot.light().background() && radius > 0.0 { out.push(w) } }
+    out
+}
 fn circles_in(s: redplot.Scene) -> Vec<(f64, f64)> {
     let out: Vec<(f64, f64)> = []
     for shape in s.shapes { if shape is .Rect { x, w, fill, radius, .. } && fill == BLUE && radius > 0.0 { out.push((x + w / 2.0, w)) } }
@@ -38,20 +44,57 @@ test "on a category axis a circle is no wider than its slot" {
     assert widths(s).len() == 20 && widths(s).all({ w => w == 20.0 })
 }
 
-test "sizes appear in the description and the legend line, unless hidden, and z_axis max scales circles" {
+test "sizes appear in the description and the legend's circles, unless hidden, and z_axis max scales circles" {
     let rows = [town(0.0, 0.0, 4.0), town(10.0, 10.0, 16.0)]
     let c = redplot.new().bubble(rows, { r => r.x }, { r => r.y }, { r => r.people }).z_axis(title: "People", suffix: "M")
     let shown = prepared(c.clone())
-    assert texts(shown.shapes, .Left) == ["People: largest 16M"]
+    assert texts(shown.shapes, .Left) == ["People", "0.5M", "2M", "10M"]
     assert shown.description().ends_with(", sizes (People): 4M to 16M.")
     assert texts(prepared(c.clone().legend(false)).shapes, .Left).len() == 0
     let scaled = prepared(c.z_axis(title: "People", suffix: "M", max: .Some(64.0)))
-    assert texts(scaled.shapes, .Left) == ["People: largest 16M"]
+    assert texts(scaled.shapes, .Left) == ["People", "2M", "10M"]
     assert [std.f64.round(w * 100.0) / 100.0 for w in widths(scaled)] == [19.44, 9.72]
     let squares = prepared(redplot.new().legend(false).bubble(rows, { r => r.x }, { r => r.y }, { r => r.people }, marker: .Square))
     let sides: Vec<f64> = []
     for shape in squares.shapes { if shape is .Rect { w, fill, radius, .. } && fill == BLUE && radius == 0.0 { sides.push(std.f64.round(w * 100.0) / 100.0) } }
     assert sides == [34.46, 17.23]
+}
+
+test "an example circle is as large as a bubble of its size, also where narrow categories make both smaller" {
+    let rows = [town(i.to_f64(), 5.0, if i == 0 { 60.0 } else if i == 1 { 50.0 } else if i == 2 { 10.0 } else { 2.0 }) for i in 0..20u64]
+    let on_numbers = prepared(redplot.new().bubble(rows, { r => r.x }, { r => r.y }, { r => r.people }))
+    assert hundredths(widths(on_numbers).view_of()[0..4]) == [38.88, 35.49, 15.87, 7.1]
+    assert hundredths(example_widths(on_numbers)) == [7.1, 15.87, 35.49]
+    let on_names = prepared(redplot.new().bubble(rows, { r => "t${r.x}" }, { r => r.y }, { r => r.people }))
+    assert hundredths(widths(on_names).view_of()[0..4]) == [20.0, 18.26, 8.16, 5.0]
+    assert texts(on_names.shapes, .Left) == ["Size", "10", "50"]
+    assert hundredths(example_widths(on_names)) == [8.16, 18.26]
+    // The row is as tall as the circle of 50, between the margin and the gap above the plot.
+    assert hundredths([on_names.plot.top]) == [46.26]
+}
+
+test "a chart without room for all example circles shows the largest, or none and a warning" {
+    let none: Vec<str> = []
+    let gone: Vec<str> = ["legend: sizes left out, because there is no room for them"]
+    let sized = redplot.new().bubble([town(0.0, 0.0, 1000.0), town(1.0, 1.0, 40.0)], { r => r.x }, { r => r.y }, { r => r.people })
+    let flat = redplot.new().bubble([town(0.0, 0.0, 0.0), town(1.0, 1.0, 0.0)], { r => r.x }, { r => r.y }, { r => r.people })
+    let crowd = [town(i.to_f64(), 20.0 + (i * 37 % 60).to_f64(), 40.0) for i in 0..40u64]
+    let crowded = redplot.new().bubble(crowd, { r => "t${r.x}" }, { r => r.y }, { r => r.people }, horizontal: true)
+    let cases: Vec<(redplot.Chart, f64, f64, Vec<str>, Vec<str>)> = [
+        (sized.clone().z_axis(title: "Population"), 640.0, 320.0, ["Population", "20", "200", "1000"], none.clone()),
+        (sized.clone().z_axis(title: "Population"), 260.0, 320.0, ["Population", "200", "1000"], none.clone()),
+        (sized.clone().z_axis(title: "Population"), 120.0, 320.0, none.clone(), gone.clone()),
+        (sized.clone(), 640.0, 100.0, none.clone(), gone.clone()),
+        (sized.z_axis(max: .Some(1e9)), 640.0, 320.0, none.clone(), none.clone()),
+        (crowded, 640.0, 320.0, none.clone(), gone.clone()),
+        (flat, 640.0, 320.0, none.clone(), none.clone()),
+    ]
+    for (c, w, h, shown, warnings) in cases {
+        let s = c.scene(w, h, redplot.light(), redplot.estimate)
+        assert texts(s.shapes, .Left) == shown
+        assert s.warnings == warnings
+        assert (s.svg() == c.clone().legend(false).scene(w, h, redplot.light(), redplot.estimate).svg()) == (shown.len() == 0)
+    }
 }
 
 test "a layer that mixes plain, boxed and z targets keeps each target's rows and size" {

@@ -8,6 +8,12 @@
 
 It takes four functions: x, y, and the size. Use [`z_axis`](../guides/axes#values-off-the-axes) to give the sizes a title, a format, a unit or a common `max`.
 
+## Reading the sizes
+
+Above the plot, up to three hollow grey circles show what an area means, each with its value: `People ○ 50M ○ 200M ○ 1000M`. An example circle is exactly as large as a bubble of that value. The values are round numbers up to the largest size in the data.
+
+Examples too small to tell from the smallest dot are left out, and so are those that `decimals` would round, unless that leaves none. A narrow chart leaves out the small ones first. If there is no room for any, the row is gone and the chart has a [warning](../guides/missing-data#warnings).
+
 ## Options
 
 | Option | Meaning | Without it |
@@ -28,5 +34,5 @@ Bubbles have no lines and do not stack, so `place`, `step` and `dash` are ignore
 - A missing size (`.None`) draws nothing and gives no warning. A negative size is skipped with a warning and does not stretch the axes.
 - Circles are drawn largest first across all bubble layers, with a thin ring in the page's colour around filled shapes so overlapping ones stay apart.
 - The pointer picks the smallest circle under it, and otherwise the one whose edge is nearest. The tooltip shows both y and the size.
-- `.legend(false)` also hides the line that states the largest size.
+- `.legend(false)` also hides the example circles.
 - Either x or y can use a [logarithmic scale](../guides/axes#logarithmic-scale) with `log: true` (`z_axis` cannot).

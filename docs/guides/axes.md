@@ -48,7 +48,7 @@ A function that returns a constant needs its type: write `{ r => 4.0f64 }`, not 
 
 <<< ../../demo/src/docs.blood#z-axis
 
-- `title`, `format`, `prefix`, `suffix` and `decimals` shape the colour strip or size line below the legend, cell numbers, the total in a donut, tooltips and the description.
+- `title`, `format`, `prefix`, `suffix` and `decimals` shape the colour strip or example circles below the legend, cell numbers, the total in a donut, tooltips and the description.
 - `min` and `max` widen a heatmap's colour scale; `max` widens a bubble chart's size scale so two charts can share one.
 - `ticks`, `log`, `utc_offset`, `date_format`, `min` on a bubble chart, `min` and `max` on a pie, or any `z_axis` setting on a chart without colours, sizes or slices, are ignored with a [warning](./missing-data#warnings).
 
