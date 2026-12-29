@@ -24,3 +24,8 @@ Add `horizontal: true` to a bar layer. The x values then run down the left side,
 - The bars of a group run downwards in the order of the layers, and those of a stack to the right.
 - Range bars, histograms, lines, areas, range bands, dots and bubbles take `horizontal: true` as well.
 - Names on the left take at most half of the chart's width. The start of a longer one is cut off.
+
+## Check before you publish
+
+- The rows are [sorted](../guides/sorting-and-other#largest-first), unless the categories have an order of their own.
+- No name is cut off at the left.

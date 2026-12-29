@@ -73,3 +73,9 @@ With `place: .Percent`, every bar is a stack of the same height, and each part s
 - Without `place`, two bar layers overlap, and only colour tells them apart.
 - With numbers or dates as x, bars are as wide as the smallest gap between two of them allows.
 - To mark a goal, a range or an event across the chart, see [Reference lines](../guides/reference-lines).
+
+## Check before you publish
+
+- The categories are in an order that helps, such as [largest first](../guides/sorting-and-other#largest-first).
+- Layers that should be compared use `place`, so that none hides another.
+- With shares of 100%, the totals are gone. Show them elsewhere if they differ a lot.

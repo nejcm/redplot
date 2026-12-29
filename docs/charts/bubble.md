@@ -36,3 +36,8 @@ Bubbles have no lines and do not stack, so `place`, `step` and `dash` are ignore
 - The pointer picks the smallest circle under it, and otherwise the one whose edge is nearest. The tooltip shows both y and the size.
 - `.legend(false)` also hides the example circles.
 - Either x or y can use a [logarithmic scale](../guides/axes#logarithmic-scale) with `log: true` (`z_axis` cannot).
+
+## Check before you publish
+
+- The reader only has to see which is much larger. Areas are hard to compare closely.
+- Charts that are read side by side have the same `z_axis(max: ...)`.

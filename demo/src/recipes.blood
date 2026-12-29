@@ -1,0 +1,21 @@
+// The documentation's recipes. `docs/guides/sorting-and-other.md` includes the regions.
+namespace demo.recipes
+
+// #region rows
+struct Browser { name: str, visits: f64 }
+// #endregion rows
+
+fn largest_first(mut rows: Vec<Browser>) -> redplot.Chart {
+    // #region sort
+    rows.sort_by_key { r => -r.visits }
+    redplot.new().bar(rows, { r => r.name.clone() }, { r => r.visits }, name: "Visits", horizontal: true)
+    // #endregion sort
+}
+
+fn small_as_other(mut rows: Vec<Browser>) -> redplot.Chart {
+    // #region other
+    rows.sort_by_key { r => -r.visits }
+    let total = rows.fold(0.0f64, { sum, r => sum + r.visits })
+    redplot.new().pie(rows, { r => if r.visits < total * 0.05 { "Other" } else { r.name.clone() } }, { r => r.visits })
+    // #endregion other
+}

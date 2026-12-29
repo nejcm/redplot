@@ -36,3 +36,8 @@ Pies work best for a few parts of one whole whose shares are far apart. Prefer a
 - Zero rows draw no slice and cannot be selected, but stay in the legend as `0%`. Negative values are skipped with a [warning](../guides/missing-data#warnings), and `.None` adds nothing.
 - A pie has no axes and cannot share its chart with other chart types. Two `.pie` calls combine into one circle.
 - A slice thinner than its separating outline disappears under it, while staying in the legend, tooltips and keyboard navigation.
+
+## Check before you publish
+
+- The slices are parts of one whole, so their sum means something.
+- There are no more than about five, with [the rest as "Other"](../guides/sorting-and-other#merge-small-values-into-other).

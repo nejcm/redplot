@@ -27,3 +27,8 @@ Dots have no lines, so `step` and `dash` are ignored with a [warning](../guides/
 - Neither axis has to include zero.
 - All dots have the same size. For circles sized by a third number, see [Bubble](./bubble).
 - Either axis can use a [logarithmic scale](../guides/axes#logarithmic-scale) with `log: true`.
+
+## Check before you publish
+
+- Dots do not hide each other. If many share a spot, use a [heatmap](./heatmap) of counts.
+- Both axes have a title with the unit.

@@ -38,3 +38,8 @@ Values are numbers. To count the rows of each day, draw [bars](./bar) and let ev
 - The axis of the values is `x_axis`, and that of the counts `y_axis`.
 - Lines, areas, dots and bars with numbers as x can share the chart.
 - Two histograms in one chart overlap, and only colour tells them apart.
+
+## Check before you publish
+
+- `bin_width` is set if the chart will be compared with another, or drawn again with new data. Without it, the width can change with the data.
+- The `x_axis` title says what is measured, with its unit.

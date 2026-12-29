@@ -34,3 +34,8 @@ A waterfall shows how an amount grows and shrinks from step to step. Each bar st
 - The tooltip shows both values in the order you give them, as in `10 to 40`, or one if they are equal. If every bar of a layer starts at zero, it shows only the other end.
 - A row without one of its two values has no bar.
 - Several rows at the same x keep a bar each. Nothing is added up.
+
+## Check before you publish
+
+- The title or the series name says what the two ends are, such as lowest and highest.
+- In a waterfall, the first bar shows the opening amount, so the steps have something to start from.

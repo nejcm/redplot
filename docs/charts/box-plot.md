@@ -48,3 +48,8 @@ Set `horizontal: true` on the first layer to turn the boxes on their side:
 - Hovering a box shows all five numbers from upper whisker to lower whisker, and clicking it gives every row of that x and series, outliers included. Clicking an outlier gives its own row.
 - Numbers and dates work as x as well. Boxes also take a seat beside `.Grouped` [bars](./bar#side-by-side) in the same chart.
 - Add the box plot after bars that lie at the same place, or it is painted behind them.
+
+## Check before you publish
+
+- Each box stands for enough rows to make quartiles meaningful.
+- The reader knows what a box shows, or the text around the chart says it.
