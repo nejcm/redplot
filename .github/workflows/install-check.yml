@@ -1,0 +1,32 @@
+name: Install check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # What Blood's ui needs to build and draw a window on Linux.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers libxml2-utils
+      - run: scripts/install-blood.sh
+      - run: scripts/install-wgpu.sh
+      - run: scripts/install-check.sh
