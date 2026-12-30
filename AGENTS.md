@@ -37,7 +37,8 @@ Read [TRAPS.md](TRAPS.md) before you change a `.blood` file. It lists what went 
 - `gallery/` (pictures and hover tables) is generated. Never edit it by hand, and accept new pictures only after you looked at them. A picture that changed without being meant to is a bug.
 - `scripts/check-maths.py` follows the rules in `docs/charts/`, never the library's code. Keep it independent.
 - Where a docs page includes a `#region`, its code lives in `demo/`, `candle/` or the README and is compiled. Change it there, and prefer this over typing code into a page.
-- A change that users notice needs its page in `docs/`, a line in [CHANGELOG.md](CHANGELOG.md) and, for a public declaration, `docs/api/`.
+- A change that users notice needs its page in `docs/` and, for a public declaration, `docs/api/`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), and every push to `main` releases what they ask for. The subject of a `feat` or `fix` becomes a line in [CHANGELOG.md](CHANGELOG.md), so write it for users. Never edit the changelog or a version by hand.
 - Never open a window to test. `scripts/look.sh` draws every chart in memory, and a program with a live chart takes `--headless-render out.png --frames 20`.
 - Comments say only what the code cannot: a reason, a link or a trap, in one line. Exported functions get one `///` line, unless the signature says it all.
 - Ask before you add or upgrade a dependency or Blood itself, change a workflow, or do anything public or permanent, such as a tag, a release or a force push.

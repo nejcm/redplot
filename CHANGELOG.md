@@ -1,20 +1,5 @@
 # Changelog
 
-## 0.10.0 (not released yet)
-
-### Added
-
-- A chart with axes that is narrower than 230 px is still drawn, but `warnings` now says that it needs more width.
-
-### Changed
-
-- redplot needs Blood 0.0.27. Text in live charts is smoothed slightly differently.
-
-### Fixed
-
-- Live charts look closer to the SVG: rings thinner than a pixel are no longer too heavy, and the neon glow of box plots, thin rings and narrow slices matches better.
-- With scanlines on, bar labels, slice labels and heatmap numbers are heavier and easier to read.
-
 ## 0.9.0 (2026-12-30)
 
 ### Changed

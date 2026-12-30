@@ -1,8 +1,6 @@
 name: Install check
 
 on:
-  push:
-    branches: [main]
   pull_request:
   schedule:
     - cron: '0 6 * * 1'
@@ -13,7 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: install-check-${{ github.ref }}
+  # The workflow is the caller's, so the weekly run cannot cancel the one in Release.
+  group: install-check-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,10 +30,4 @@ jobs:
           sudo apt-get install -y libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers libxml2-utils
       - run: scripts/install-blood.sh
       - run: scripts/install-wgpu.sh
-      # For a tag, installs from the tag itself, as the README does.
-      - run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            BLOOD_PKG_ALLOW_LOCAL=1 scripts/install-check.sh "file://$PWD" "$GITHUB_REF_NAME"
-          else
-            scripts/install-check.sh
-          fi
+      - run: scripts/install-check.sh

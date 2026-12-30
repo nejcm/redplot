@@ -24,7 +24,7 @@ See [project conventions](AGENTS.md) and [Blood pitfalls](TRAPS.md) when editing
 
 ## Add or change a chart
 
-A custom chart can start with the [candlestick example](docs/guides/custom-layers.md). For a built-in chart, add an example to `demo/src/gallery.blood` and include its region on the chart page. Show the result in light and dark, explain the options and defaults, and record the layout rules. Add a test for the new behaviour, update the API reference for public changes and add a changelog entry for changes users can see.
+A custom chart can start with the [candlestick example](docs/guides/custom-layers.md). For a built-in chart, add an example to `demo/src/gallery.blood` and include its region on the chart page. Show the result in light and dark, explain the options and defaults, and record the layout rules. Add a test for the new behaviour and update the API reference for public changes.
 
 ## Check your change
 
@@ -43,6 +43,18 @@ A custom chart can start with the [candlestick example](docs/guides/custom-layer
 
 The chart designs draw inspiration from TanStack Charts and Apache ECharts.
 
-## Prepare a release
+## Commits and releases
 
-Set the version in both packages, the first heading in [CHANGELOG.md](CHANGELOG.md), the dependency tags and version in [README.md](README.md), and the version in [Get started](docs/get-started.md). Mark the versions since the last tag as released with this one. On the committed checkout on `main`, run `scripts/check-release.sh vX.Y.Z` before tagging. The Release check workflow checks the pushed tag again. When it passes, publish a GitHub release for the tag with the text from the changelog.
+Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `feat: show values on bars` or `fix(ui): keep the tooltip inside the window`. A pull request with any other subject fails its checks. If you squash it, its title becomes the subject, so the title must follow them too.
+
+| Commit | Version | Changelog |
+| --- | --- | --- |
+| `feat` | minor | Added |
+| `fix` | patch | Fixed |
+| `perf`, `revert` | patch | Changed |
+| any type with `!`, such as `feat!`, or a `BREAKING CHANGE:` footer | major, but minor before 1.0.0 | Changed, with the text of the footer |
+| `docs`, `test`, `ci`, `build`, `chore`, `style`, `refactor` | none | none |
+
+Every push to `main` runs the Release workflow. When the checks pass and a commit since the last tag asks for a release, `scripts/release.py` sets the versions, writes the [changelog](CHANGELOG.md) from the commit subjects, pushes the commit and its tag, and publishes the GitHub release. Then the site is deployed. Run `scripts/release.py` to see the next version and its notes without changing anything. If a run fails, run its failed jobs again: that finishes a release that was left half done, and never makes a second one.
+
+Version 1.0.0 is made by hand. Make the same edits as the last release commit, commit them, run `scripts/check-release.sh v1.0.0`, and push the commit and its tag together with `git push --atomic origin main v1.0.0`. The workflow then publishes the GitHub release.
