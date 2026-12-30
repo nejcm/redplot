@@ -1214,7 +1214,8 @@ priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: 
     for i in named {
         if valued && stacks(ways[i]) && (ways[i].place == .Percent || c.bar_values != .Some(.Totals)) { continue }
         let name = c.layers[i].name
-        let width = measure(name, style.label_size, false)
+        let bold = style.scanlines > 0.0 && !ways[i].boxed
+        let width = measure(name, style.label_size, bold)
         let need = turn(p, width + 2.0 * style.bar_label_pad, style.label_line)
         for t in lanes[i].parts {
             let (start, room, near, far) = p.bar(lanes[i], t, style)
@@ -1249,7 +1250,7 @@ priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: 
             let at = turn(p, start + room / 2.0, middle)
             let along = p.stop_px(t.stop)
             if !ways[i].boxed { columns.push(Column { from: out.len(), to: out.len() + 1, lo: along, hi: along, behind }) }
-            out.push(Shape.text(at.x, at.y, name, style.label_size, ink, align: .Center))
+            out.push(Shape.text(at.x, at.y, name, style.label_size, ink, bold: bold, align: .Center))
             break
         }
     }

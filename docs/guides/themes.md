@@ -10,7 +10,7 @@ A style holds the colours and sizes of a chart. You pick one when you make the S
 
 ## Neon
 
-Use `redplot.neon()` for bright marks on a dark page. The marks glow, and faint black lines cross the chart every three pixels. Text and tooltips sit above the lines.
+Use `redplot.neon()` for bright marks on a dark page. The marks glow, and faint black lines cross the chart every three pixels. Text and tooltips sit above the lines. With scanlines on, bar names and values, slice labels and numbers in heatmap cells use a heavier font weight.
 
 Live charts have the same look, with a slightly harder edge to the glow. A line that zigzags a lot can turn off the glow for the whole live chart. Even 200 points can do it if the line crosses most of the plot with each step.
 
@@ -82,7 +82,7 @@ Give `Chart.svg` a second style as `dark`, and one file follows the reader's lig
 
 <<< ../../demo/src/docs.blood#svg-auto
 
-Any two styles work. The second style supplies the dark colours. Glow and scanlines in the first style stay on in both looks. An effect set only in the second style shows only on dark pages. The font, sizes and area opacity stay the same. This picture is such a file:
+Any two styles work. The second style supplies the dark colours. Glow and scanlines in the first style stay on in both looks. An effect set only in the second style shows only on dark pages. The font, sizes and area opacity stay the same. If either style has scanlines, both use the heavier labels so the same text fits. This picture is such a file:
 
 ![Bars of monthly revenue with a line for the goal, in the colours of the reader's setting](../../gallery/bar-line-auto.svg)
 

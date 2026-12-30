@@ -70,3 +70,45 @@ test "neon bubbles keep a darker rim in their own colour even with glow off" {
     assert s.shapes.any({ m => m is .Rect { w, border_ink, .. } && w == 48.0 && border_ink == Rgba { r: 111, g: 78, b: 12 } })
     assert chart.svg(640.0, 320.0, light(), dark: .Some(st)).contains("redplot-stroke-ffffff-6f4e0c")
 }
+
+test "scanlines give mark labels more weight on any base" {
+    for (chart, label) in [
+        (valued(.Stacked, false), "North"),
+        (valued(.Stacked, false).bar_values(), "North 40"),
+        (pie_of(parts([("Only", 3.0)])), "Only 100%"),
+        (grid_of([slot("Mon", "9", 37.0)]), "37"),
+    ] {
+        for (style, heavy) in [(neon(), true), (Theme { scanlines: .Some(0.2) }.style(), true), (Theme { base: .Neon, scanlines: .Some(0.0) }.style(), false)] {
+            let s = chart.scene(640.0, 320.0, style, estimate)
+            assert s.shapes.any({ sh => sh is .Text { text, bold, align, .. } && text == label && align == .Center && bold == heavy })
+        }
+    }
+}
+
+test "a cell number must fit at its drawn weight" {
+    let chart = grid_of([slot("Mon", "9", 37.0)])
+    let s = chart.scene(640.0, 320.0, neon()) { (text: str, size: f64, bold: bool) -> f64 =>
+        if bold && text == "37" { 700.0 } else { estimate(text, size, bold) }
+    }
+    assert !texts(s.shapes, .Center).contains("37")
+}
+
+test "scanlines keep the same slice labels for short and long names" {
+    let chart = pie_of(parts([("GAMMA", 40.0), ("MMWW", 30.0), ("HUMAN", 30.0)]), .{ hole: 0.6 }).legend(true)
+    let long = pie_of(parts([("Subscriptions", 45.0), ("Professional services", 30.0), ("Infrastructure", 25.0)]), .{ hole: 0.5 }).legend(true)
+    for style in [light(), neon()] {
+        let s = chart.scene(640.0, 240.0, style, estimate)
+        assert !texts(s.shapes, .Center).contains("HUMAN")
+        let large = long.scene(640.0, 480.0, style, estimate)
+        assert texts(large.shapes, .Center).contains("Professional services")
+    }
+}
+
+test "bar names and values inside and beyond bars must fit at their drawn weight" {
+    for chart in [valued(.Stacked, false), valued(.Stacked, false).bar_values(stacks: .Parts), valued(.Overlaid, false).bar_values()] {
+        let s = chart.scene(640.0, 320.0, neon()) { (text: str, size: f64, bold: bool) -> f64 =>
+            if bold { 700.0 } else { estimate(text, size, bold) }
+        }
+        assert texts(s.shapes, .Center) == ["A", "B", "C", "D"]
+    }
+}

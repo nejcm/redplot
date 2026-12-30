@@ -37,6 +37,7 @@
 - [Highlighting](./guides/tooltips-and-clicks#highlight-a-series) works only in live charts. Pointing at a legend entry does nothing. The charts on this site do not fade series.
 - [Sparklines](./guides/sparklines) have no tooltip box. Bars and slices still turn paler beside the picked one. Show the picked value beside the chart.
 - Bars and histograms that overlap differ only by colour.
+- With [scanlines](./guides/themes#neon), the heavier labels need more room. A bar name, bar value or cell number that fits without scanlines may no longer fit.
 - A line can run through a [value on a bar](./charts/bar#values-on-bars).
 - A funnel drawn with range bars from `-v/2` to `v/2` shows those two ends instead of the full width `v` with `.bar_values()`.
 - In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.

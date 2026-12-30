@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 (not released yet)
+
+### Fixed
+
+- With scanlines on, bar labels, slice labels and heatmap numbers are heavier and easier to read.
+
 ## 0.9.0 (2026-12-30)
 
 ### Changed
