@@ -372,3 +372,41 @@ test "a value wider than its bin can fit its allowance but leave the plot" {
         assert s.svg() == prepared(chart.clone()).svg()
     }
 }
+
+test "range ends that round to the same text show it once at the destination" {
+    let c = redplot.new().legend(false).y_axis(min: .Some(0.0), max: .Some(20.0), decimals: .Some(0)).bar_values()
+    let mark = Mark.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(10.2), Pos.num(10.1))
+    let target = Target.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(10.2), Pos.num(10.1), [0])
+    let layer = redplot.layer("", .SharedX, [mark], [target]).horizontal()
+    for place in [redplot.Place.Overlaid, redplot.Place.Grouped] {
+        let up = prepared(c.clone().range_bar([10.2f64], { _ => "A" }, { _ => 10.1f64 }, { v => v }, place: place))
+        assert values_of(up, ["A"]) == [("10", 240.0, 103.0)]
+        let flat = prepared(c.clone().add(layer.clone().place(place)))
+        assert values_of(flat, ["A"]) == [("10", 237.0, 112.0)]
+    }
+}
+
+test "a list without usable numbers leaves the normal value on the bar and in the tooltip" {
+    let mark = Mark.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(0.0), Pos.num(40.0))
+    let point = Target.new(At.new(Pos.cat("A", 0.0), Pos.num(40.0)), 0).values([("Low", std.f64.NAN), ("High", std.f64.INFINITY)])
+    for place in [redplot.Place.Overlaid, redplot.Place.Grouped] {
+        let l = redplot.layer("L", .SharedX, [mark.clone()], [point.clone()]).place(place)
+        let s = prepared(redplot.new().add(move l).bar_values())
+        assert hovered(s, 240.0, 100.0) == "A: L 40"
+        assert texts(s.shapes, .Center) == ["40", "A"]
+    }
+}
+
+test "a box with its own list has no bar value but still counts for overlap" {
+    let mark = Mark.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(0.0), Pos.num(40.0))
+    let box = Target.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(0.0), Pos.num(40.0), [0])
+    let layer = redplot.layer("", .SharedX, [mark], [box.values([("Close", 30.0)])])
+    for place in [redplot.Place.Overlaid, redplot.Place.Grouped] {
+        let c = redplot.new().add(layer.clone().place(place))
+        let s = prepared(c.clone().bar_values())
+        assert s.warnings == ["bar values: left out, because there is no room for them"]
+        assert s.svg() == prepared(c).svg()
+    }
+    let over = prepared(one_bar_each().add(move layer).bar_values())
+    assert over.warnings == ["bar values: left out, because bars lie over each other"]
+}

@@ -48,15 +48,21 @@ A mark is one thing to draw:
 
 A target is a place that can be selected, together with the number of its row. Add one for each row, also for rows without a value, with `Pos.missing()` as their y. Then a selection stays on the same row when the data changes.
 
-`Target.new(at, row)` is a target at one point. Add `.z(pos)` for a bubble or a cell, so that its size or value appears in the tooltip and sets its pick radius or colour. For a slice, give `Target.new` the slice's name as x (`Pos.cat`) and its value as y (`Pos.num`). `Target.box(x0, x1, y0, y1, rows)` covers a box and can stand for several rows, as a bin of a histogram does. Its dot is halfway between `x0` and `x1`, at `y1`. The tooltip gives both ends along x if they are different numbers or times, and both along y (once if they are equal) if any target of the layer starts away from zero. Add `.values(named)` to list named numbers in the tooltip in place of the value at the target's dot, as box plots and candlesticks do. With `.SharedX` they are listed, without the name of their layer, together with the values of other layers at the same x.
+`Target.new(at, row)` is a target at one point. Add `.z(pos)` for a bubble or a cell, so that its size or value appears in the tooltip and sets its pick radius or colour. For a slice, give `Target.new` the slice's name as x (`Pos.cat`) and its value as y (`Pos.num`).
+
+`Target.box(x0, x1, y0, y1, rows)` covers a box and can stand for several rows, as a bin of a histogram does. Its dot is halfway between `x0` and `x1`, at `y1`. The tooltip gives both ends along x if they are different numbers or times, and both along y (once if they read the same) if any target of the layer starts away from zero.
+
+Add `.values(named)` to list named numbers in the tooltip in place of the value at the target's dot, as box plots and candlesticks do. With `.SharedX` they are listed, without the name of their layer, together with the values of other layers at the same x.
 
 `Pick` says how the pointer finds targets: `.SharedX` by x only, as bars and lines do, `.Nearest` in both directions, as dots do, or `.Inside` for a cell, slice or box that contains the pointer. On a grid (category y), arrow keys step along the row or column across all `.Inside` layers; on a pie, they go round the circle; on a numeric y axis, `.Inside` boxes use the usual arrow keys.
 
 With `.SharedX`, boxes turn paler when another x is picked, as [bars](./tooltips-and-clicks#what-the-pointer-changes) do, and so do paths that stay at one x, such as the thin line of a candle. With `.Nearest` and `.Inside` nothing turns paler.
 
-For [`.bar_values()`](../charts/bar#values-on-bars) on an overlaid layer of boxes, a `Target.new` point must match the box at the same index. That box must run from zero to the point’s value and span the whole category (or have the point’s number or time at both x ends). For any other bar, use `Target.box` or redplot leaves out all bar values and warns you.
+[`.bar_values()`](../charts/bar#values-on-bars) skips targets whose tooltip lists named numbers. If every bar target has such a list, you get the “no room” warning. A list with no usable numbers leaves the usual tooltip and bar value.
 
-redplot skips targets with their own list of numbers. If all bar targets have such a list, you get the “no room” warning.
+To show a value on an overlaid bar, a `Target.new` point must match the box at the same index. The box must run from zero to the point's value. It must span the whole category or have the point's number or time at both x ends. For any other bar, use `Target.box` or redplot leaves out all bar values with a warning.
+
+Use `Target.box` to keep values off overlaid boxes that would otherwise have no target or a `Target.new` point with its own list.
 
 ## Place
 

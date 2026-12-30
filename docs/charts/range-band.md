@@ -28,7 +28,7 @@ Range bands always overlap, so `place` other than `.Overlaid` is ignored with a 
 - The fill is equally strong everywhere. It does not fade as a plain [area](./area) does.
 - The y axis does not have to include zero.
 - A missing `from` or `to` splits the band. A single point between gaps shows both ends as dots.
-- `from` may be above `to`. The tooltip keeps the order you give them, as in `48.4 to 66.2`, or one value if both are equal, and the hover dot sits on `to`. If every point of a band starts at zero, it shows only `to`.
+- `from` may be above `to`. The tooltip keeps the order you give them, as in `48.4 to 66.2`, or one value if both read the same, and the hover dot sits on `to`. If every point of a band starts at zero, it shows only `to`.
 - Over bars, the band's lines get the same outline in the page's colour as other lines.
 
 ## Check before you publish

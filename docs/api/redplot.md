@@ -272,7 +272,7 @@ The options of `x_axis`, `y_axis` and `z_axis`. One that the axis cannot use is 
 - `ticks`: about how many ticks to draw, up to 50. 0 leaves it to the chart.
 - `log`: uses a logarithmic scale on a number axis whose layers do not start at zero. See [Logarithmic scale](../guides/axes#logarithmic-scale).
 - `utc_offset`: the time zone of a time axis, in seconds east of UTC.
-- `format`, `prefix`, `suffix`, `decimals`: how the axis writes its numbers, also in tooltips, in the description and on bars for the y axis. A 100% stack always shows shares on its bars. `decimals` fixes how many digits follow the decimal mark, up to 10. See [Numbers](../guides/axes#numbers).
+- `format`, `prefix`, `suffix`, `decimals`: how the axis writes numbers on its labels, in tooltips and in the description. The y axis also formats values on bars, except shares in a 100% stack. `decimals` fixes how many digits follow the decimal mark, up to 10. See [Numbers](../guides/axes#numbers).
 - `date_format`: writes the dates of a time axis by a pattern such as `"%Y-%m-%d"`. See [Date formats](../guides/axes#date-formats).
 
 ### Format

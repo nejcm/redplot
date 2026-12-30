@@ -74,16 +74,16 @@ Call `.bar_values()` once for the whole chart. The numbers use the same format a
 
 <<< ../../demo/src/gallery.blood#bar-values
 
-- A value stands beyond the end of its bar, past the cap of an error bar. Zero goes on the positive side. This also works for groups, horizontal bars and histograms.
-- A range bar shows both ends, once if they are equal. If every bar in the layer starts at zero, only the other end is shown.
-- With `stacks: .All` (the default), a stack shows each value inside its part and the total beyond the bar. Positive and negative parts have separate totals.
-- Set `stacks: .Parts` for just the parts or `stacks: .Totals` for just the totals. In a small chart, try `.Totals` for a quieter picture when few parts have room for their values.
-- With any of these settings, a 100% stack shows signed shares to the nearest tenth of a percent, without totals. The setting has no effect on other bars.
-- A part too small for its value stays blank. The series name goes before the first value with room for both. With `.Totals`, names stay where they were. In a group the name stays inside a bar or is left out.
-- The axis grows to make room, even past a limit you set. If the bars overlap, a value beyond a bar does not fit, or no value fits at all, the chart leaves out all values and tells you why in `warnings`.
-- A chart with other marks alone warns that it has no bars. An empty chart or a sparkline ignores the call without a warning.
+- The value goes beyond the end of the bar, past any error cap. Zero goes on the positive side. This works for groups, horizontal bars and histograms too.
+- A [range bar](./range-bar) shows both ends. Only the `to` end gets a value if both ends read the same after formatting or every bar in the layer starts at zero.
+- By default (`stacks: .All`), a stack shows each value inside its part and the total beyond the bar. Positive and negative parts have separate totals. Choose `stacks: .Parts` for parts alone or `stacks: .Totals` for totals alone.
+- A 100% stack always shows signed shares to the nearest tenth of a percent, without totals. The `stacks` option has no effect outside ordinary stacks.
 
-With many bars side by side, the numbers often have too little room. Try `format: .Compact` or fewer `decimals` on `y_axis`.
+A part too small for its value stays blank. The series name goes before the first value with room for both. With `.Totals`, names stay where they were. In a group the name stays inside a bar or is left out.
+
+The axis grows to make room, even past a limit you set. The chart leaves out all values and tells you why in `warnings` if bars overlap, if a value beyond a bar does not fit or if no value fits at all. Try `.Totals` for a crowded stack, or shorten numbers with `format: .Compact` or fewer `decimals` on `y_axis`.
+
+A chart with only other kinds of marks warns that it has no bars. An empty chart or a sparkline ignores the call without a warning.
 
 ## Good to know
 

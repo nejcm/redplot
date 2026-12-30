@@ -296,7 +296,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
 
     let rows: Vec<(str, Look, str)> = []
     let noise = y_noise(s.plot)
-    let listed = ser.pick != .SharedX && lists(own)
+    let listed = ser.pick != .SharedX && own is .Some(t) && lists(t.values)
     if ser.pick == .SharedX {
         for i in 0..s.series.len() {
             if s.series[i].pick != .SharedX { continue }
@@ -372,11 +372,11 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     .Some(Hover { under: move under, over: move over, text: move text, changed: move changed })
 }
 
-priv fn lists(own: Option<view Placed>) -> bool { own is .Some(t) && t.values.any({ p => usable(p.1) }) }
+priv fn lists(values: [(str, f64)]) -> bool { values.any({ p => usable(p.1) }) }
 
 priv fn Scene.add_rows(s: redplot.Scene, mut rows: Vec<(str, Look, str)>, i: u64, j: u64, noise: f64) {
     let ser = s.series[i]
-    if lists(ser.placed.get_view(j)) && ser.placed.get_view(j) is .Some(t) {
+    if ser.placed.get_view(j) is .Some(t) && lists(t.values) {
         for (name, v) in t.values { if usable(v) { rows.push((name.clone(), ser.look.clone(), said(v, noise, s.plot.y_format, s.plot.numbers, s.plot.y_from))) } }
         return
     }

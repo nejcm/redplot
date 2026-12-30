@@ -36,7 +36,7 @@ priv fn bar_texts(p: Plot, c: redplot.Chart, e: Extent, looks: [Look], style: re
                 let t = l.targets[j]
                 if target_fault(t, p.kind, p.y_kind) != .Fine { continue }
                 let .Num(v) = t.at.y else { continue }
-                let own = t.bounds is .Some(b) && b.view().values.len() > 0
+                let own = t.bounds is .Some(b) && lists(b.view().values)
                 if own && t.bounds is .Some(b) && b.view().point { listed = true; continue }
                 let (x0, x1, from): (redplot.Pos, redplot.Pos, f64) = if t.bounds is .Some(b) && !b.view().point {
                     (b.view().x0.clone(), b.view().x1.clone(), if b.view().from is .Num(n) { n } else { 0.0 })
@@ -62,7 +62,7 @@ priv fn bar_texts(p: Plot, c: redplot.Chart, e: Extent, looks: [Look], style: re
             let bar = boxes.len()
             boxes.push(box_between(start, start + width, near, far))
             let .Some(j) = t.target else { continue }
-            if l.targets[j].bounds is .Some(bounds) && bounds.view().values.len() > 0 { continue }
+            if l.targets[j].bounds is .Some(bounds) && lists(bounds.view().values) { continue }
             let base = BarText { level: (near + far) / 2.0, middle: start + width / 2.0, bar, lo: at, hi: at, ink: plain }
             if way.place == .Grouped {
                 if !add_ends(mut out, p, t.from, t.to, range_start(l.targets[j], way), e.errors[i], j, width, base, style, measure) { return ([], NO_BAR_ROOM) }
@@ -91,8 +91,8 @@ priv fn bar_texts(p: Plot, c: redplot.Chart, e: Extent, looks: [Look], style: re
         let box = boxes[s.bar]
         let base = BarText { middle: (box.left + box.right) / 2.0, bar: s.bar, lo: at, hi: at, ink: style.text }
         let width = box.right - box.left
-        if s.low < 0.0 && !add_end(mut out, p, s.low, s.low, -1.0, 0.0, width, base, style, measure) { return ([], NO_BAR_ROOM) }
-        if (s.high > 0.0 || s.low == 0.0) && !add_end(mut out, p, s.high, s.high, 1.0, 0.0, width, base, style, measure) { return ([], NO_BAR_ROOM) }
+        if s.low < 0.0 && !add_end(mut out, p, value_of(p, s.low), s.low, -1.0, 0.0, width, base, style, measure) { return ([], NO_BAR_ROOM) }
+        if (s.high > 0.0 || s.low == 0.0) && !add_end(mut out, p, value_of(p, s.high), s.high, 1.0, 0.0, width, base, style, measure) { return ([], NO_BAR_ROOM) }
     }
     if (listed || boxes.len() > 0) && out.texts.len() == 0 { return ([], NO_BAR_ROOM) }
     let why = bar_collision(p, out.texts, boxes, style)
@@ -113,12 +113,15 @@ priv fn add_ends(mut out: BarLabels, p: Plot, from: f64, v: f64, start: Option<f
         gap = style.error_width / 2.0
         break
     }
-    if start is .Some(n) && n != v && !add_end(mut out, p, n, from, -side, 0.0, room, base, style, measure) { return false }
-    add_end(mut out, p, v, end, side, gap, room, base, style, measure)
+    let text = value_of(p, v)
+    if start is .Some(n) {
+        let first = value_of(p, n)
+        if first != text && !add_end(mut out, p, move first, from, -side, 0.0, room, base, style, measure) { return false }
+    }
+    add_end(mut out, p, move text, end, side, gap, room, base, style, measure)
 }
 
-priv fn add_end(mut out: BarLabels, p: Plot, v: f64, end: f64, side: f64, gap: f64, room: f64, base: BarText, style: redplot.Style, measure: (str, f64, bool) -> f64) -> bool {
-    let text = value_of(p, v)
+priv fn add_end(mut out: BarLabels, p: Plot, move text: str, end: f64, side: f64, gap: f64, room: f64, base: BarText, style: redplot.Style, measure: (str, f64, bool) -> f64) -> bool {
     let width = measure(text, style.label_size, false)
     let need = turn(p, width + 2.0 * style.bar_label_pad, style.label_line).y
     let across = turn(p, width + style.bar_label_pad, style.label_line).x
