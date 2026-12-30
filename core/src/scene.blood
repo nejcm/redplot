@@ -69,7 +69,7 @@ pub fn Scene.glow(s: redplot.Scene, i: u64) -> Option<redplot.Glow> {
     let (softness, page) = (s.style.glow_softness, s.style.background)
     let share: f64 = match s.shapes[i] {
         .Rect { w, h, fill, border, border_ink, .. } => {
-            if border > 0.0 && border_ink != page && opacity(border_ink) == 1.0 { lit(border, softness) }
+            if border > 0.0 && border_ink != page && opacity(border_ink) == 1.0 && border_ink != mix(fill, s.style.bubble_rim, page) { lit(border, softness) }
             else if fill == page || opacity(fill) < 1.0 { 0.0 }
             else { lit(w, softness) * lit(h, softness) }
         }

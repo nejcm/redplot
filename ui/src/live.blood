@@ -124,18 +124,21 @@ priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -
         if starts.is_empty() || (i > 0 && shapes[i - 1] is .Path { ink, .. } && ink == page && shapes[i] is .Path { .. } && starts.len() < MOST_GROUPS) {
             starts.push((i, out.len()))
         }
+        let hole: u64 = 0
         let lit_box_border = false
         let (pts, ink, half, closed): (Vec<redplot.Pt>, redplot.Rgba, f64, bool) = match shapes[i] {
             .Path { pts, ink, width, .. } => (pts.clone(), ink, width / 2.0, false)
             .Rect { x, y, w, h, fill, radius, border, border_ink } => {
-                // A page-coloured border hides the first part of the fill's glow.
-                let inset = if border_ink == page { std.f64.min(border, std.f64.min(w, h) / 2.0) } else { 0.0 }
-                let lit_border = border > 0.0 && border_ink != page && border_ink.a >= 1.0
+                // A bubble's rim is closer to the page than its fill. A box or hollow dot is the other way round.
+                let lit_border = border > 0.0 && border_ink.a >= 1.0 && contrast(border_ink, page) > contrast(fill, page)
+                let inset = if lit_border { 0.0 } else { std.f64.min(border, std.f64.min(w, h) / 2.0) }
                 lit_box_border = lit_border && fill != page
                 let ink = if lit_border { border_ink } else { fill }
                 (outline(x + inset, y + inset, w - 2.0 * inset, h - 2.0 * inset, radius - inset), ink, 0.0, true)
             }
             .Area { upper, lower, fill, .. } => {
+                // A whole pie has no radial sides to light.
+                if upper.len() > 2 && upper[0] == upper[upper.len() - 1] && lower.len() == upper.len() && lower[0] == lower[lower.len() - 1] { hole = upper.len() }
                 let ring = upper.clone()
                 for k in 0..lower.len() { ring.push(lower[lower.len() - 1 - k]) }
                 (move ring, fill, 0.0, true)
@@ -147,13 +150,21 @@ priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -
         let near = tint(redplot.Rgba { a: opacity.to_f32(), ..ink }, page)
         for k in 0..pts.len() {
             if k == 0 && !closed { continue }
+            if hole > 0 && (k == 0 || k == hole) { continue }
             let prev = if k == 0 { pts.len() - 1 } else { k - 1 }
             covered += std.f64.hypot(pts[k].x - pts[prev].x, pts[k].y - pts[prev].y) * g.reach * (if closed { 1.0 } else { 2.0 })
         }
         if covered > MOST_GLOW * s.w * s.h { return ([], []) }
-        add_strip(mut out, pts, closed, half, g.reach, near)
+        if hole > 0 {
+            add_strip(mut out, pts.view_of()[0..hole], true, half, g.reach, near)
+            add_strip(mut out, pts.view_of()[hole..pts.len()], true, half, g.reach, near, true)
+        } else { add_strip(mut out, pts, closed, half, g.reach, near) }
     }
     (move out, move starts)
+}
+
+priv fn contrast(ink: redplot.Rgba, page: redplot.Rgba) -> f64 {
+    std.f64.abs(ink.r.to_f64() - page.r.to_f64()) + std.f64.abs(ink.g.to_f64() - page.g.to_f64()) + std.f64.abs(ink.b.to_f64() - page.b.to_f64())
 }
 
 // Clockwise on the screen, from the top left.
@@ -171,7 +182,7 @@ priv fn outline(x: f64, y: f64, w: f64, h: f64, radius: f64) -> Vec<redplot.Pt> 
     out
 }
 
-priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: bool, half: f64, reach: f64, near: ui.Color) {
+priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: bool, half: f64, reach: f64, near: ui.Color, inward: bool = false) {
     let pts: Vec<redplot.Pt> = []
     // Two arcs of a circle can meet a rounding error apart, with a spurious normal between them.
     for p in line {
@@ -198,7 +209,7 @@ priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: b
         normals.push(redplot.Pt { x: (b.y - a.y) / length, y: (a.x - b.x) / length })
         turning += a.x * b.y - b.x * a.y
     }
-    let ways: Vec<f64> = if !closed { [1.0, -1.0] } else if turning > 0.0 { [1.0] } else { [-1.0] }
+    let ways: Vec<f64> = if !closed { [1.0, -1.0] } else if (turning > 0.0) != inward { [1.0] } else { [-1.0] }
     for way in ways {
         // Where each side's strip starts and ends, as directions from its two points.
         let (starts, ends): (Vec<redplot.Pt>, Vec<redplot.Pt>) = (normals.clone(), normals.clone())
@@ -219,7 +230,8 @@ priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: b
                 for (p, q) in [(a, m), (m, b)] { add_corner(mut out, pts[(i + 1) % n], p, q, way, half, reach, near) }
                 continue
             }
-            let share = 1.0 / std.f64.max(1.0 + dot, 0.7)
+            // Shorten the inside of a tight bend before the two strips fold over each other.
+            let share = if !closed { 1.0 / (1.0 + std.f64.abs(dot)) } else { 1.0 / std.f64.max(1.0 + dot, 0.7) }
             let m = redplot.Pt { x: (a.x + b.x) * share, y: (a.y + b.y) * share }
             ends[i] = m
             starts[next] = m
@@ -544,12 +556,15 @@ priv fn rim(pts: [redplot.Pt], i: u64, way: f64, inner: f64) -> (redplot.Pt, red
 
 priv fn add_slice(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], ink: ui.Color, inner: f64) {
     let clear = ui.Color { a: 0.0, ..ink }
-    let outer = rim(upper, 0, 1.0, inner)
-    let hole = rim(lower, 0, -1.0, inner)
+    // A rounded slice is narrowest at its ends.
+    let width = std.f64.hypot(upper[0].x - lower[0].x, upper[0].y - lower[0].y)
+    let inset = std.f64.min(inner, width / 2.0)
+    let outer = rim(upper, 0, 1.0, inset)
+    let hole = rim(lower, 0, -1.0, inset)
     for i in 1..upper.len {
         let ((a, edge), (la, low)) = (outer, hole)
-        outer = rim(upper, i, 1.0, inner)
-        hole = rim(lower, i, -1.0, inner)
+        outer = rim(upper, i, 1.0, inset)
+        hole = rim(lower, i, -1.0, inset)
         let ((b, next), (lb, below)) = (outer, hole)
         if la == lb && i % 2 == 0 {
             out.push(tri(la, b, a, ink, ink, ink, SHARP))

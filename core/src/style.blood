@@ -67,6 +67,7 @@ pub struct Style {
     priv one_way: [redplot.Rgba; 5]
     priv two_ways: [redplot.Rgba; 5]
     priv bubble_radius: f64
+    priv bubble_rim: f64
     priv bubble_share: f64
     priv bubble_least: f64
     priv cell_gap: f64
@@ -194,7 +195,7 @@ priv fn glowing(s: redplot.Style, tip_fill: redplot.Rgba) -> redplot.Style {
         palette: [srgb(0xffae0c, 1.0), srgb(0xff1770, 1.0), srgb(0x22e5ff, 1.0), srgb(0xa855f7, 1.0), srgb(0x39ff88, 1.0), srgb(0xff1918, 1.0)]
         one_way: [srgb(0x3a1230, 1.0), srgb(0x7a1450, 1.0), srgb(0xc9156a, 1.0), srgb(0xff5c9a, 1.0), srgb(0xffd3e4, 1.0)]
         two_ways: [srgb(0xffd08a, 1.0), srgb(0xc77a00, 1.0), srgb(0x3a2c3a, 1.0), srgb(0x128ea3, 1.0), srgb(0x9af3ff, 1.0)]
-        tip_fill, tip_border: srgb(0xff1770, 1.0), tip_text: s.text, tip_muted: s.muted, dimmed: 0.74, glow: 1.0, scanlines: 0.16, ..s.clone()
+        tip_fill, tip_border: srgb(0xff1770, 1.0), tip_text: s.text, tip_muted: s.muted, dimmed: 0.74, bubble_rim: 0.4, glow: 1.0, scanlines: 0.16, ..s.clone()
     }
 }
 
@@ -210,7 +211,7 @@ pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
 // Sizes stay `day`'s, so both lay a chart out alike. A new colour field belongs in this list.
 priv fn recolored(day: redplot.Style, night: redplot.Style) -> redplot.Style {
     Style {
-        palette: night.palette.clone(), one_way: night.one_way, two_ways: night.two_ways, background: night.background, text: night.text, muted: night.muted,
+        bubble_rim: night.bubble_rim, palette: night.palette.clone(), one_way: night.one_way, two_ways: night.two_ways, background: night.background, text: night.text, muted: night.muted,
         grid: night.grid, band: night.band, rule: night.rule, tip_fill: night.tip_fill, tip_border: night.tip_border, tip_text: night.tip_text, tip_muted: night.tip_muted, faded: night.faded, dimmed: night.dimmed,
         glow: if day.glow > 0.0 { day.glow } else { night.glow }, scanlines: if day.scanlines > 0.0 { day.scanlines } else { night.scanlines }, ..day.clone()
     }
@@ -257,6 +258,7 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         one_way: if dark { [srgb(0x362a55, 1.0), srgb(0x5539a0, 1.0), srgb(0x8f61f0, 1.0), srgb(0xb99bf7, 1.0), srgb(0xe9e0fd, 1.0)] } else { [srgb(0xebe3fd, 1.0), srgb(0xc9b4f9, 1.0), srgb(0xa37cf3, 1.0), srgb(0x7443d9, 1.0), srgb(0x43218f, 1.0)] }
         two_ways: if dark { [srgb(0xfdc49c, 1.0), srgb(0xd57a40, 1.0), srgb(0x3a4252, 1.0), srgb(0x4b83dd, 1.0), srgb(0xbcd6fd, 1.0)] } else { [srgb(0x9a3412, 1.0), srgb(0xec8a50, 1.0), srgb(0xdfe0e4, 1.0), srgb(0x6ba0f3, 1.0), srgb(0x1e4fae, 1.0)] }
         bubble_radius: 24.0
+        bubble_rim: 0.0
         bubble_share: 0.08
         bubble_least: 2.5
         cell_gap: 2.0

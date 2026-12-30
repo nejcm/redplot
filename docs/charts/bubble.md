@@ -32,7 +32,7 @@ Bubbles have no lines and do not stack, so `place`, `step` and `dash` are ignore
 - No circle has a radius below 2.5 px, so small and zero values stay visible and selectable.
 - Set `z_axis(max: .Some(...))` to keep circle sizes comparable between charts.
 - A missing size (`.None`) draws nothing and gives no warning. A negative size is skipped with a warning and does not stretch the axes.
-- Circles are drawn largest first across all bubble layers, with a thin ring in the page's colour around filled shapes so overlapping ones stay apart.
+- Circles are drawn largest first across all bubble layers. A thin ring keeps overlapping filled shapes apart. It takes the page's colour in light and dark themes and a darker shade of the bubble in neon.
 - The pointer picks the smallest circle under it, and otherwise the one whose edge is nearest. The tooltip shows both y and the size.
 - `.legend(false)` also hides the example circles.
 - Either x or y can use a [logarithmic scale](../guides/axes#logarithmic-scale) with `log: true` (`z_axis` cannot).

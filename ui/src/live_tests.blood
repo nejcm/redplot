@@ -535,13 +535,14 @@ test "neighbouring pie and donut triangles traverse every shared sharp edge in t
         let tris = redplot.ui.prepare(move chart, 300.0, 300.0, redplot.light(), redplot.ui.estimated()).drawing.tris
         assert tris.len() > 4
         let shared: u64 = 0
-        for i in 1..tris.len() {
-            let prev = sharp_edges(tris[i - 1])
-            let cur = sharp_edges(tris[i])
-            for (p0, p1) in prev {
-                for (q0, q1) in cur {
-                    assert !(p0 == q1 && p1 == q0)
-                    if p0 == q0 && p1 == q1 { shared += 1 }
+        let edges = [sharp_edges(t) for t in tris]
+        for i in 1..edges.len() {
+            for j in 0..i {
+                for (p0, p1) in edges[j] {
+                    for (q0, q1) in edges[i] {
+                        assert !(p0 == q1 && p1 == q0)
+                        if p0 == q0 && p1 == q1 { shared += 1 }
+                    }
                 }
             }
         }
@@ -670,4 +671,31 @@ test "glow leaves room for the markers above a line over bars with errors" {
             if style.background() == redplot.neon().background() { assert d.glow_at.len() == 1 }
         }
     }
+}
+
+test "the solid part of a thin donut stays between its rims" {
+    let rows = [Sale { month: "Only", revenue: 1.0 }]
+    let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue }, hole: 0.995)
+    let tris = redplot.ui.prepare(move chart, 200.0, 200.0, redplot.dark(), redplot.ui.estimated()).drawing.tris
+    let first = tris[0]
+    let (a, b, c) = (pt2(first.a), pt2(first.b), pt2(first.c))
+    assert (b.0 - a.0) * (c.1 - b.1) >= (b.1 - a.1) * (c.0 - b.0)
+}
+
+test "a box border gets full glow and a hollow dot gets two thirds" {
+    let rows = [1.0f64, 2.0, 3.0, 4.0, 5.0]
+    let boxes = redplot.new().box_plot(rows, { _ => "A" }, { x => x })
+    let dots = redplot.new().scatter(rows, { x => x }, { x => x }, marker: .Ring)
+    let charts: Vec<(redplot.Chart, f32)> = [(move boxes, 110.0f32), (move dots, 101.0)]
+    for (chart, strength) in move charts {
+        let live = redplot.ui.prepare(move chart, 400.0, 200.0, redplot.neon(), redplot.ui.estimated())
+        assert std.f32.round(std.simd.f16x4.to_array(live.drawing.glow[0].ink_a)[3].to_f32() * 1000.0) == strength
+    }
+}
+
+test "the neon glow keeps the bubble's bright fill" {
+    let rows = [1.0f64]
+    let chart = redplot.new().bubble(rows, { x => x }, { x => x }, { x => x })
+    let live = redplot.ui.prepare(move chart, 640.0, 320.0, redplot.neon(), redplot.ui.estimated())
+    assert on_neon(live.drawing.glow[0].ink_a) == [88u8, 59, 15]
 }

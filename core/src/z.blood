@@ -81,7 +81,10 @@ priv fn add_bubbles(mut out: Vec<redplot.Shape>, c: redplot.Chart, p: Plot, look
         // A square of the same area as the circle.
         let size = if looks[i].marker is .Square | .Frame { r * std.f64.sqrt(std.f64.PI) / 2.0 } else { r }
         let m = marker(px, looks[i], style, .Some(size))
-        if !(looks[i].marker is .Ring | .Frame) && m is .Rect { x, y, w, h, fill, radius, .. } { m = Shape.rect(x, y, w, h, fill, radius: radius, border: style.band_line, border_ink: .Some(style.background)) }
+        if !(looks[i].marker is .Ring | .Frame) && m is .Rect { x, y, w, h, fill, radius, .. } {
+            let rim = mix(fill, style.bubble_rim, style.background)
+            m = Shape.rect(x, y, w, h, fill, radius: radius, border: style.band_line, border_ink: .Some(rim))
+        }
         out.push(move m)
     }
 }

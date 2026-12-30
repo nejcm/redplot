@@ -154,3 +154,11 @@ test "only the dark media rule switches on the second style's neon effects" {
     let both = c.svg(400.0, 200.0, neon(), dark: .Some(dark()))
     assert both.contains("<g filter=\"url(#$id)\"") && !both.contains("display=\"none\"")
 }
+
+test "a glow shown only at night skips the night page colour and lights the day page colour" {
+    let rows = [1.0f64, 2.0]
+    let white = redplot.new().line(rows, { x => x }, { x => x }, color: .Some(light().background()))
+    let black = redplot.new().line(rows, { x => x }, { x => x }, color: .Some(neon().background()))
+    assert white.svg(400.0, 200.0, light(), dark: .Some(neon())).contains("<g class=\"redplot-glow")
+    assert !black.svg(400.0, 200.0, light(), dark: .Some(neon())).contains("<g class=\"redplot-glow")
+}

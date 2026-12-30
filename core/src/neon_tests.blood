@@ -61,3 +61,12 @@ test "scanlines sit just under the texts and a pick still changes the other bar 
         }
     }
 }
+
+test "neon bubbles keep a darker rim in their own colour even with glow off" {
+    let chart = towns([town(1.0, 1.0, 100.0)])
+    let page = Rgba { r: 15, g: 14, b: 12 }
+    let st = Theme { base: .Neon, background: .Some(page), glow: .Some(0.0) }.style()
+    let s = chart.scene(640.0, 320.0, st, estimate)
+    assert s.shapes.any({ m => m is .Rect { w, border_ink, .. } && w == 48.0 && border_ink == Rgba { r: 111, g: 78, b: 12 } })
+    assert chart.svg(640.0, 320.0, light(), dark: .Some(st)).contains("redplot-stroke-ffffff-6f4e0c")
+}

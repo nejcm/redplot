@@ -19,7 +19,7 @@
 - Pointing at a bar or a slice, or picking it with the arrow keys, turns the others paler. Bars no longer get a stripe behind them, and slices no longer get an outline. With `highlight: true`, series fade instead.
 - The label of the picked place on the x axis turns bold.
 - Tooltips have the colour of the text, with a soft shadow. Values are bold and the title is grey.
-- Pie slices are separated only along the sides they share, without an outline around the pie.
+- Pie slices are separated only along the sides they share, without an outline around the pie. Live charts smooth both edges of a doughnut, even on very thin rings.
 
 ## 0.6.0 (not released yet)
 

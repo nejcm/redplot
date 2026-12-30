@@ -18,16 +18,16 @@
 <rect x="32.1" y="113" width="595.9" height="1" fill="#23161f"/>
 <filter id="redplot-glow-0_66-0_36-640-320" filterUnits="userSpaceOnUse" x="0" y="0" width="640" height="320" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5"/><feComponentTransfer result="0"><feFuncA type="linear" slope="0.66"/></feComponentTransfer><feGaussianBlur in="SourceGraphic" stdDeviation="6"/><feComponentTransfer result="1"><feFuncA type="linear" slope="0.36"/></feComponentTransfer><feMerge><feMergeNode in="1"/><feMergeNode in="0"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <g filter="url(#redplot-glow-0_66-0_36-640-320)">
-<rect x="206.42" y="120.94" width="47" height="47" rx="23.5" fill="#ffae0c" stroke="#0b0710" stroke-width="1"/>
-<rect x="79.22" y="165.8" width="46.97" height="46.97" rx="23.48" fill="#ffae0c" stroke="#0b0710" stroke-width="1"/>
-<rect x="145.6" y="165.72" width="20.22" height="20.22" rx="10.11" fill="#ffae0c" stroke="#0b0710" stroke-width="1"/>
-<rect x="63.14" y="248.79" width="15.52" height="15.52" fill="#22e5ff" stroke="#0b0710" stroke-width="1"/>
-<rect x="488.32" y="110.89" width="13.28" height="13.28" rx="6.64" fill="#ffae0c" stroke="#0b0710" stroke-width="1"/>
-<rect x="33.4" y="197.04" width="11.4" height="11.4" fill="#22e5ff" stroke="#0b0710" stroke-width="1"/>
-<rect x="160.91" y="174.91" width="10.82" height="10.82" fill="#22e5ff" stroke="#0b0710" stroke-width="1"/>
+<rect x="206.42" y="120.94" width="47" height="47" rx="23.5" fill="#ffae0c" stroke="#6d4a0e" stroke-width="1"/>
+<rect x="79.22" y="165.8" width="46.97" height="46.97" rx="23.48" fill="#ffae0c" stroke="#6d4a0e" stroke-width="1"/>
+<rect x="145.6" y="165.72" width="20.22" height="20.22" rx="10.11" fill="#ffae0c" stroke="#6d4a0e" stroke-width="1"/>
+<rect x="63.14" y="248.79" width="15.52" height="15.52" fill="#22e5ff" stroke="#146070" stroke-width="1"/>
+<rect x="488.32" y="110.89" width="13.28" height="13.28" rx="6.64" fill="#ffae0c" stroke="#6d4a0e" stroke-width="1"/>
+<rect x="33.4" y="197.04" width="11.4" height="11.4" fill="#22e5ff" stroke="#146070" stroke-width="1"/>
+<rect x="160.91" y="174.91" width="10.82" height="10.82" fill="#22e5ff" stroke="#146070" stroke-width="1"/>
 <rect x="617.77" y="126.58" width="8.81" height="8.81" fill="#0b0710" stroke="#ff1770" stroke-width="1.5"/>
 <rect x="533.45" y="122.59" width="7.84" height="7.84" fill="#0b0710" stroke="#ff1770" stroke-width="1.5"/>
-<rect x="151.83" y="212.3" width="7.77" height="7.77" fill="#22e5ff" stroke="#0b0710" stroke-width="1"/>
+<rect x="151.83" y="212.3" width="7.77" height="7.77" fill="#22e5ff" stroke="#146070" stroke-width="1"/>
 <rect x="481.23" y="118.89" width="6.26" height="6.26" fill="#0b0710" stroke="#ff1770" stroke-width="1.5"/>
 <rect x="407.41" y="146.19" width="5.48" height="5.48" fill="#0b0710" stroke="#ff1770" stroke-width="1.5"/>
 </g>

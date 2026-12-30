@@ -47,14 +47,15 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>, o
         let body: str = ""
         add_shape(mut body, page, s.style, mut defs, class_of(page, page_of(dark), mut rules))
         if s.style.glow > 0.0 && !o.glow { rules.insert(".${glow_id(s)}{filter:url(#${glow_id(s)})}") }
+        let lit = if o.glow { s } else { dark }
         let hidden = s.style.scanlines > 0.0 && !o.scanlines
         if hidden { rules.insert(".redplot-scanlines{display:inline}") }
         for i in 0..s.shapes.len() {
-            add_glow(mut body, s, i, o.glow, mut defs)
+            add_glow(mut body, lit, i, o.glow, mut defs)
             let scan = hidden && s.shapes[i] is .Path { width, dash, .. } && width == s.w && dash == [s.style.scanline, s.style.scanline_gap]
             add_shape(mut body, s.shapes[i], s.style, mut defs, class_of(s.shapes[i], dark.shapes[i], mut rules), scan)
         }
-        add_glow(mut body, s, s.shapes.len(), o.glow, mut defs)
+        add_glow(mut body, lit, s.shapes.len(), o.glow, mut defs)
         if rules.len() > 0 {
             out.push("<style>@media (prefers-color-scheme:dark){")
             for rule in rules.items_view() { out.push(rule) }

@@ -51,9 +51,11 @@ priv fn Round.share(r: Round, x: f64, y: f64) -> f64 {
     if share < 0.0 { share + 1.0 } else { share }
 }
 
-priv fn Round.arc(r: Round, from: f64, to: f64) -> Vec<f64> {
+priv fn Round.arc(r: Round, from: f64, to: f64, disk: bool) -> Vec<f64> {
     let step = std.f64.acos(std.f64.max(1.0 - ARC_ERROR / std.f64.max(r.radius, TINY), 0.0)) / std.f64.PI
     let count = std.f64.min(std.f64.max(if step > 0.0 { std.f64.ceil((to - from) / step) } else { MAX_ARC_STEPS }, 1.0), MAX_ARC_STEPS).to_u64()
+    // A closed fan needs an even number of triangles to alternate the direction of every shared edge.
+    if disk && count % 2 == 1 { count += 1 }
     [from + (to - from) * i.to_f64() / count.to_f64() for i in 0..count + 1]
 }
 
@@ -65,7 +67,7 @@ priv fn ring(r: Round, from: f64, to: f64, inner: f64) -> (Vec<redplot.Pt>, Vec<
     let start = if bend > 0.0 { [bend * (1.0 - std.f64.cos(k.to_f64() / CORNER_STEPS.to_f64() * std.f64.PI / 2.0)) for k in 0..CORNER_STEPS] } else { [] }
     // Both edges use the same angles, or the triangles between them fold over in a live chart.
     let shares = [from + s for s in start]
-    shares.append_move(r.arc(from + bend, to - bend))
+    shares.append_move(r.arc(from + bend, to - bend, inner == 0.0 && to - from == 1.0))
     for k in 0..start.len() { shares.push(to - start[start.len() - 1 - k]) }
     let sides = [std.f64.min(s - from, to - s) * std.f64.TAU for s in shares]
     let upper = [r.point(shares[k], bent(sides[k], r.radius, outer)) for k in 0..shares.len()]
@@ -146,7 +148,11 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             empty = std.f64.min(empty, inner)
             if t.to > t.from {
                 let (upper, lower) = ring(r, t.from, t.to, inner)
-                if !single { gaps.push(Shape.path([r.point(t.from, inner), r.point(t.from, r.radius)], style.background, style.stack_gap)) }
+                if !single {
+                    // At square corners the soft live rim reaches past the end of the gap.
+                    let extra = if r.corner == 0.0 { style.stack_gap / 2.0 } else { 0.0 }
+                    gaps.push(Shape.path([r.point(t.from, std.f64.max(0.0, inner - extra)), r.point(t.from, r.radius + extra)], style.background, style.stack_gap))
+                }
                 columns.push(Column { from: out.len(), to: out.len() + 1, lo: place, hi: place })
                 out.push(Shape.area(move upper, move lower, looks[i].ink))
             }
