@@ -54,9 +54,7 @@ Commit subjects follow [Conventional Commits](https://www.conventionalcommits.or
 | `feat` | minor | Added |
 | `fix` | patch | Fixed |
 | `perf`, `revert` | patch | Changed |
-| any type with `!`, such as `feat!`, or a `BREAKING CHANGE:` footer | major, but minor before 1.0.0 | Changed, with the text of the footer |
+| any type with `!`, such as `feat!`, or a `BREAKING CHANGE:` footer | major | Changed, with the text of the footer |
 | `docs`, `test`, `ci`, `build`, `chore`, `style`, `refactor` | none | none |
 
 Every push to `main` runs the Release workflow. When the checks pass and a commit since the last tag asks for a release, `scripts/release.py` sets the versions, writes the [changelog](CHANGELOG.md) from the commit subjects, pushes the commit and its tag, and publishes the GitHub release. Then the site is deployed. Run `scripts/release.py` to see the next version and its notes without changing anything. If a run fails, run its failed jobs again: that finishes a release that was left half done, and never makes a second one.
-
-Version 1.0.0 is made by hand. Make the same edits as the last release commit, commit them, run `scripts/check-release.sh v1.0.0`, and push the commit and its tag together with `git push --atomic origin main v1.0.0`. The workflow then publishes the GitHub release.

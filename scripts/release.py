@@ -53,10 +53,9 @@ def changes(commits):
 
 def next_version(version, found):
     major, minor, patch = map(int, version.split("."))
-    breaking = any(b for _, b, _ in found)
-    if breaking and major:
+    if any(b for _, b, _ in found):
         return f"{major + 1}.0.0"
-    if breaking or any(section == "Added" for section, _, _ in found):
+    if any(section == "Added" for section, _, _ in found):
         return f"{major}.{minor + 1}.0"
     return f"{major}.{minor}.{patch + 1}"
 
@@ -165,7 +164,8 @@ def test():
         ("0.9.1", ["fix: a", "docs: b"], "0.9.2"),
         ("1.2.3", ["perf: a"], "1.2.4"),
         ("1.2.3", ["revert: a"], "1.2.4"),
-        ("0.9.1", ["fix!: a"], "0.10.0"),
+        ("0.9.1", ["fix!: a"], "1.0.0"),
+        ("0.9.1", ["fix: a\n\nBREAKING CHANGE: b"], "1.0.0"),
         ("1.2.3", ["refactor(core)!: a"], "2.0.0"),
         ("1.2.3", ["fix: a\nWhy.\n\nBREAKING CHANGE: b"], "2.0.0"),
         ("1.2.3", ["fix: a\n\nBREAKING CHANGE:  \n\nb"], "2.0.0"),
