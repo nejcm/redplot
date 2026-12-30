@@ -37,3 +37,8 @@ Pies work best for a few parts of one whole whose shares are far apart. Prefer a
 - A pie has no axes and cannot share its chart with other chart types. Two `.pie` calls combine into one circle.
 - Slices are 2 pixels apart. Their outer corners are round, and in a donut the inner ones too. Small slices get smaller corners, and a single full circle has none.
 - A slice thinner than the gap beside it disappears, while staying in the legend, tooltips and keyboard navigation.
+
+## Check before you publish
+
+- The slices are parts of one whole, so their sum means something.
+- There are no more than about five, with [the rest as "Other"](../guides/sorting-and-other#merge-small-values-into-other).

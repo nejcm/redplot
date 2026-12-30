@@ -1,10 +1,13 @@
 #!/bin/sh
-# Measures hover latency in a headless sway at scale 1 and 1.6667.
+# Times SVG export (not judged), then measures hover latency in a headless sway at scale 1 and 1.6667.
 # Exits 0 only if every run drew the whole chart, has 100 valid samples and a submitted p95 under 16,000 us. Per-move logs land in build/bench_*.log.
 # On macOS it draws in memory at scale 2, only with the moves the program sends itself, and judges the encoded p95 instead.
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
+
+scripts/blood build demo.bench_svg.main --release -o build/bench_svg
+build/bench_svg
 
 if [ "$(uname -s)" = Darwin ]; then
   for run in line scatter heatmap; do scripts/blood build "demo.bench_$run.main" --release -o "build/bench_$run"; done

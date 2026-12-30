@@ -30,3 +30,7 @@ Range bands always overlap, so `place` other than `.Overlaid` is ignored with a 
 - A missing `from` or `to` splits the band. A single point between gaps shows both ends as dots.
 - `from` may be above `to`. The tooltip keeps the order you give them, as in `48.4 to 66.2`, or one value if both are equal, and the hover dot sits on `to`. If every point of a band starts at zero, it shows only `to`.
 - Over bars, the band's lines get the same outline in the page's colour as other lines.
+
+## Check before you publish
+
+- The title or the series name says what the band means, such as a 95% confidence interval or the lowest and highest.

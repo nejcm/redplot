@@ -1,0 +1,22 @@
+namespace demo.recipes
+
+fn browsers() -> Vec<Browser> {
+    [Browser { name: "Edge", visits: 8.0 }, Browser { name: "Opera", visits: 3.0 }, Browser { name: "Chrome", visits: 64.0 }, Browser { name: "Brave", visits: 2.0 }, Browser { name: "Safari", visits: 23.0 }]
+}
+
+fn words(chart: redplot.Chart) -> str { chart.scene(640.0, 320.0, redplot.light(), redplot.estimate).description() }
+
+test "the sorting recipe lists the largest bar first" {
+    assert words(largest_first(mut browsers())) == "Horizontal bar chart. Series: Visits (5 rows). x axis: 0 to 70, y axis: Chrome to Brave."
+}
+
+test "the recipe adds small slices into one Other, after the rest" {
+    assert words(small_as_other(mut browsers())) == "Pie chart. Chrome 64 (64%), Safari 23 (23%), Edge 8 (8%), Other 5 (5%)."
+}
+
+test "values the pie leaves out do not change which slices are small" {
+    let rows = browsers()
+    rows.push(Browser { name: "Refunds", visits: -50.0 })
+    rows.push(Browser { name: "Broken", visits: std.f64.NAN })
+    assert words(small_as_other(mut rows)) == "Pie chart. Chrome 64 (64%), Safari 23 (23%), Edge 8 (8%), Other 5 (5%)."
+}

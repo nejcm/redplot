@@ -1,6 +1,6 @@
 # Performance
 
-How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new tooltip, and the paler bars or the stripe, is ready. SVG export is not timed here.
+How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new tooltip, and the paler bars or the stripe, is ready. And how long [an SVG takes](#svg-export).
 
 ## macOS
 
@@ -13,6 +13,22 @@ Measured on 2026-12-30 at commit `befade9` (0.5.0), with Blood 0.0.25 in a relea
 | Heatmap, 100 × 100 cells | 2.2 to 2.5 | 4.3 to 4.6 | 4.7 to 4.8 | 4.8 to 5.4 | 9.4 to 9.5 |
 
 "Encoded" is when the frame's drawing commands are ready. The last column also waits for the GPU to finish. For the 10,000-point line it is above the 16 ms of a 60 Hz frame.
+
+These times can swing. In later runs at 0.6.0, the encoded p95 of single runs was often several times lower than here, for reasons not checked. Read the table as the slow case.
+
+The glow of the [neon look](./guides/themes#neon) takes more time. In one run before the 0.7.0 release, on the same Mac, the encoded p95 was 11.4 ms for a jagged line of 1,200 points, about the most glow a live chart draws, and 5.2 ms for moving over 120 bars. `scripts/bench.sh` has no neon chart.
+
+## SVG export
+
+Measured on 2026-12-30 at commit `6fdb344` (0.6.0), on the same Mac and with the same build and charts as above. The time of one `Chart.svg` call, which lays the chart out and writes the text. Five runs, 100 calls each after 10 warm-up calls. All times are in milliseconds. Linux is not measured yet.
+
+| Chart | p50 | p95 | Size of the SVG |
+|---|---|---|---|
+| Line, 10,000 points | 0.5 to 0.6 | 0.5 to 1.1 | 48 KB |
+| Scatter, 10,000 points | 2.2 | 2.2 to 2.3 | 746 KB |
+| Heatmap, 100 × 100 cells | 3.0 | 3.0 to 3.1 | 604 KB |
+
+The line's file is small because long lines are [drawn with fewer points](#keeping-charts-fast).
 
 ## Linux
 

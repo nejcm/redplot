@@ -51,3 +51,8 @@ In a stack, the first area decides for all of them, because they share their edg
 - Rows are connected in the order you give them, and a missing value leaves a gap. [Stacked](#stacked) areas do neither.
 - Without `place`, an area fades from its point furthest from zero to clear at zero. Stacked areas do not fade.
 - Without `place`, areas overlap. They are translucent, so you can see one through another.
+
+## Check before you publish
+
+- Overlaid areas are few, two or three, so that each can still be followed.
+- In a stack, no missing value passes for a real zero.

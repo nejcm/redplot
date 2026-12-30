@@ -29,3 +29,8 @@ The same option works on lines and plain areas. The interval sits at the row's x
 - If the value lies outside the interval, redplot draws the ends as given and warns. Check that you gave two ends instead of a distance.
 - Overlapping bars keep one interval per row. When a grouped bar adds up several rows, redplot leaves out their intervals with a warning.
 - Stacks, including 100% stacks, range bars, range bands, box plots and bubbles ignore intervals with a warning. Heatmaps, pies and histograms have no `error_bar` option.
+
+## Check before you publish
+
+- The title or the series name says what the interval means: standard deviation, standard error, confidence interval or range.
+- Every series uses the same kind of interval.

@@ -43,3 +43,8 @@ By default the colour scale runs from the smallest value in the data to the larg
 - `.legend(false)` hides the colour strip above the grid.
 - A heatmap sets the y axis to categories. Adding another built-in chart layer skips its numeric y values with a warning; two `.heatmap` calls share one grid and one colour scale, with the later layer on top where cells overlap.
 - Without numbers in the cells, colour only shows values roughly; rely on the tooltip for six significant digits, or more when the range is narrow.
+
+## Check before you publish
+
+- If zero means something, the colour scale [starts there](#starting-at-zero).
+- Heatmaps that are read side by side have the same `min` and `max` in `z_axis`.

@@ -138,6 +138,26 @@ pub fn run(move chart: redplot.Chart, post: bool) -> u8 needs { ui.WindowHost, s
     if valid == SAMPLES && merged + stray == 0 && percentile(submitted, 95) < LIMIT_US { 0u8 } else { 1u8 }
 }
 
+/// Times SVG export, layout included.
+pub fn time_svg(name: str, chart: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let us: Vec<u64> = []
+    let bytes: u64 = 0
+    for i in 0u64..WARMUP + SAMPLES {
+        let start = std.perf.now_ns()
+        let svg = chart.svg(1000.0, 300.0, redplot.light())
+        if i >= WARMUP { us.push((std.perf.now_ns() - start) / 1000) }
+        bytes = svg.len()
+    }
+    std.sys.Stdio.write_out("$name svg_us p50 p95 max ${spread(us)}, $bytes bytes\n")?
+}
+
+namespace demo.bench_svg
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    demo.bench.time_svg("line", demo.bench.series(false))?
+    demo.bench.time_svg("scatter", demo.bench.series(true))?
+    demo.bench.time_svg("heatmap", demo.bench.grid())?
+}
+
 namespace demo.bench_line
 pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { provide { ui.WindowHost } { demo.bench.run(demo.bench.series(false), true)? } }
 

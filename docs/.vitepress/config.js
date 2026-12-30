@@ -27,7 +27,7 @@ export default defineConfig({
       {
         text: 'Charts',
         items: [
-          page('Overview', '/charts/'), page('Bar', '/charts/bar'), page('Horizontal bar', '/charts/horizontal-bar'), page('Range bar', '/charts/range-bar'),
+          page('Overview', '/charts/'), page('Which chart?', '/guides/choosing-a-chart'), page('Bar', '/charts/bar'), page('Horizontal bar', '/charts/horizontal-bar'), page('Range bar', '/charts/range-bar'),
           page('Line', '/charts/line'), page('Area', '/charts/area'), page('Range band', '/charts/range-band'),
           page('Scatter', '/charts/scatter'), page('Error bars', '/charts/error-bars'), page('Bubble', '/charts/bubble'), page('Heatmap', '/charts/heatmap'), page('Pie and donut', '/charts/pie'), page('Histogram', '/charts/histogram'), page('Box plot', '/charts/box-plot'),
           page('Combined', '/charts/combined'),
@@ -36,7 +36,7 @@ export default defineConfig({
       {
         text: 'Guides',
         items: [
-          page('Axes and dates', '/guides/axes'), page('Sparklines', '/guides/sparklines'), page('Reference lines', '/guides/reference-lines'), page('Missing data and warnings', '/guides/missing-data'), page('Themes', '/guides/themes'),
+          page('Axes and dates', '/guides/axes'), page('Sorting and "Other"', '/guides/sorting-and-other'), page('Sparklines', '/guides/sparklines'), page('Reference lines', '/guides/reference-lines'), page('Missing data and warnings', '/guides/missing-data'), page('Themes', '/guides/themes'),
           page('Tooltips and clicks', '/guides/tooltips-and-clicks'), page('Keyboard', '/guides/keyboard'), page('Custom layers', '/guides/custom-layers'),
         ],
       },
