@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (not released yet)
+## 0.9.0 (2026-12-30)
 
 ### Changed
 
@@ -14,13 +14,13 @@
 - Live range bands and area fills have smoother edges on Linux.
 - The neon glow meets square bar corners without a notch in live charts.
 
-## 0.8.0 (not released yet)
+## 0.8.0 (not tagged, released with 0.9.0)
 
 ### New
 
 - `Chart.bar_values()` writes the value of each bar at its end. In a stack, each part shows its value and the total stands beyond it. Choose `stacks: .Parts` or `stacks: .Totals` for just one of the two. Without room, the chart shows none and says so in `warnings`.
 
-## 0.7.0 (not released yet)
+## 0.7.0 (not tagged, released with 0.9.0)
 
 ### New
 
@@ -41,7 +41,7 @@
 - Tooltips have the colour of the text, with a soft shadow. Values are bold and the title is grey.
 - Pie slices are separated only along the sides they share, without an outline around the pie. Live charts smooth both edges of a doughnut, even on very thin rings.
 
-## 0.6.0 (not released yet)
+## 0.6.0 (not tagged, released with 0.9.0)
 
 ### New
 

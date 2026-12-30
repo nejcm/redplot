@@ -36,7 +36,7 @@
 
 <p align="center"><b><a href="https://nejcm.github.io/redplot/charts/">See all charts</a></b></p>
 
-The documentation site has every chart with its code, guides, the API and the known limits. It goes online with the first release. Until then, run `npm ci` and `npm run dev` in `docs/` of a clone.
+The [documentation](https://nejcm.github.io/redplot/) has every chart with its code, guides, the API and the known limits.
 
 - **Charts** · Bars, stacks and waterfalls, lines and steps, areas, scatter and bubbles, histograms, box plots, heatmaps, pies and donuts, and range bars and bands.
 - **Options** · Mix layers and add error bars, sparklines or labelled reference lines and bands. Choose number, category, time or log axes and custom formats.
@@ -44,7 +44,7 @@ The documentation site has every chart with its code, guides, the API and the kn
 
 ## Install
 
-redplot 0.7 needs [Blood](https://github.com/anomalyco/blood#get-started) 0.0.25. Make an app with `blood new charts`, then run `cd charts`. Replace `package.blood` with this. For SVG alone, omit the last two dependencies.
+redplot 0.9 needs [Blood](https://github.com/anomalyco/blood#get-started) 0.0.25. Make an app with `blood new charts`, then run `cd charts`. Replace `package.blood` with this. For SVG alone, omit the last two dependencies.
 
 <details>
 <summary>package.blood</summary>
@@ -57,9 +57,9 @@ Package {
     entry: "charts.main"
     toolchain: "0.0.25"
     deps: [
-        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.7.0", path: "core" } }
+        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.9.0", path: "core" } }
         // Only for live charts:
-        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.7.0", path: "ui" }, allow_ffi: true }
+        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.9.0", path: "ui" }, allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }
@@ -68,7 +68,7 @@ Package {
 
 </details>
 
-Before the first release, use `rev: "<full commit id>"` in place of both tag fields. You need access to the repository. If your app has a `workspace.blood`, put `toolchain` there.
+If your app has a `workspace.blood`, put `toolchain` there.
 
 Resolve the dependencies:
 

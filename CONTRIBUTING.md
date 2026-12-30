@@ -45,4 +45,4 @@ The chart designs draw inspiration from TanStack Charts and Apache ECharts.
 
 ## Prepare a release
 
-Set the version in both packages, the first heading in [CHANGELOG.md](CHANGELOG.md), the dependency tags and version in [README.md](README.md), and the version in [Get started](docs/get-started.md). For the first release, also remove the notes in the README and Get started that say it is still to come. On the committed checkout on `main`, run `scripts/check-release.sh vX.Y.Z` before tagging. The Release check workflow checks the pushed tag again.
+Set the version in both packages, the first heading in [CHANGELOG.md](CHANGELOG.md), the dependency tags and version in [README.md](README.md), and the version in [Get started](docs/get-started.md). Mark the versions since the last tag as released with this one. On the committed checkout on `main`, run `scripts/check-release.sh vX.Y.Z` before tagging. The Release check workflow checks the pushed tag again. When it passes, publish a GitHub release for the tag with the text from the changelog.
