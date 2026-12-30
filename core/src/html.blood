@@ -1,0 +1,353 @@
+namespace redplot
+
+// Hover data for more values than this would weigh more than the page around it.
+priv const MOST: u64 = 2000
+priv const MAX_MAP: f64 = 16384.0
+priv const ARROWS: [redplot.Arrow; 4] = [.Left, .Right, .Up, .Down]
+
+/// The script that makes every `Chart.html` on a page answer the pointer, taps and arrow keys. One copy per page is enough.
+pub fn script() -> str { SCRIPT.clone() }
+
+/// The chart as HTML for a page that also has `script`: the same picture as `Chart.svg`, with tooltips. Without the script the picture stays.
+pub fn Chart.html(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str {
+    let (day, night, by_day) = scenes_for(c, w, h, style, o.dark)
+    let (svg, at) = svg_with_places(day, o.resize, night, by_day)
+    let rules: Set<str> = Set.new()
+    let tail: str = match hover_data(day, night, at.view_of(), mut rules) {
+        .Empty => ""
+        .Omitted(why) => "<!-- redplot: no tooltips ($why) -->\n"
+        .Json(data) => {
+            let css: str = ""
+            if rules.len() > 0 {
+                css = "<style>@media (prefers-color-scheme:dark){"
+                for rule in rules.items_view() { css.push(rule) }
+                css.push("}</style>\n")
+            }
+            "$css<script type=\"application/json\">$data</script>\n"
+        }
+    }
+    "<redplot-chart dir=\"ltr\" style=\"display:block\">\n$svg$tail</redplot-chart>\n"
+}
+
+priv enum HoverData { Empty, Omitted(str), Json(str) }
+
+// The page adds a shape's place to its pick's. Both are written with two decimals, so the sum is only right if the first one is rounded already.
+priv fn cent(v: f64) -> f64 { (v * 100.0).round() / 100.0 }
+
+priv struct Known { ids: Map<(u64, u64), u64>, all: Vec<redplot.Selection> }
+
+priv fn id_of(mut k: Known, sel: redplot.Selection) -> u64 {
+    let i = k.ids.get((sel.layer, sel.target)) ?? k.all.len()
+    if i < k.all.len() { return i }
+    k.ids.insert((sel.layer, sel.target), k.all.len())
+    k.all.push(sel)
+    k.all.len() - 1
+}
+
+// A shape as its number in `shapes`, for a text followed by what it says.
+priv fn push_shape(mut out: str, day: redplot.Shape, night: Option<redplot.Shape>, style: redplot.Style, dx: f64, dy: f64, mut shapes: Map<str, u64>, mut rules: Set<str>) {
+    // A key swatch outlined in only one look gets a fill-coloured border in the other so dark CSS can toggle it.
+    let (day, night): (redplot.Shape, Option<redplot.Shape>) = match (day, night) {
+        (.Rect { x, y, w, h, fill, radius, border, border_ink }, .Some(.Rect { fill: nf, border: nb, border_ink: ni, .. })) if (border > 0.0) != (nb > 0.0) => {
+            let e = std.f64.max(border, nb)
+            (.Rect { x, y, w, h, fill, radius, border: e, border_ink: if border > 0.0 { border_ink } else { fill } },
+             .Some(.Rect { x, y, w, h, fill: nf, radius, border: e, border_ink: if nb > 0.0 { ni } else { nf } }))
+        }
+        _ => (day.clone(), night.clone())
+    }
+    let (line, defs): (str, Set<str>) = ("", Set.new())
+    let names = if night is .Some(n) { class_of(day, n, mut rules) } else { "" }
+    let (moved, said) = match day {
+        .Rect { x, y, w, h, fill, radius, border, border_ink } => (redplot.Shape.Rect { x: x - dx, y: y - dy, w, h, fill, radius, border, border_ink }, "")
+        .Text { x, y, text, size, bold, ink, align } => (redplot.Shape.Text { x: x - dx, y: y - dy, text: "", size, bold, ink, align }, text.clone())
+        _ => (day.clone(), "")
+    }
+    add_shape(mut line, moved, style, mut defs, names)
+    if line == "" { return }
+    let key = line.trim_end().clone()
+    let id = shapes.get(key) ?? shapes.len()
+    if id == shapes.len() { shapes.insert(move key, id) }
+    if out != "" { out.push(",") }
+    out.push("$id")
+    if day is .Text { .. } {
+        let safe: str = ""
+        push_escaped(mut safe, said)
+        out.push(",${std.json.encode(safe)}")
+    }
+}
+
+priv fn push_shapes(mut out: str, list: [redplot.Shape], other: [redplot.Shape], from: u64, to: u64, style: redplot.Style, dx: f64, dy: f64, mut shapes: Map<str, u64>, mut rules: Set<str>) {
+    let chunk: str = ""
+    for j in from..to {
+        let dark: Option<redplot.Shape> = if j < other.len { .Some(other[j].clone()) } else { .None }
+        push_shape(mut chunk, list[j], dark, style, dx, dy, mut shapes, mut rules)
+    }
+    out.push("[$chunk]")
+}
+
+priv fn hit_map(s: redplot.Scene, every: u64, mut k: Known) -> Option<str> {
+    let (map, last, same): (str, str, u64) = ("", "", 0)
+    for y in 0..s.h.to_u64() / every + 1 {
+        let (line, now, run): (str, i64, u64) = ("", -2, 0)
+        for x in 0..s.w.to_u64() / every + 1 {
+            let id: i64 = if s.pick((x * every).to_f64(), (y * every).to_f64()) is .Some(sel) {
+                let idx = id_of(mut k, sel)
+                if k.all.len() > MOST { return .None }
+                idx.to_i64()
+            } else { -1 }
+            if id == now { run += 1; continue }
+            if run > 0 { line.push(",$now,$run") }
+            now = id
+            run = 1
+        }
+        line.push(",$now,$run")
+        if line == last { same += 1; continue }
+        if same > 0 { map.push("${if map == "" { "" } else { "," }}[$same$last]") }
+        last = move line
+        same = 1
+    }
+    map.push("${if map == "" { "" } else { "," }}[$same$last]")
+    .Some(move map)
+}
+
+priv fn start_ids(s: redplot.Scene, mut k: Known, dense: bool) -> str {
+    let out: str = ""
+    for a in ARROWS {
+        if out != "" { out.push(",") }
+        let id: i64 = if s.step(.None, a) is .Some(sel) {
+            if dense {
+                let ahead = match a { .Right => true, .Left => false, .Up => !s.plot.flip, .Down => s.plot.flip }
+                let along: redplot.Arrow = if s.plot.round is .Some(_) { a } else if s.plot.flip { if ahead { .Down } else { .Up } } else if ahead { .Right } else { .Left }
+                (walk(s, k, sel, a) ?? walk(s, k, sel, along) ?? 0).to_i64()
+            } else { id_of(mut k, sel).to_i64() }
+        } else { -1 }
+        out.push("$id")
+    }
+    out
+}
+
+priv fn dark_change(dark: Option<redplot.Hover>, night: Option<redplot.Scene>, n: u64) -> Option<redplot.Shape> {
+    if dark is .Some(d) { for (idx, shape) in d.changed { if idx == n { return .Some(shape.clone()) } } }
+    if night is .Some(sc) && n < sc.shapes.len() { .Some(sc.shapes[n].clone()) } else { .None }
+}
+
+priv fn encode_pick(s: redplot.Scene, h: redplot.Hover, night: Option<redplot.Scene>, at: [u64], mut k: Known, i: u64, dense: bool, mut shapes: Map<str, u64>, mut dims: Map<u64, str>, mut rules: Set<str>) -> (str, Option<Vec<u64>>) {
+    let sel = k.all[i]
+    let dark: Option<redplot.Hover> = if night is .Some(n) { n.hover(sel) } else { .None }
+    let (dx, dy): (f64, f64) = if h.over.len() > 0 && h.over[0] is .Rect { x, y, .. } { (cent(x), cent(y)) } else { (0.0, 0.0) }
+    // The tooltip has a place of its own, or its shapes would differ from pick to pick.
+    let tip: u64 = 0
+    while tip < h.over.len() && !(h.over[tip] is .Rect { fill, .. } && fill == s.style.tip_shadow) { tip += 1 }
+    let (tx, ty): (f64, f64) = if tip < h.over.len() && h.over[tip] is .Rect { x, y, .. } { (cent(x), cent(y)) } else { (dx, dy) }
+
+    let out: str = "["
+    for a in ARROWS {
+        let to = s.step(.Some(sel), a) ?? sel
+        let id = if dense { if to == sel { i } else { walk(s, k, to, a) ?? i } } else { id_of(mut k, to) }
+        out.push("${id.to_i64() - i.to_i64()},")
+    }
+    push_number(mut out, dx)
+    for v in [dy, tx, ty] { out.push(","); push_number(mut out, v) }
+    out.push(",${std.json.encode(h.text)},")
+
+    let none: [redplot.Shape] = []
+    let d_under = if dark is .Some(d) { d.under.view_of() } else { none }
+    let d_over = if dark is .Some(d) { d.over.view_of() } else { none }
+    push_shapes(mut out, h.under.view_of(), d_under, 0, h.under.len(), s.style, dx, 0.0, mut shapes, mut rules)
+    out.push(",")
+    push_shapes(mut out, h.over.view_of(), d_over, 0, tip, s.style, dx, dy, mut shapes, mut rules)
+    out.push(",")
+    push_shapes(mut out, h.over.view_of(), d_over, tip, h.over.len(), s.style, tx, ty, mut shapes, mut rules)
+    out.push(",[")
+
+    let (labels, dim): (str, Vec<u64>) = ("", [])
+    for j in 0..h.changed.len() {
+        let (n, shape) = h.changed[j]
+        if at[n + 1] == at[n] { continue }
+        // Mostly the label along the axis. All others are paler shapes, which look the same in every pick.
+        if s.labels.any({ c => c.from == n }) {
+            if labels != "" { labels.push(",") }
+            labels.push("${at[n]}")
+            push_shape(mut labels, shape, dark_change(dark, night, n), s.style, 0.0, 0.0, mut shapes, mut rules)
+        } else {
+            dim.push(at[n])
+            if !dims.contains(at[n]) {
+                let one: str = "${at[n]}"
+                push_shape(mut one, shape, dark_change(dark, night, n), s.style, 0.0, 0.0, mut shapes, mut rules)
+                dims.insert(at[n], move one)
+            }
+        }
+    }
+    out.push("$labels]")
+    (move out, if dim.len() == 0 { .None } else { .Some(move dim) })
+}
+
+priv fn hover_data(s: redplot.Scene, night: Option<redplot.Scene>, at: [u64], mut rules: Set<str>) -> HoverData {
+    let total: u64 = 0
+    for ser in s.series { total += ser.spots.len() }
+    if total == 0 { return .Empty }
+    if s.w > MAX_MAP || s.h > MAX_MAP { return .Omitted("picture exceeds 16,384 px") }
+    let dense = total > MOST
+    // The step is 1 px only when values sit close along the x axis; it grows with area times values so large pictures stay fast.
+    let span = if s.plot.round is .Some(_) { s.w } else if s.plot.flip { s.plot.h } else { s.plot.w }
+    let least: u64 = if dense { 4 } else if total.to_f64() * 4.0 > span { 1 } else { 2 }
+    let work = s.w * s.h * std.num.min(total, MOST).to_f64()
+    let every = std.num.max(least, std.f64.ceil(std.f64.sqrt(work / 2.6e8)).to_u64())
+    let k = Known { ids: Map.new(), all: [] }
+    let .Some(map) = hit_map(s, every, mut k) else { return .Omitted("more than 2,000 hoverable values") }
+    let start = start_ids(s, mut k, dense)
+    if k.all.len() == 0 { return .Empty }
+
+    let (shapes, dims): (Map<str, u64>, Map<u64, str>) = (Map.new(), Map.new())
+    let (parts, kept): (Vec<str>, Vec<Option<Vec<u64>>>) = ([], [])
+    let i: u64 = 0
+    while i < k.all.len() {
+        let .Some(h) = s.hover(k.all[i]) else { break }
+        let (entry, dim) = encode_pick(s, h, night, at, mut k, i, dense, mut shapes, mut dims, mut rules)
+        parts.push(move entry)
+        kept.push(move dim)
+        i += 1
+    }
+
+    let (all, paler, done): (str, str, str) = ("", "", "")
+    for line in shapes.keys_view() { if all != "" { all.push(",") }; all.push(std.json.encode(line)) }
+    for line in dims.values_view() { if paler != "" { paler.push(",") }; paler.push("[$line]") }
+    for j in 0..parts.len() {
+        if j > 0 { done.push(",\n") }
+        done.push(parts[j])
+        if kept[j] is .Some(dim) {
+            let pale: Set<u64> = Set.new()
+            for n in dim { pale.insert(n) }
+            let keep: str = ""
+            for n in dims.keys_view() { if !pale.contains(n) { if keep != "" { keep.push(",") }; keep.push("$n") } }
+            done.push(",[$keep]")
+        }
+        done.push("]")
+    }
+    // Escaping `<` stops any caller text from closing `<script>` or opening a comment inside it.
+    .Json("{\"every\":$every,\"map\":[$map],\n\"start\":[$start],\n\"shapes\":[$all],\n\"paler\":[$paler],\n\"picks\":[\n$done]}".replace("<", "\\u003c"))
+}
+
+// The next value that the data has, for a chart with more values than pixels.
+priv fn walk(s: redplot.Scene, k: Known, from: redplot.Selection, a: redplot.Arrow) -> Option<u64> {
+    let now = from
+    loop {
+        let i = k.ids.get((now.layer, now.target)) ?? k.all.len()
+        if i < k.all.len() { return .Some(i) }
+        let next = s.step(.Some(now), a) ?? now
+        if next == now || next == from { return .None }
+        now = next
+    }
+}
+
+priv const SCRIPT: str = r#"customElements.get('redplot-chart') || customElements.define('redplot-chart', class extends HTMLElement {
+  connectedCallback() {
+    if (this._away) document.addEventListener('pointerdown', this._away)
+    else if (document.readyState !== 'loading') this.start()
+    else document.addEventListener('DOMContentLoaded', () => this.isConnected && this.start(), { once: true })
+  }
+  disconnectedCallback() {
+    if (this._away) document.removeEventListener('pointerdown', this._away)
+    this.show?.(-1)
+  }
+  pick(data, x, y) {
+    x = Math.round(x / data.every)
+    y = Math.round(y / data.every)
+    if (!(x >= 0 && y >= 0)) return -1
+    for (const [count, ...runs] of data.map) {
+      if (y >= count) { y -= count; continue }
+      for (let j = 0; j < runs.length; j += 2) {
+        if (x < runs[j + 1]) return runs[j]
+        x -= runs[j + 1]
+      }
+      return -1
+    }
+    return -1
+  }
+  step(data, now, key) {
+    const a = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(key)
+    return a < 0 ? -1 : now < 0 ? data.start[a] : now + data.picks[now][a]
+  }
+  view(data, i) {
+    const p = data.picks[i]
+    if (!p) return null
+    const [, , , , x, y, tx, ty, words, back, front, tip, changed, full] = p
+    const render = (list) => {
+      let s = ''
+      for (let k = 0; k < list.length; k++)
+        s += typeof list[k + 1] === 'string' ? data.shapes[list[k]].slice(0, -7) + list[++k] + '</text>' : data.shapes[list[k]]
+      return s
+    }
+    const group = (dx, dy, list) => list.length ? `<g transform="translate(${dx} ${dy})">${render(list)}</g>` : ''
+    const swaps = []
+    for (let j = 0; j < changed.length; j += 3) swaps.push([changed[j], render(changed.slice(j + 1, j + 3))])
+    if (full) for (const [at, ...shape] of data.paler) if (!full.includes(at)) swaps.push([at, render(shape)])
+    return { words, under: group(x, 0, back), over: group(x, y, front) + group(tx, ty, tip), swaps }
+  }
+  start() {
+    const svg = this.querySelector('svg'), json = this.querySelector('script')
+    if (this.show || !svg || !json) return
+    const data = JSON.parse(json.textContent), drawn = [...svg.querySelectorAll('rect,path,text')]
+    const make = (name) => document.createElementNS(svg.namespaceURI, name)
+    const under = make('g'), over = make('g')
+    under.style.pointerEvents = over.style.pointerEvents = 'none'
+    drawn[0].after(under)
+    svg.append(over)
+    const says = this.querySelector('[role=status]') || document.createElement('span')
+    if (!says.parentNode) {
+      says.setAttribute('role', 'status')
+      says.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap'
+      this.append(says)
+    }
+    const title = svg.querySelector('title'), head = title?.textContent || '', about = svg.querySelector('desc')?.textContent || ''
+    const label = head && !about.startsWith(head + '.') ? head + '. ' + about : about || head
+    if (!this.hasAttribute('aria-label')) this.setAttribute('aria-label', (label ? label + ' ' : '') + 'Arrow keys read the values.')
+    this.setAttribute('role', 'application')
+    this.tabIndex = 0
+    svg.setAttribute('aria-hidden', 'true')
+    // Browsers would show it as a second tooltip.
+    title?.remove()
+
+    let now = -1, undo = []
+    this.show = (i) => {
+      if (i === now) return
+      now = i
+      for (const [next, was] of undo) next.replaceWith(was)
+      undo = []
+      const v = this.view(data, i)
+      if (!v) { under.replaceChildren(); over.replaceChildren(); says.textContent = ''; return }
+      under.innerHTML = v.under
+      over.innerHTML = v.over
+      for (const [at, html] of v.swaps) {
+        const g = make('g')
+        g.innerHTML = html
+        const next = g.lastChild
+        drawn[at].replaceWith(next)
+        undo.push([next, drawn[at]])
+      }
+      says.textContent = v.words
+    }
+    const at = (e) => {
+      const ctm = svg.getScreenCTM()
+      if (!ctm) return -1
+      const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
+      return this.pick(data, x, y)
+    }
+    this._away = (e) => !this.contains(e.target) && this.show(-1)
+    document.addEventListener('pointerdown', this._away)
+    this.addEventListener('pointermove', (e) => e.pointerType !== 'touch' && this.show(at(e)))
+    this.addEventListener('pointerleave', (e) => e.pointerType !== 'touch' && this.show(-1))
+    this.addEventListener('click', (e) => this.show(at(e)))
+    this.addEventListener('blur', () => this.show(-1))
+    this.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      const next = this.step(data, now, e.key)
+      if (next >= 0) this.show(next)
+      else if (e.key === 'Escape' && now >= 0) this.show(-1)
+      else return
+      e.preventDefault()
+      if (now >= 0) over.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+  }
+})
+"#

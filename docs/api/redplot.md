@@ -466,6 +466,22 @@ pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redp
 
 Gives the chart as the text of an SVG file, `w` by `h` pixels.
 
+### Chart.html
+
+```blood
+pub fn Chart.html(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str
+```
+
+Gives the chart as a `<redplot-chart>` HTML fragment holding the same picture as `Chart.svg` together with its tooltip data. Needs `script` once on the page for hover, tap and arrow keys; without it, the picture stays. Charts with more than 2,000 reachable values, or wider or taller than 16,384 pixels, keep only the picture.
+
+### script
+
+```blood
+pub fn script() -> str
+```
+
+Gives the JavaScript that activates every `<redplot-chart>` on a page. Save it as a file or put it in a `<script>` tag once per page.
+
 ### Scene.svg
 
 ```blood
@@ -483,7 +499,7 @@ pub struct SvgOpts {
 }
 ```
 
-The options of `Chart.svg`.
+The options of `Chart.svg` and `Chart.html`.
 
 - `resize`: with `true`, writes `width="100%"` with no `height` and keeps the `viewBox`, so the picture fills its container and its text grows and shrinks with it.
 - `dark`: a second style for readers who prefer a dark page. It supplies colours and any effects missing from the first style. The file then holds [both looks](../guides/themes#one-svg-for-light-and-dark).

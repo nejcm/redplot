@@ -1,0 +1,213 @@
+namespace redplot
+
+fn html_svg(html: str) -> str {
+    let from = html.find("<svg ") ?? 0
+    let end = (html.find("</svg>\n") ?? 0) + 7
+    html[from..end]
+}
+
+fn html_json(html: str) -> str {
+    let open = "<script type=\"application/json\">"
+    let from = (html.find(open) ?? html.len()) + open.len()
+    let end = html.find_from("</script>", from) ?? html.len()
+    html[from..end]
+}
+
+// Extracts every `<rect>`, `<path>` and `<text>` element from an SVG in document order.
+fn svg_elements(svg: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let pos: u64 = 0
+    while pos < svg.len() {
+        let next = svg.len()
+        for tag in ["<rect ", "<path ", "<text "] {
+            let found = svg.find_from(tag, pos) ?? svg.len()
+            if found < next { next = found }
+        }
+        if next >= svg.len() { break }
+        let end = svg.find_from("\n", next) ?? svg.len()
+        out.push(svg[next..end].clone())
+        pos = end
+    }
+    out
+}
+
+test "html wraps the exact SVG picture for plain, dark, neon and resize" {
+    let c = two_bars().title("Sales")
+    let cases: Vec<(redplot.Chart, redplot.Style, bool, Option<redplot.Style>, bool)> = [
+        (two_bars(), light(), false, .None, false),
+        (c.clone(), light(), false, .None, false),
+        (c.clone(), light(), false, .Some(dark()), true),
+        (c.clone(), neon(), false, .None, false),
+        (move c, light(), true, .Some(neon()), true),
+    ]
+    for (chart, style, resize, night, has_dark_css) in cases {
+        let html = chart.html(452.0, 243.0, style, resize: resize, dark: night.clone())
+        assert html.starts_with("<redplot-chart dir=\"ltr\" style=\"display:block\">\n<svg ")
+        assert html.ends_with("</redplot-chart>\n")
+        assert html_svg(html) == chart.svg(452.0, 243.0, style, resize: resize, dark: night.clone())
+        let after_svg = html[(html.find("</svg>\n") ?? 0) + 7..]
+        assert after_svg.contains("<style>@media (prefers-color-scheme:dark){") == has_dark_css
+        assert after_svg.contains("<script type=\"application/json\">")
+    }
+}
+
+test "shape numbers in hover data match the elements written by the SVG writer, including neon" {
+    let c = two_bars().title("Sales")
+    let cases: Vec<(redplot.Style, Option<redplot.Style>, str)> = [
+        (light(), .None, "fill=\"#8f61f0\""),
+        (neon(), .None, "fill=\"#ffae0c\""),
+        (light(), .Some(neon()), "fill=\"#8f61f0\""),
+    ]
+    for (style, night, bar_fill) in cases {
+        let html = c.html(452.0, 243.0, style, dark: night.clone())
+        let svg = html_svg(html)
+        let drawn = svg_elements(svg)
+        assert drawn[0].starts_with("<rect ") && drawn[0].contains("x=\"0\" y=\"0\" width=\"452\" height=\"243\"")
+
+        let raw = std.bytes.of_str(html_json(html))
+        let root = std.json.Cursor.new(raw.view_of())
+        let paler = root.field("paler")?
+        let pale_count: u64 = 0
+        while paler.next_elem()? is .Some(item) {
+            let at = item.index(0)?.as_u64()?
+            assert drawn[at].starts_with("<rect ") && drawn[at].contains(bar_fill)
+            pale_count += 1
+        }
+        assert pale_count == 2
+
+        let picks = root.field("picks")?
+        let saw: Vec<str> = []
+        while picks.next_elem()? is .Some(pick) {
+            let words = pick.index(8)?.as_str()?
+            let changed = pick.index(12)?
+            let label_at = changed.index(0)?.as_u64()?
+            let expected = if words.starts_with("Jan:") { ">Jan</text>" } else { ">Feb</text>" }
+            assert drawn[label_at].starts_with("<text ") && drawn[label_at].ends_with(expected)
+            saw.push(move words)
+        }
+        assert saw.len() == 2 && saw.contains("Jan: Revenue 40") && saw.contains("Feb: Revenue 80")
+    }
+
+    // Every Shape variant written by `svg.blood` must be counted in `rect,path,text`.
+    let pts: Vec<Dot> = [Dot { x: 1.0, y: 10.0 }, Dot { x: 2.0, y: 30.0 }]
+    let rich = redplot.new().bar(pts, { r => r.x }, { r => r.y }, name: "Bars").area(pts, { r => r.x }, { r => r.y }, name: "Area").title("All")
+    let (day, night, by_day) = scenes_for(rich, 400.0, 200.0, light(), .Some(neon()))
+    let (svg, at) = svg_with_places(day, false, night, by_day)
+    assert svg_elements(svg).len() == at[at.len() - 1]
+}
+
+test "dark mode switches a tooltip swatch outline when only one look needs it" {
+    // Black bar on light (low contrast on light's dark tooltip -> outlined), dark grey on dark (no outline needed), and vice versa.
+    let rows: Vec<Goal> = [Goal { label: "A", value: 10.0 }]
+    let black_bar = redplot.new().bar(rows, { r => r.label.clone() }, { r => r.value }, name: "Ink", color: .Some(Rgba { r: 17, g: 17, b: 19 }))
+    let dark_html = black_bar.html(400.0, 200.0, light(), dark: .Some(dark()))
+    assert dark_html.contains(".redplot-stroke-a8a6ad-111113{stroke:#111113}")
+    let white_bar = redplot.new().bar(rows, { r => r.label.clone() }, { r => r.value }, name: "Snow", color: .Some(Rgba { r: 245, g: 245, b: 245 }))
+    let white_html = white_bar.html(400.0, 200.0, light(), dark: .Some(dark()))
+    assert white_html.contains(".redplot-stroke-f5f5f5-66646a{stroke:#66646a}")
+}
+
+test "hostile names stay text in the picture, JSON and tooltip shapes" {
+    let odd = "</script></redplot-chart><img src=x onerror=alert(1)> & ' \" <!-- ]]>"
+    let rows: Vec<Goal> = [Goal { label: odd.clone(), value: 12.0 }]
+    let html = redplot.new().bar(rows, { r => r.label.clone() }, { r => r.value }, name: odd.clone()).title(odd.clone()).html(400.0, 200.0, light())
+    assert html.split("</script>").len() == 2
+    assert html.split("</redplot-chart>").len() == 2
+    let json = html_json(html)
+    assert !json.contains("<")
+    let raw = std.bytes.of_str(json)
+    let root = std.json.Cursor.new(raw.view_of())
+    let pick = root.field("picks")?.index(0)?
+    assert pick.index(8)?.as_str()? == "$odd: $odd 12"
+    let tip = pick.index(11)?
+    let saw_escaped = false
+    while tip.next_elem()? is .Some(el) {
+        if el.kind()? == .Str {
+            let s = el.as_str()?
+            assert !s.contains("<") && !s.contains(">")
+            if s.contains("&lt;/script&gt;") { saw_escaped = true }
+        }
+    }
+    assert saw_escaped
+}
+
+test "empty charts stay plain pictures and pictures over 16,384 px explain why they omit tooltips" {
+    let none: Vec<Goal> = []
+    let empty_line = redplot.new().line(none, { r => r.label.clone() }, { r => r.value }, name: "Goal").title("Goals")
+    let empty_cases: Vec<(redplot.Chart, f64, f64)> = [(redplot.new(), 400.0, 200.0), (move empty_line, 400.0, 200.0)]
+    for (c, w, h) in empty_cases {
+        let html = c.html(w, h, light())
+        assert html == "<redplot-chart dir=\"ltr\" style=\"display:block\">\n${c.svg(w, h, light())}</redplot-chart>\n"
+        assert !html.contains("<script") && !html.contains("<!--")
+    }
+    for (w, h) in [(17000.0f64, 400.0f64), (1e300f64, 1e300f64)] {
+        let html = two_bars().html(w, h, light())
+        assert html_svg(html) == two_bars().svg(w, h, light())
+        assert !html.contains("<script")
+        assert html.contains("<!-- redplot: no tooltips (picture exceeds 16,384 px) -->")
+    }
+}
+
+test "every one of 365 bars is reachable in the hit map at 640 x 320 and at a wide size" {
+    let rows: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 90 + 10).to_f64() } for i in 0u64..365]
+    let up = redplot.new().bar(rows, { r => r.x }, { r => r.y }, name: "Daily")
+    let flat = redplot.new().bar(rows, { r => r.x }, { r => r.y }, name: "Daily", horizontal: true)
+    let cases: Vec<(redplot.Chart, f64, f64)> = [(up.clone(), 640.0, 320.0), (move up, 1920.0, 1080.0), (move flat, 1920.0, 1080.0)]
+    for (bars, w, h) in cases {
+        let raw = std.bytes.of_str(html_json(bars.html(w, h, light())))
+        let map = std.json.Cursor.new(raw.view_of()).field("map")?
+        let seen: Set<u64> = Set.new()
+        while map.next_elem()? is .Some(row) {
+            let cur = row
+            let _ = cur.next_elem()?
+            while cur.next_elem()? is .Some(id) {
+                let v = id.as_i64()?
+                if v >= 0 { let _ = seen.insert(v.to_u64()) }
+                let _ = cur.next_elem()?
+            }
+        }
+        assert seen.len() == 365
+    }
+}
+
+test "charts up to 2,000 reachable values keep tooltips and charts above 2,000 explain why they omit them" {
+    // 40 x 50 = 2,000 cells: at the limit, 2 px hit map with tooltips.
+    let at_limit: Vec<(str, str, f64)> = []
+    for y in 0u64..40 { for x in 0u64..50 { at_limit.push(("c$x", "r$y", (x + y).to_f64())) } }
+    let ok = redplot.new().heatmap(at_limit, { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 }).html(640.0, 320.0, light())
+    assert ok.contains("<script type=\"application/json\">") && !ok.contains("<!--")
+    let ok_raw = std.bytes.of_str(html_json(ok))
+    assert std.json.Cursor.new(ok_raw.view_of()).field("every")?.as_u64()? == 2
+
+    // 2,500-point line: above 2,000 rows, but fewer than 2,000 reachable pixels -> 4 px hit map with tooltips.
+    let many_pts: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 17).to_f64() } for i in 0u64..2500]
+    let line_html = redplot.new().line(many_pts, { r => r.x }, { r => r.y }).html(640.0, 320.0, light())
+    assert line_html.contains("<script type=\"application/json\">") && !line_html.contains("<!--")
+    let line_raw = std.bytes.of_str(html_json(line_html))
+    let line_root = std.json.Cursor.new(line_raw.view_of())
+    assert line_root.field("every")?.as_u64()? == 4
+    let starts = line_root.field("start")?
+    let start_count: u64 = 0
+    while starts.next_elem()? is .Some(el) {
+        assert el.as_i64()? >= 0
+        start_count += 1
+    }
+    assert start_count == 4
+
+    // 50 x 50 = 2,500 cells: above 2,000 reachable values -> plain picture with a comment explaining why.
+    let over: Vec<(str, str, f64)> = []
+    for y in 0u64..50 { for x in 0u64..50 { over.push(("c$x", "r$y", (x + y).to_f64())) } }
+    let big = redplot.new().heatmap(over, { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 })
+    let big_html = big.html(640.0, 320.0, light())
+    assert html_svg(big_html) == big.svg(640.0, 320.0, light())
+    assert !big_html.contains("<script")
+    assert big_html.contains("<!-- redplot: no tooltips (more than 2,000 hoverable values) -->")
+}
+
+test "script holds neither a closing script tag nor an HTML comment start" {
+    let js = redplot.script()
+    assert js.contains("redplot-chart")
+    assert js.contains("pick(data, x, y)") && js.contains("step(data, now, key)") && js.contains("view(data, i)")
+    assert !std.text.ascii_lower_str(js).contains("</script")
+    assert !js.contains("<!--")
+}

@@ -8,11 +8,16 @@ pub struct SvgOpts { resize: bool = false, dark: Option<redplot.Style> = .None }
 
 /// `Chart.scene` with estimated text widths, as SVG text.
 pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str {
-    let .Some(dark) = o.dark else { return document(c.scene(w, h, style, redplot.estimate), o.resize, .None) }
+    let (day, night, by_day) = scenes_for(c, w, h, style, o.dark)
+    document(day, o.resize, night, by_day)
+}
+
+priv fn scenes_for(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, dark: Option<redplot.Style>) -> (redplot.Scene, Option<redplot.Scene>, ByDay) {
+    let .Some(dark) = dark else { return (c.scene(w, h, style, redplot.estimate), .None, ByDay {}) }
     let night = recolored(style, dark)
     // Both need the same shapes, so an effect of the dark look alone is there by day too, but hidden.
     let day = Style { glow: night.glow, scanlines: night.scanlines, ..style.clone() }
-    document(c.scene(w, h, day, redplot.estimate), o.resize, .Some(c.scene(w, h, night, redplot.estimate)), glow: style.glow > 0.0, scanlines: style.scanlines > 0.0)
+    (c.scene(w, h, day, redplot.estimate), .Some(c.scene(w, h, night, redplot.estimate)), ByDay { glow: style.glow > 0.0, scanlines: style.scanlines > 0.0 })
 }
 
 /// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it.
@@ -24,6 +29,11 @@ pub fn Scene.svg(s: redplot.Scene, o: redplot.SceneSvgOpts = .{}) -> str { docum
 priv struct ByDay { glow: bool = true, scanlines: bool = true }
 
 priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>, o: ByDay = .{}) -> str {
+    svg_with_places(s, resize, night, o).0
+}
+
+// The SVG text and each shape's index among `<rect>`, `<path>` and `<text>` elements.
+priv fn svg_with_places(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>, o: ByDay = .{}) -> (str, Vec<u64>) {
     let (w, h) = (side(s.w), side(s.h))
     let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\""
     if resize { out.push(" width=\"100%\"") } else {
@@ -41,11 +51,12 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>, o
     out.push("</desc>\n")
     let page = page_of(s)
     let defs: Set<str> = Set.new()
+    let at: Vec<u64> = []
     // `Chart.svg` lays both out with the same sizes, so they have the same shapes in the same order.
     if night is .Some(dark) && dark.shapes.len() == s.shapes.len() {
         let rules: Set<str> = Set.new()
         let body: str = ""
-        add_shape(mut body, page, s.style, mut defs, class_of(page, page_of(dark), mut rules))
+        at.push(add_counted(mut body, page, s.style, mut defs, class_of(page, page_of(dark), mut rules)))
         if s.style.glow > 0.0 && !o.glow { rules.insert(".${glow_id(s)}{filter:url(#${glow_id(s)})}") }
         let lit = if o.glow { s } else { dark }
         let hidden = s.style.scanlines > 0.0 && !o.scanlines
@@ -53,7 +64,7 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>, o
         for i in 0..s.shapes.len() {
             add_glow(mut body, lit, i, o.glow, mut defs)
             let scan = hidden && s.shapes[i] is .Path { width, dash, .. } && width == s.w && dash == [s.style.scanline, s.style.scanline_gap]
-            add_shape(mut body, s.shapes[i], s.style, mut defs, class_of(s.shapes[i], dark.shapes[i], mut rules), scan)
+            at.push(at[at.len() - 1] + add_counted(mut body, s.shapes[i], s.style, mut defs, class_of(s.shapes[i], dark.shapes[i], mut rules), scan))
         }
         add_glow(mut body, lit, s.shapes.len(), o.glow, mut defs)
         if rules.len() > 0 {
@@ -63,15 +74,21 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>, o
         }
         out.push(body)
     } else {
-        add_shape(mut out, page, s.style, mut defs, "")
+        at.push(add_counted(mut out, page, s.style, mut defs, ""))
         for i in 0..s.shapes.len() {
             add_glow(mut out, s, i, true, mut defs)
-            add_shape(mut out, s.shapes[i], s.style, mut defs, "")
+            at.push(at[at.len() - 1] + add_counted(mut out, s.shapes[i], s.style, mut defs, ""))
         }
         add_glow(mut out, s, s.shapes.len(), true, mut defs)
     }
     out.push("</svg>\n")
-    out
+    (move out, move at)
+}
+
+priv fn add_counted(mut out: str, shape: redplot.Shape, style: redplot.Style, mut defs: Set<str>, names: str, hidden: bool = false) -> u64 {
+    let from = out.len()
+    add_shape(mut out, shape, style, mut defs, names, hidden)
+    if out.len() > from { 1 } else { 0 }
 }
 
 priv fn glow_id(s: redplot.Scene) -> str {
