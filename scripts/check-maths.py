@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts, sparklines, their error bars, dates, numbers and example circles again from their rows, and compares it with the SVG. Exits 1 on any difference.
+"""Works out every part of grouped, stacked, 100%, histogram, pie, bubble, heatmap, range-band, box-plot, log-axis and reference-line charts, sparklines, their bar values, error bars, dates, numbers and example circles again from their rows, and compares it with the SVG. Exits 1 on any difference.
 
 The rules come from docs/charts and docs/guides, never from the library's code: a mistake copied from there would go unseen.
 """
@@ -26,6 +26,7 @@ BASELINE = Fraction("0.35")  # a text stands this share of its size below its mi
 errors = []
 counts = {
     "bars": 0,
+    "bar values": 0,
     "error bars": 0,
     "sparkline points": 0,
     "area corners": 0,
@@ -174,6 +175,52 @@ def check_areas(series, places, ends, at, pixel, kind="area corners"):
         for (along, value), (x, v) in zip(areas[0], wanted):
             counts[kind] += 1
             expect(close(along, at[x], NEAR_X) and close(value, pixel(v)), f"{name} at {x}: a corner at {float(value)}, not {float(pixel(v)):.2f}")
+
+
+def check_values(svg, across, place, names, series, places, ends, at, pixel):
+    texts = []
+    for e in ET.fromstring(svg):
+        if not e.tag.endswith("}text") or e.text in names or e.text in places:
+            continue
+        x = Fraction(e.get("x"))
+        y = Fraction(e.get("y")) - Fraction(e.get("font-size")) * BASELINE
+        texts.append((e.text.split()[-1], y if across else x, x if across else y))
+    # The value axis is outside the first and last bars, on the left or below them.
+    edge = max(t[1] for t in texts) if across else min(t[1] for t in texts)
+    texts = [t for t in texts if t[1] != edge]
+
+    def take(value, middle, start, end, inside):
+        sign = 1 if end > start else -1
+        for i, (text, along, level) in enumerate(texts):
+            if not close(along, middle, NEAR_X):
+                continue
+            if inside:
+                if not min(start, end) < level < max(start, end):
+                    continue
+            elif not 0 < sign * (level - end) <= 22:
+                continue
+            if text.endswith("%") == (place == "Percent") and close(number(text), value, 0.000001):
+                counts["bar values"] += 1
+                texts.pop(i)
+                return
+        expect(False, f"missing {float(value)} at {float(middle):.2f} near {float(end):.2f}")
+
+    for name, bars in series:
+        wanted = sorted((at[x], *ends[name, x]) for x in places if ends[name, x][0] != ends[name, x][1])
+        for ((left, right), (low, high)), (_, start, end) in zip(sorted(bars), wanted):
+            value = end - start
+            if place == "Percent":
+                value = round(value, 3)
+            # These wide bars have room across for every number.
+            if place == "Grouped" or high - low >= 14:
+                take(value, (left + right) / 2, pixel(start), pixel(end), place != "Grouped")
+    if place == "Stacked":
+        for x in places:
+            values = [ends[name, x][1] for name in names]
+            for total in [min(0, *values), max(0, *values)]:
+                if total:
+                    take(total, at[x], pixel(0), pixel(total), False)
+    expect(not texts, f"extra bar values: {texts}")
 
 
 def check_bins(rows, bins, asked, at, pixel):
@@ -1010,7 +1057,7 @@ def check(lines, svg):
         return check_numbers(lines, svg, words[1] == "horizontal")
     if mark == "sizes":
         return check_sizes(lines, svg, words[1])
-    mark, how, direction, axis = words
+    mark, how, direction, axis = words + ["category"] if mark == "values" else words
     place = how.removeprefix("Place.")
     x_labels, y_labels, series, _, _ = read(svg, direction == "horizontal")
     pixel = line_through([(number(text), p) for text, p in y_labels], direction == "horizontal")
@@ -1037,10 +1084,12 @@ def check(lines, svg):
     else:
         at = {x: along(x) for x in places}
     ends = ends_of_parts(rows, names, places, place)
-    if mark == "bar":
+    if mark in ("bar", "values"):
         check_bars(names, series, places, ends, at, pixel, place == "Grouped")
     else:
         check_areas(series, places, ends, at, pixel)
+    if mark == "values":
+        check_values(svg, direction == "horizontal", place, names, series, places, ends, at, pixel)
 
 
 program = "build/maths"

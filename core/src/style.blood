@@ -113,6 +113,7 @@ pub struct Style {
     priv group_padding: f64
     priv stack_gap: f64
     priv bar_label_pad: f64
+    priv bar_value_share: f64
     priv bar_inset: f64
     priv bar_radius: f64
     priv bar_min: f64
@@ -322,6 +323,7 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         group_padding: 0.3
         stack_gap: 2.0
         bar_label_pad: 4.0
+        bar_value_share: 0.5
         bar_inset: 1.0
         bar_radius: 5.0
         bar_min: 1.0

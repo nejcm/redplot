@@ -52,9 +52,9 @@ fn sharp_bends() -> redplot.Chart {
         .title("Level per day")
 }
 
-fn stacked_negative() -> redplot.Chart {
+fn stacked_negative(horizontal: bool = false) -> redplot.Chart {
     redplot.new()
-        .bar(months(), { r => r.name.clone() }, { r => r.income }, name: "Income", place: .Stacked)
+        .bar(months(), { r => r.name.clone() }, { r => r.income }, name: "Income", place: .Stacked, horizontal: horizontal)
         .bar(months(), { r => r.name.clone() }, { r => -r.costs }, name: "Costs", place: .Stacked)
         .bar(months(), { r => r.name.clone() }, { r => r.goal - 430.0 }, name: "Investments", place: .Stacked)
         .title("Money in and out")
@@ -394,6 +394,10 @@ fn charts(neon: bool = false) -> Vec<(str, redplot.Chart)> {
     all.push(("see-through", see_through()))
     all.push(("sharp-bends", sharp_bends()))
     all.push(("stacked-negative", stacked_negative()))
+    all.push(("values-stacked", redplot.new()
+        .bar(demo.gallery.shop_sales(), { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() }, place: .Stacked)
+        .y_axis(prefix: "$", format: .Compact).bar_values()))
+    all.push(("values-negative", stacked_negative(true).bar_values()))
     all.push(("grouped-horizontal", grouped_horizontal()))
     all.push(("area-percent", three_areas(.Percent, false).title("Share of sales by region")))
     all.push(("area-stacked-steps", three_areas(.Stacked, true).title("Sales of all regions")))

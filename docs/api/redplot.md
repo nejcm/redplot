@@ -321,6 +321,28 @@ pub fn Chart.sparkline(move c: redplot.Chart) -> redplot.Chart
 
 Draws a [sparkline](../guides/sparklines) with 4 pixels of space on each side unless you set `margins`. Keeps marks and references, hides axes, text and legend even after `legend(true)`, and leaves the y range unrounded. An empty chart says “No data”. The selection keeps its text but has no tooltip box.
 
+### Chart.bar_values
+
+```blood
+pub fn Chart.bar_values(move c: redplot.Chart, o: redplot.BarValues = .{}) -> redplot.Chart
+```
+
+Writes [values on bars](../charts/bar#values-on-bars) throughout the chart. Without room for the values beyond the bars, it leaves all values out and adds a warning.
+
+### BarValues
+
+```blood
+pub struct BarValues { stacks: redplot.StackValues = .All }
+```
+
+### StackValues
+
+```blood
+pub enum StackValues { All, Parts, Totals }
+```
+
+A stack shows both parts and totals by default. Choose `.Parts` or `.Totals` to show only one of them. A 100% stack always shows shares.
+
 ### Chart.margins
 
 ```blood

@@ -1063,6 +1063,10 @@ priv fn Plot.bar(p: Plot, lane: Lane, t: Part, style: redplot.Style) -> (f64, f6
     (start + inset, width - 2.0 * inset, if far < near { near - gap } else { near + gap }, far)
 }
 
+priv fn bar_of(p: Plot, lane: Lane, t: Part, style: redplot.Style) -> (f64, f64, f64, f64) { p.bar(lane, t, style) }
+
+priv fn stop_px_of(p: Plot, stop: u64) -> f64 { p.stop_px(stop) }
+
 priv fn box_size(width: f64, style: redplot.Style) -> f64 {
     std.f64.min(width - 2.0 * std.f64.min(style.bar_inset, width / 4.0), style.box_width)
 }
@@ -1193,13 +1197,18 @@ priv fn placed_as(t: redplot.Target, way: Way, share: Option<f64>, move rows: Ve
     Placed { share, rows: move rows, bar, low: std.f64.min(near, far), high: std.f64.max(near, far), from, ends: move ends, values: move values, boxed }
 }
 
+priv fn named_bars(c: redplot.Chart, ways: [Way]) -> Vec<u64> {
+    [i for i in 0..ways.len if ways[i].place != .Overlaid && !ways[i].area && c.layers[i].name != ""]
+}
+
 // Writes each layer's name once, on its first bar with room, so that the bars can be told apart without their colours.
-priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: [Way], lanes: [Lane], errors: [Vec<ErrorBar>], looks: [Look], style: redplot.Style, mut columns: Vec<Column>, measure: (str, f64, bool) -> f64) {
-    let named = [i for i in 0..ways.len if ways[i].place != .Overlaid && !ways[i].area && c.layers[i].name != ""]
+priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: [Way], lanes: [Lane], errors: [Vec<ErrorBar>], looks: [Look], style: redplot.Style, mut columns: Vec<Column>, valued: bool, measure: (str, f64, bool) -> f64) {
+    let named = named_bars(c, ways)
     if named.len() < 2 { return }
     let edge = turn(p, p.left, p.top).y
     let end = edge + turn(p, p.w, p.h).y
     for i in named {
+        if valued && stacks(ways[i]) && (ways[i].place == .Percent || c.bar_values != .Some(.Totals)) { continue }
         let name = c.layers[i].name
         let width = measure(name, style.label_size, false)
         let need = turn(p, width + 2.0 * style.bar_label_pad, style.label_line)
@@ -1225,7 +1234,7 @@ priv fn add_names(mut out: Vec<redplot.Shape>, p: Plot, c: redplot.Chart, ways: 
                 middle = beside
                 ink = style.text
             } else if need.x > room || need.y > std.f64.abs(inner - near) {
-                if ways[i].place != .Grouped || turn(p, width, style.label_line).x > room { continue }
+                if valued || ways[i].place != .Grouped || turn(p, width, style.label_line).x > room { continue }
                 let beyond = if (t.to < t.from) == p.flip { outer - need.y } else { outer + need.y }
                 if beyond < edge || beyond > end { continue }
                 middle = (outer + beyond) / 2.0
@@ -1293,7 +1302,7 @@ priv fn bar_span(p: Plot, x0: redplot.Pos, x1: redplot.Pos) -> Option<(f64, f64)
 
 priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style, dots: Set<(f64, f64)>, has_boxes: bool = false) -> (Vec<Spot>, Vec<Placed>) {
     let (spots, placed): (Vec<Spot>, Vec<Placed>) = ([], [])
-    let bar_layer = has_boxes && l.pick == .SharedX && l.marks.len() > 0 && l.marks.all({ m => m is .Box { .. } })
+    let bar_layer = has_boxes && l.pick == .SharedX && only_bars(l)
     let keep = bar_layer || l.targets.any({ t => t.bounds is .Some(_) || t.z is .Some(_) })
     for j in 0..l.targets.len() {
         let t = l.targets[j]
@@ -1388,6 +1397,8 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
         shapes.push(Shape.text(w / 2.0, (h + (if head > 0.0 { head + style.title_gap } else { 0.0 })) / 2.0, "No data", style.label_size, style.muted, align: .Center))
         return Scene { w, h, shapes: move shapes, warnings: move warnings, title: move title, description: description(c, e.ways, "No data", orig), series: [], plot: Plot {}, style: style.clone() }
     }
+    let show_values = c.bar_values.is_some() && !c.bare
+    if show_values && !c.layers.any({ l => only_bars(l) }) { warnings.push("bar values: ignored, because the chart has no bars") }
     let z_own = e.z
     see_ends(c, mut e, round, mut warnings)
     let refs = usable_references(c, mut e, round, mut warnings)
@@ -1442,6 +1453,8 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
     let sizes_top = names_end + if names_end > 0.0 { style.legend_top } else { 0.0 }
     let sizes: Option<Sizes> = .None
     let (row, most) = (sized, circle)
+    let values: Vec<BarText> = []
+    let omitted = ""
     while true {
         let fresh: Option<(Plot, Ticks, Ticks, Times)> = if row && plot.kind == .Category { .Some((plot.clone(), x.clone(), y.clone(), times.clone())) } else { .None }
         plot.circle = most
@@ -1454,9 +1467,28 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
         frame.head = if sizes is .Some(s) { sizes_top + s.height + style.title_gap + above_room } else { head }
         fit_layout(mut plot, mut x, mut y, mut times, frame, flip, style, measure)
         if plot.kind == .Category { plot.circle = std.f64.min(most, slot_of(plot) / 2.0) }
-        if circle > 0.0 && make_room(mut plot, mut x, mut y, c) {
+        if show_values && omitted == "" {
+            let (texts, why) = bar_texts(plot, c, e, looks, style, measure)
+            values = move texts
+            omitted = move why
+        }
+        if (circle > 0.0 || values.len() > 0) && make_room(mut plot, mut x, mut y, c, text_needs(plot, values)) {
             fit_layout(mut plot, mut x, mut y, mut times, frame, flip, style, measure)
             if plot.kind == .Category { plot.circle = std.f64.min(most, slot_of(plot) / 2.0) }
+            if values.len() > 0 {
+                let (texts, why) = bar_texts(plot, c, e, looks, style, measure)
+                values = move texts
+                omitted = move why
+                if omitted != "" || !values_inside(plot, values, style) {
+                    // Restore the original axes as well as the names if widening made the values collide.
+                    let plain = layout(Chart { bar_values: .None, ..c.clone() }, w, h, style, measure, orig, picked)
+                    plain.warnings.push(if omitted == "" { NO_BAR_ROOM.clone() } else { omitted.clone() })
+                    return move plain
+                }
+            }
+        } else if values.len() > 0 && !values_inside(plot, values, style) {
+            values = []
+            omitted = NO_BAR_ROOM.clone()
         }
         if !row || plot.circle >= most { break }
         // Narrow categories made the circles smaller than those the legend has room for.
@@ -1518,7 +1550,10 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
     add_lines(mut shapes, plot, c, refs, looks.any({ l => l.boxes }), style)
     let labels: Vec<Column> = []
     if !c.bare {
-        add_names(mut shapes, plot, c, e.ways, e.lanes, e.errors, looks, style, mut columns, measure)
+        let valued = values.len() > 0
+        if omitted != "" { warnings.push(move omitted) }
+        if valued { add_bar_texts(mut shapes, plot, values, style, mut columns) }
+        add_names(mut shapes, plot, c, e.ways, e.lanes, e.errors, looks, style, mut columns, valued, measure)
         for i in 0..x.shown.len() {
             let (place, along) = (shapes.len() + i, plot.x_axis().0 + x.at[x.shown[i]] * plot.x_axis().1)
             labels.push(Column { from: place, to: place + 1, lo: along, hi: along })

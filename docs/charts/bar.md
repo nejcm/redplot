@@ -66,6 +66,18 @@ With `place: .Percent`, every bar is a stack of the same height, and each part s
 - Groups and stacks can share a chart. The whole stack then takes one place in each group.
 - A chart has one kind of stack: the first layer with `.Stacked` or `.Percent` decides for the others.
 
+## Values on bars
+
+Call `.bar_values()` once for the whole chart. The numbers use the same format as the tooltip. For shorter numbers, set `decimals` or `format: .Compact` on `y_axis`.
+
+- A value stands beyond the end of its bar, past the cap of an error bar. Zero goes on the positive side. This also works for groups, horizontal bars and histograms.
+- A range bar shows both ends, once if they are equal. If every bar in the layer starts at zero, only the other end is shown.
+- A stack shows each value inside its part, with separate totals for positive and negative parts. A 100% stack shows signed shares to the nearest tenth of a percent, without totals.
+- Set `stacks: .Parts` to leave out the totals or `stacks: .Totals` to show just the totals. Neither changes a 100% stack or other bars.
+- A part too small for its value stays blank. The series name goes before the first value with room for both. In a group the name stays inside a bar or is left out.
+- The axis grows to make room, even past a limit you set. If the bars overlap, a value beyond a bar does not fit, or no value fits at all, the chart leaves out all values and tells you why in `warnings`.
+- A chart with other marks alone warns that it has no bars. An empty chart or a sparkline ignores the call without a warning.
+
 ## Good to know
 
 - The y axis always includes zero. For bars that start elsewhere, see [Range bar](./range-bar).

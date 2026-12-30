@@ -1,0 +1,174 @@
+namespace redplot
+
+priv const NO_BAR_ROOM: str = "bar values: left out, because there is no room for them"
+priv const BAR_OVERLAP: str = "bar values: left out, because bars lie over each other"
+
+// Side is negative or positive beyond an end, zero inside a part. lo and hi are for hover.
+priv struct BarText {
+    text: str = "", width: f64 = 0.0, side: f64 = 0.0, level: f64 = 0.0, need: f64 = 0.0, gap: f64 = 0.0
+    middle: f64, bar: u64, lo: f64, hi: f64, ink: redplot.Rgba, behind: Option<redplot.Rgba> = .None
+}
+
+priv struct BarLabels { texts: Vec<BarText> = [], below: f64 = 0.0, above: f64 = 0.0 }
+
+// Ends along the x axis, then across it.
+@derive(Copy) priv struct BarBox { left: f64, right: f64, low: f64, high: f64 }
+
+@derive(Copy) priv struct Stack { low: f64, high: f64, bar: u64 }
+
+priv fn only_bars(l: redplot.Layer) -> bool { l.marks.len() > 0 && l.marks.all({ m => m is .Box { .. } }) }
+
+// The values of all bars, or why there are none.
+priv fn bar_texts(p: Plot, c: redplot.Chart, e: Extent, looks: [Look], style: redplot.Style, measure: (str, f64, bool) -> f64) -> (Vec<BarText>, str) {
+    let out = BarLabels {}
+    let mode = c.bar_values ?? .All
+    let boxes: Vec<BarBox> = []
+    let several = named_bars(c, e.ways).len() > 1
+    let ends: Map<u64, Stack> = Map.new()
+    for i in 0..c.layers.len() {
+        let l = c.layers[i]
+        let way = e.ways[i]
+        if !only_bars(l) { continue }
+        let plain = if looks[i].faded { mix(style.text, style.faded, style.background) } else { style.text }
+        if way.place == .Overlaid {
+            for j in 0..l.targets.len() {
+                let t = l.targets[j]
+                if target_fault(t, p.kind, p.y_kind) != .Fine { continue }
+                let .Num(v) = t.at.y else { continue }
+                let (x0, x1, from): (redplot.Pos, redplot.Pos, f64) = if t.bounds is .Some(b) && !b.view().point {
+                    (b.view().x0.clone(), b.view().x1.clone(), if b.view().from is .Num(n) { n } else { 0.0 })
+                } else { (shifted(t.at.x, -0.5), shifted(t.at.x, 0.5), 0.0) }
+                let .Some((left, right)) = bar_span(p, x0, x1) else { continue }
+                let base = BarText { middle: (left + right) / 2.0, bar: boxes.len(), lo: place_on(p, left), hi: place_on(p, right), ink: plain }
+                boxes.push(box_between(left, right, level_of(p, from), level_of(p, v)))
+                if t.bounds is .Some(bounds) && bounds.view().values.len() > 0 { continue }
+                if !add_ends(mut out, p, from, v, way.ranged, e.errors[i], j, right - left, base, style, measure) { return ([], NO_BAR_ROOM) }
+            }
+            continue
+        }
+        let named = !several || l.name == ""
+        for t in e.lanes[i].parts {
+            let (start, width, near, far) = bar_of(p, e.lanes[i], t, style)
+            let at = stop_px_of(p, t.stop)
+            let bar = boxes.len()
+            boxes.push(box_between(start, start + width, near, far))
+            let .Some(j) = t.target else { continue }
+            if l.targets[j].bounds is .Some(bounds) && bounds.view().values.len() > 0 { continue }
+            let base = BarText { level: (near + far) / 2.0, middle: start + width / 2.0, bar, lo: at, hi: at, ink: plain }
+            if way.place == .Grouped {
+                if !add_ends(mut out, p, t.from, t.to, way.ranged, e.errors[i], j, width, base, style, measure) { return ([], NO_BAR_ROOM) }
+                continue
+            }
+            if t.share is .None && mode != .Parts {
+                let old = ends.get(t.stop) ?? Stack { low: 0.0, high: 0.0, bar }
+                ends.insert(t.stop, Stack { low: std.f64.min(old.low, t.to), high: std.f64.max(old.high, t.to), bar })
+                if mode == .Totals { continue }
+            }
+            let value = if t.share is .Some(share) { share_text(share, p.numbers) } else { value_of(p, t.value) }
+            for text in [if named { "" } else { "${l.name} $value" }, value.clone()] {
+                if text == "" { continue }
+                let size = measure(text, style.label_size, false)
+                let need = turn(p, size + 2.0 * style.bar_label_pad, style.label_line)
+                if need.x > width || need.y > std.f64.abs(far - near) { continue }
+                let own = readable_on(looks[i].ink)
+                out.texts.push(BarText { text: text.clone(), width: size, need: need.y, ink: if looks[i].faded { mix(own, style.faded, style.background) } else { own }, behind: .Some(looks[i].ink), ..base.clone() })
+                named = named || text != value
+                break
+            }
+        }
+    }
+    for (stop, s) in ends.entries() {
+        let at = stop_px_of(p, stop)
+        let box = boxes[s.bar]
+        let base = BarText { middle: (box.left + box.right) / 2.0, bar: s.bar, lo: at, hi: at, ink: style.text }
+        let width = box.right - box.left
+        if s.low < 0.0 && !add_end(mut out, p, s.low, s.low, -1.0, 0.0, width, base, style, measure) { return ([], NO_BAR_ROOM) }
+        if (s.high > 0.0 || s.low == 0.0) && !add_end(mut out, p, s.high, s.high, 1.0, 0.0, width, base, style, measure) { return ([], NO_BAR_ROOM) }
+    }
+    if boxes.len() > 0 && out.texts.len() == 0 { return ([], NO_BAR_ROOM) }
+    let why = bar_collision(p, out.texts, boxes, style)
+    if why != "" { return ([], move why) }
+    (move out.texts, "")
+}
+
+priv fn value_of(p: Plot, v: f64) -> str { said(v, y_noise(p), p.y_format, p.numbers, p.y_from) }
+
+priv fn box_between(left: f64, right: f64, a: f64, b: f64) -> BarBox { BarBox { left, right, low: std.f64.min(a, b), high: std.f64.max(a, b) } }
+
+priv fn add_ends(mut out: BarLabels, p: Plot, from: f64, v: f64, ranged: bool, errors: [ErrorBar], target: u64, room: f64, base: BarText, style: redplot.Style, measure: (str, f64, bool) -> f64) -> bool {
+    let side: f64 = if v < from { -1.0 } else { 1.0 }
+    let (end, gap) = (v, 0.0f64)
+    for b in errors {
+        if b.target != target { continue }
+        end = side * std.f64.max(side * v, std.f64.max(side * b.low, side * b.high))
+        gap = style.error_width / 2.0
+        break
+    }
+    if ranged && from != v && !add_end(mut out, p, from, from, -side, 0.0, room, base, style, measure) { return false }
+    add_end(mut out, p, v, end, side, gap, room, base, style, measure)
+}
+
+priv fn add_end(mut out: BarLabels, p: Plot, v: f64, end: f64, side: f64, gap: f64, room: f64, base: BarText, style: redplot.Style, measure: (str, f64, bool) -> f64) -> bool {
+    let text = value_of(p, v)
+    let width = measure(text, style.label_size, false)
+    let need = turn(p, width + 2.0 * style.bar_label_pad, style.label_line).y
+    let across = turn(p, width + style.bar_label_pad, style.label_line).x
+    let available = if p.seats > 1 { room } else { room / (1.0 - style.band_padding) }
+    if across > available + SLACK { return false }
+    if side < 0.0 { out.below = std.f64.max(out.below, need + gap) } else { out.above = std.f64.max(out.above, need + gap) }
+    if out.below + out.above > style.bar_value_share * turn(p, p.w, p.h).y { return false }
+    out.texts.push(BarText { text: move text, width, side, gap, level: level_of(p, end), need, ..base.clone() })
+    true
+}
+
+priv fn text_box(p: Plot, t: BarText, style: redplot.Style) -> BarBox {
+    let half = turn(p, t.width, style.label_line).x / 2.0
+    let way: f64 = if p.flip { t.side } else { -t.side }
+    let middle = t.level + way * (t.need / 2.0 + t.gap)
+    BarBox { left: t.middle - half, right: t.middle + half, low: middle - t.need / 2.0, high: middle + t.need / 2.0 }
+}
+
+priv fn bar_collision(p: Plot, texts: [BarText], boxes: [BarBox], style: redplot.Style) -> str {
+    for i in 0..boxes.len { for j in 0..i { if meets(boxes[i], boxes[j]) { return BAR_OVERLAP } } }
+    // A font can be wider than the SVG estimate even when two numbers just fit.
+    let gap = if p.flip { 0.0 } else { style.bar_label_pad }
+    let own = [text_box(p, t, style) for t in texts]
+    for i in 0..own.len() {
+        for k in 0..boxes.len { if k != texts[i].bar && meets(own[i], boxes[k]) { return NO_BAR_ROOM } }
+        for k in 0..i { if meets(own[i], own[k], gap) { return NO_BAR_ROOM } }
+    }
+    ""
+}
+
+priv fn meets(a: BarBox, b: BarBox, gap: f64 = 0.0) -> bool {
+    a.left < b.right + gap - SLACK && b.left < a.right + gap - SLACK && a.low < b.high - SLACK && b.low < a.high - SLACK
+}
+
+priv fn values_inside(p: Plot, texts: [BarText], style: redplot.Style) -> bool {
+    let start = turn(p, p.left, p.top)
+    let size = turn(p, p.w, p.h)
+    for t in texts {
+        let b = text_box(p, t, style)
+        if b.left < start.x - SLACK || b.right > start.x + size.x + SLACK || b.low < start.y - SLACK || b.high > start.y + size.y + SLACK { return false }
+    }
+    true
+}
+
+// How far each value beyond a bar starts from the low end of the axis, and its room below and above.
+priv fn text_needs(p: Plot, texts: [BarText]) -> Vec<(f64, f64, f64)> {
+    [(if p.flip { t.level - p.left } else { p.top + p.h - t.level }, if t.side < 0.0 { t.need + t.gap } else { 0.0 }, if t.side > 0.0 { t.need + t.gap } else { 0.0 }) for t in texts if t.side != 0.0]
+}
+
+priv fn add_bar_texts(mut out: Vec<redplot.Shape>, p: Plot, texts: [BarText], style: redplot.Style, mut columns: Vec<Column>) {
+    for t in texts {
+        let b = text_box(p, t, style)
+        columns.push(Column { from: out.len(), to: out.len() + 1, lo: t.lo, hi: t.hi, behind: t.behind })
+        // From the bar's end, because a font may be narrower than its estimate.
+        if p.flip && t.side != 0.0 {
+            out.push(Shape.text(t.level + t.side * (style.bar_label_pad + t.gap), t.middle, t.text, style.label_size, t.ink, align: if t.side > 0.0 { .Left } else { .Right }))
+        } else {
+            let at = turn(p, t.middle, (b.low + b.high) / 2.0)
+            out.push(Shape.text(at.x, at.y, t.text, style.label_size, t.ink, align: .Center))
+        }
+    }
+}

@@ -1,0 +1,266 @@
+namespace redplot
+
+fn valued(place: redplot.Place, flat: bool) -> redplot.Chart {
+    let rows = [("A", 40.0f64), ("B", 30.0), ("C", 20.0), ("D", -10.0)]
+    let c = if place == .Percent { redplot.new() } else { redplot.new().y_axis(min: .Some(-100.0), max: .Some(120.0)) }
+    let first = c.legend(false).bar(rows, { r => r.0.clone() }, { r => r.1 }, name: "North", place: place, horizontal: flat)
+    if place == .Overlaid { return move first }
+    first.bar(rows, { r => r.0.clone() }, { r => r.1 * 1.5 }, name: "South", place: place, horizontal: flat)
+}
+
+test "values are no targets: picks, keys, rows and the description stay as they are" {
+    for place in [redplot.Place.Overlaid, redplot.Place.Grouped, redplot.Place.Stacked, redplot.Place.Percent] {
+        for flat in [false, true] {
+            let (a, b) = (prepared(valued(place, flat)), prepared(valued(place, flat).bar_values()))
+            assert b.warnings.len() == 0
+            assert b.shapes.len() > a.shapes.len()
+            for i in 0u64..65 { for k in 0u64..35 {
+                let (x, y) = (i.to_f64() * 7.0, k.to_f64() * 7.0)
+                assert a.pick(x, y) == b.pick(x, y)
+                if a.pick(x, y) is .Some(sel) { assert a.rows(sel) == b.rows(sel) }
+            } }
+            for way in [redplot.Arrow.Left, redplot.Arrow.Right, redplot.Arrow.Up, redplot.Arrow.Down] {
+                let (one, two): (Option<redplot.Selection>, Option<redplot.Selection>) = (.None, .None)
+                for _ in 0u64..9 { one = a.step(one, way); two = b.step(two, way); assert one == two }
+            }
+            assert a.description() == b.description()
+        }
+    }
+}
+
+test "every changed place still holds the text or mark it stands for, also after the scanlines moved the texts" {
+    for style in [redplot.light(), redplot.dark(), redplot.neon()] {
+        for place in [redplot.Place.Grouped, redplot.Place.Stacked, redplot.Place.Percent] {
+            let s = valued(place, false).bar_values().scene(640.0, 320.0, style, redplot.estimate)
+            let .Some(h) = s.hover(Selection { layer: 0, target: 1 }) else { assert false; return }
+            let words: u64 = 0
+            for (i, next) in h.changed {
+                if next is .Text { text, x, y, .. } {
+                    words += 1
+                    assert s.shapes[i] is .Text { text: old, x: ox, y: oy, .. } && old == text && ox == x && oy == y
+                } else { assert !(s.shapes[i] is .Text { .. }) }
+            }
+            assert words >= 4
+        }
+    }
+}
+
+fn one_bar_each() -> redplot.Chart { redplot.new().bar([("A", 40.0f64), ("B", 30.0)], { r => r.0.clone() }, { r => r.1 }) }
+
+test "a sparkline is the same with the switch, and other marks only get a warning" {
+    let rows = [("A", 40.0f64), ("B", 30.0)]
+    let (a, b) = (prepared(one_bar_each().sparkline()), prepared(one_bar_each().bar_values().sparkline()))
+    assert a.svg() == b.svg() && b.warnings.len() == 0
+    let others: Vec<redplot.Chart> = [
+        redplot.new().box_plot([1.0f64, 2.0, 3.0, 4.0, 9.0], { _ => "A" }, { v => v }),
+        redplot.new().pie(rows, { r => r.0.clone() }, { r => r.1 }),
+        redplot.new().heatmap(rows, { r => r.0.clone() }, { _ => "Row" }, { r => r.1 }),
+        redplot.new().scatter(rows, { r => r.0.clone() }, { r => r.1 }),
+    ]
+    for c in others {
+        let plain = prepared(c.clone())
+        let s = prepared(c.clone().bar_values())
+        assert s.svg() == plain.svg()
+        assert s.warnings.len() == plain.warnings.len() + 1 && s.warnings[s.warnings.len() - 1] == "bar values: ignored, because the chart has no bars"
+    }
+}
+
+// Axis labels along x come after the marks too.
+fn values_of(s: redplot.Scene, skip: [str]) -> Vec<(str, f64, f64)> {
+    let out: Vec<(str, f64, f64)> = []
+    for i in s.to..s.shapes.len() { if s.shapes[i] is .Text { text, x, y, .. } && !skip.any({ t => t == text }) { out.push((text.clone(), std.f64.round(x * 10.0) / 10.0, std.f64.round(y * 10.0) / 10.0)) } }
+    out
+}
+
+test "worked out by hand: the value stands 7 px beyond the end of its bar, and the largest bar gets 14 px of room" {
+    let one = prepared(redplot.new().bar(sales(), { r => r.month.clone() }, { r => r.revenue }).bar_values())
+    assert values_of(one, ["Jan", "Feb", "Mar", "Apr"]) == [("40", 90.0, 112.0), ("80", 190.0, 19.0), ("20", 290.0, 158.5), ("60", 390.0, 65.5)]
+    let two = prepared(named_pair(.Stacked, 40.0, 40.0).bar_values())
+    assert values_of(two, ["Jan", "Feb"]) == [("Plan 40", 140.0, 165.5), ("40", 340.0, 165.5), ("Actual 40", 140.0, 71.5), ("40", 340.0, 71.5), ("80", 140.0, 19.0), ("80", 340.0, 19.0)]
+    let share = prepared(named_pair(.Percent, 40.0, 40.0).bar_values())
+    assert values_of(share, ["Jan", "Feb"]) == [("Plan 50%", 140.0, 162.0), ("50%", 340.0, 162.0), ("Actual 50%", 140.0, 61.0), ("50%", 340.0, 61.0)]
+    let grouped = prepared(named_pair(.Grouped, 40.0, -10.0).y_axis(min: .Some(-50.0), max: .Some(50.0)).bar_values())
+    assert values_of(grouped, ["Jan", "Feb", "Plan", "Actual"]) == [("40", 105.0, 25.0), ("40", 305.0, 25.0), ("40", 175.0, 25.0), ("-10", 375.0, 139.0)]
+}
+
+test "a chart whose values have no room looks as without the switch, names included" {
+    for place in [redplot.Place.Stacked, redplot.Place.Grouped] {
+        let plain = named_pair(place, 40.0, 40.0).y_axis(prefix: "$").scene(300.0, 243.0, redplot.light()) { (t: str, _s: f64, _b: bool) -> f64 => if t == "$80" || t == "$40" { 200.0 } else { 20.0 } }
+        let left_out = named_pair(place, 40.0, 40.0).y_axis(prefix: "$").bar_values().scene(300.0, 243.0, redplot.light()) { (t: str, _s: f64, _b: bool) -> f64 => if t == "$80" || t == "$40" { 200.0 } else { 20.0 } }
+        assert left_out.warnings == ["bar values: left out, because there is no room for them"]
+        assert left_out.svg() == plain.svg()
+        assert plain.svg().contains("Plan")
+    }
+    let over = prepared(named_pair(.Overlaid, 40.0, 40.0).bar_values())
+    assert over.warnings == ["bar values: left out, because bars lie over each other"]
+    assert over.svg() == prepared(named_pair(.Overlaid, 40.0, 40.0)).svg()
+}
+
+test "a custom box uses its target, skips a list of values and ignores a candle's body" {
+    let a = At.new(Pos.cat("A", 0.0), Pos.num(40.0))
+    let b = At.new(Pos.cat("B", 0.0), Pos.num(30.0))
+    let box = Mark.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(0.0), Pos.num(40.0))
+    let body = Mark.box(Pos.cat("B", -0.25), Pos.cat("B", 0.25), Pos.num(20.0), Pos.num(30.0))
+    let wick = Mark.path([At.new(Pos.cat("B", 0.0), Pos.num(10.0)), b.clone()])
+    let candle = redplot.layer("Price", .SharedX, [wick, body.clone()], [Target.new(b.clone(), 0).values([("Close", 30.0)])])
+    let bars = redplot.layer("Sold", .SharedX, [box.clone()], [Target.new(a.clone(), 0)])
+    let s = prepared(redplot.new().legend(false).add(move bars).add(move candle).bar_values())
+    assert values_of(s, ["A", "B"]) == [("40", 140.0, 19.0)]
+    let custom = redplot.layer("Sold", .SharedX, [box, body], [Target.new(move a, 0), Target.new(move b, 1).values([("Close", 30.0)])])
+    assert values_of(prepared(redplot.new().add(move custom).bar_values()), ["A", "B"]) == [("40", 140.0, 19.0)]
+}
+
+test "a bubble at the bottom and a value at the top both get room" {
+    let c = one_bar_each().legend(false).bubble([0.0f64], { _ => "B" }, { v => v }, { _ => 10.0f64 })
+    let s = prepared(c.bar_values())
+    assert values_of(s, ["A", "B"])[0] == ("40", 140.0, 19.0)
+    assert s.warnings.len() == 0
+    assert boxes(s, BLUE)[0].1 + boxes(s, BLUE)[0].3 < 200.0
+}
+
+test "a wide value stops measurement before the next bar, even when a bubble moves the axis" {
+    let c = redplot.new().legend(false).bar([39.0f64, 27.0], { r => "$r" }, { r => r })
+        .bubble([0.0f64], { _ => "39" }, { v => v }, { _ => 10.0f64 }).y_axis(prefix: "$")
+    let calls: u64 = 0
+    let s = c.clone().bar_values().scene(452.0, 243.0, redplot.light()) { (t: str, _s: f64, _b: bool) -> f64 =>
+        if t == "$39" || t == "$27" { calls += 1 }
+        if t == "$39" && calls == 1 { 300.0 } else { 20.0 }
+    }
+    assert calls == 1
+    assert s.warnings == ["bar values: left out, because there is no room for them"]
+    assert s.svg() == prepared(c).svg()
+}
+
+test "the longest negative bar leaves room to its left" {
+    let s = prepared(redplot.new().bar([-40.0f64], { _ => "A" }, { v => v }, horizontal: true).bar_values())
+    assert values_of(s, ["A"]) == [("-40", 64.0, 112.0)]
+}
+
+test "parts keep the axis, totals keep the names, and neither option changes shares or single bars" {
+    let parts = prepared(named_pair(.Stacked, 40.0, 40.0).bar_values(stacks: .Parts))
+    assert values_of(parts, ["Jan", "Feb"]) == [("Plan 40", 140.0, 162.0), ("40", 340.0, 162.0), ("Actual 40", 140.0, 61.0), ("40", 340.0, 61.0)]
+    let totals = prepared(named_pair(.Stacked, 40.0, 40.0).bar_values(stacks: .Totals))
+    assert values_of(totals, ["Jan", "Feb"]) == [("80", 140.0, 19.0), ("80", 340.0, 19.0), ("Plan", 140.0, 165.5), ("Actual", 140.0, 71.5)]
+    for mode in [redplot.StackValues.Parts, redplot.StackValues.Totals] {
+        for c in [named_pair(.Percent, 40.0, 40.0), one_bar_each()] {
+            assert prepared(c.clone().bar_values(stacks: mode)).svg() == prepared(c.clone().bar_values()).svg()
+        }
+    }
+}
+
+test "only a chart with rows warns when no part fits" {
+    assert prepared(redplot.new().bar_values()).warnings.len() == 0
+    for place in [redplot.Place.Percent, redplot.Place.Stacked] {
+        let c = named_pair(place, 40.0, 40.0)
+        let s = c.clone().bar_values(stacks: .Parts).scene(452.0, 65.0, redplot.light(), redplot.estimate)
+        assert s.warnings == ["bar values: left out, because there is no room for them"]
+        assert s.svg() == c.svg(452.0, 65.0, redplot.light())
+    }
+}
+
+test "a range shows both ends even on a log scale, except when every start is zero" {
+    let rows = [stay("Jan", "Plan", 10.0, 100.0)]
+    for log in [true, false] {
+        let s = prepared(stays(rows, .Overlaid).y_axis(log: log, min: .Some(10.0), max: .Some(100.0)).bar_values())
+        assert values_of(s, ["Jan"]) == [("10", 240.0, 205.0), ("100", 240.0, 19.0)]
+    }
+    let zero = prepared(stays([stay("Jan", "Plan", 0.0, 40.0)], .Overlaid).bar_values())
+    assert values_of(zero, ["Jan"]) == [("40", 240.0, 19.0)]
+    let grouped = prepared(stays([stay("Jan", "Plan", 10.0, 40.0), stay("Jan", "Actual", 40.0, 10.0)], .Grouped).y_axis(min: .Some(0.0), max: .Some(50.0)).bar_values())
+    assert values_of(grouped, ["Jan", "Plan", "Actual"]) == [("10", 170.0, 179.0), ("40", 170.0, 45.0), ("40", 310.0, 45.0), ("10", 310.0, 179.0)]
+}
+
+test "values clear the outside edges of both error caps" {
+    let s = prepared(redplot.new().bar([20.0f64, -20.0], { v => if v > 0.0 { "A" } else { "B" } }, { v => v }, error_bar: { v => .Some((v - 10.0, v + 10.0)) })
+        .y_axis(min: .Some(-50.0), max: .Some(50.0)).bar_values())
+    assert s.shapes.any({ m => m is .Text { text, y, .. } && text == "20" && std.f64.abs(y - 44.25) < 0.001 })
+    assert s.shapes.any({ m => m is .Text { text, y, .. } && text == "-20" && std.f64.abs(y - 179.75) < 0.001 })
+}
+
+test "bar values stay inside the plot at three sizes" {
+    let charts = [
+        one_bar_each(), valued(.Grouped, false), valued(.Stacked, false), valued(.Percent, false),
+        valued(.Grouped, true), valued(.Stacked, true), valued(.Percent, true),
+        stays([stay("Jan", "Plan", 10.0, 40.0)], .Overlaid),
+        redplot.new().histogram([1.0f64, 2.0, 2.0, 3.0], { v => v }, bin_width: 1.0),
+    ]
+    for c in charts {
+        for (w, h) in [(640.0f64, 320.0f64), (320.0, 200.0), (200.0, 120.0)] {
+            let s = c.clone().bar_values().scene(w, h, redplot.light(), redplot.estimate)
+            let p = s.plot
+            let count: u64 = 0
+            for col in s.columns {
+                if col.from < s.to { continue }
+                let .Text { text, x, y, size, align, .. } = s.shapes[col.from] else { continue }
+                if text == "North" || text == "South" { continue }
+                let width = redplot.estimate(text, size, false)
+                let left = x - match align { .Left => 0.0, .Center => width / 2.0, .Right => width }
+                assert left >= p.left - 0.001 && left + width <= p.left + p.w + 0.001
+                assert y >= p.top + 6.999 && y <= p.top + p.h - 6.999
+                count += 1
+            }
+            assert count > 0 || (w < 640.0 && s.warnings.any({ t => t.starts_with("bar values: left out") }))
+        }
+    }
+}
+
+test "a group and a stack keep both series names when they share a chart" {
+    let c = redplot.new().legend(false)
+        .bar([40.0f64], { _ => "Jan" }, { v => v }, name: "Plan", place: .Grouped)
+        .bar([30.0f64], { _ => "Jan" }, { v => v }, name: "Actual", place: .Stacked)
+    let s = prepared(c.bar_values())
+    assert texts(s.shapes, .Center) == ["40", "Actual 30", "30", "Plan", "Jan"]
+}
+
+test "empty paths and bands have no bar value warning" {
+    let rows: Vec<f64> = []
+    let line = redplot.new().line(rows, { v => v }, { v => v })
+    let charts = [
+        line.clone(), line.bar(rows, { v => v }, { v => v }),
+        redplot.new().area(rows, { v => v }, { v => v }),
+        redplot.new().range_band(rows, { v => v }, { v => v }, { v => v }),
+    ]
+    for c in charts {
+        let s = prepared(c.clone().bar_values())
+        assert texts(s.shapes, .Center) == ["No data"]
+        assert s.warnings.len() == 0
+    }
+}
+
+test "values at both ends may take exactly half the plot" {
+    let c = redplot.new().bar([40.0f64, -40.0], { v => if v > 0.0 { "A" } else { "B" } }, { v => v })
+    // Two 14 px labels need 56 px of plot height, plus 43 px for the margins.
+    let fits = c.clone().bar_values().scene(452.0, 99.0, redplot.light(), redplot.estimate)
+    assert fits.warnings.len() == 0
+    assert texts(fits.shapes, .Center) == ["40", "-40", "A", "B"]
+    let short = c.clone().bar_values().scene(452.0, 98.0, redplot.light(), redplot.estimate)
+    assert short.warnings == ["bar values: left out, because there is no room for them"]
+    assert short.svg() == c.svg(452.0, 98.0, redplot.light())
+}
+
+fn bin_labels(rows: [f64], width: f64, show: bool) -> redplot.Scene {
+    let c = redplot.new().histogram(rows, { v => v }, bin_width: 1.0).margins(left: .Some(40.0), right: .Some(12.0))
+    if show { c = c.bar_values() }
+    c.scene(width, 243.0, redplot.light()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 }
+}
+
+test "neighbouring bin values need four pixels between them only at the same height" {
+    let rows = [0.0f64, 1.0]
+    // After the 52 px margins, two 24 px bins leave 4 px between 20 px labels.
+    let fits = bin_labels(rows, 100.0, true)
+    assert fits.warnings.len() == 0
+    assert fits.shapes.len() == bin_labels(rows, 100.0, false).shapes.len() + 2
+    for width in [99.0f64, 91.0] {
+        let tight = bin_labels(rows, width, true)
+        assert tight.warnings == ["bar values: left out, because there is no room for them"]
+        assert tight.svg() == bin_labels(rows, width, false).svg()
+    }
+    assert bin_labels([0.0f64, 1.0, 1.0], 99.0, true).warnings.len() == 0
+}
+
+test "an all-zero stack has one total on the positive side" {
+    let c = redplot.new().legend(false).y_axis(min: .Some(-10.0), max: .Some(10.0))
+        .bar([0.0f64], { _ => "Jan" }, { v => v }, place: .Stacked)
+        .bar([0.0f64], { _ => "Jan" }, { v => v }, place: .Stacked)
+    assert values_of(prepared(c.bar_values()), ["Jan"]) == [("0", 240.0, 105.0)]
+}

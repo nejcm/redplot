@@ -109,18 +109,19 @@ priv fn spot_z(p: Plot, t: redplot.Target, way: Way, j: u64, z: f64, px: redplot
     .Some((Spot { target: j, px, along: turn(p, px.x, px.y).x, x: t.at.x.clone(), value, row: t.row, dot: true }, move own))
 }
 
-// Moves in every side of the plot that a circle would cross.
-priv fn make_room(mut p: Plot, mut x: Ticks, mut y: Ticks, c: redplot.Chart) -> bool {
+// Widens the axes for bubbles and the values beyond bars.
+priv fn make_room(mut p: Plot, mut x: Ticks, mut y: Ticks, c: redplot.Chart, move ends: Vec<(f64, f64, f64)>) -> bool {
     let start = turn(p, p.left, p.top).x
     let size = turn(p, p.w, p.h)
     let (length, across) = (size.x, size.y)
-    let (xs, ys): (Vec<(f64, f64)>, Vec<(f64, f64)>) = ([], [])
+    let xs: Vec<(f64, f64, f64)> = []
+    let ys = move ends
     for l in c.layers {
         for m in l.marks {
             if m is .Bubble { at, z } && z is .Num(n) && usable(n) && n >= 0.0 && pixel_of(p, at) is .Some(px) {
                 let r = circle_of(p, n)
-                xs.push((turn(p, px.x, px.y).x - start, r))
-                if at.y is .Num(v) { ys.push((part(p.y, v) * across, r)) }
+                xs.push((turn(p, px.x, px.y).x - start, r, r))
+                if at.y is .Num(v) { ys.push((part(p.y, v) * across, r, r)) }
             }
         }
     }
@@ -131,15 +132,15 @@ priv fn make_room(mut p: Plot, mut x: Ticks, mut y: Ticks, c: redplot.Chart) -> 
     x_lo + x_hi + y_lo + y_hi > 0.0
 }
 
-// Solves both ends of one axis together so squeezing one side never pushes a circle past the other.
-priv fn fit_axis(length: f64, circles: [(f64, f64)]) -> (f64, f64) {
+// Solves both ends of one axis together so squeezing one side never pushes a mark or text past the other.
+priv fn fit_axis(length: f64, needs: [(f64, f64, f64)]) -> (f64, f64) {
     let (low, high) = (0.0f64, 0.0f64)
     for _step in 0u64..64 {
         let scale = std.f64.max(1.0 - (low + high) / length, 0.1)
         let (lo, hi) = (0.0f64, 0.0f64)
-        for (at, r) in circles {
-            lo = std.f64.max(lo, r - at * scale)
-            hi = std.f64.max(hi, r - (length - at) * scale)
+        for (at, below, above) in needs {
+            lo = std.f64.max(lo, below - at * scale)
+            hi = std.f64.max(hi, above - (length - at) * scale)
         }
         if std.f64.abs(lo - low) + std.f64.abs(hi - high) <= SLACK { break }
         low = lo
