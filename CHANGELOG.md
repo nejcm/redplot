@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 (2026-12-30)
+
+### Changed
+
+- Correct chart edge cases, warnings and dense hover speed. `*Opts` option structs are renamed to `*Options` and public struct fields now carry explicit `pub`.
+
 ## 0.11.0 (2026-12-30)
 
 ### Added
