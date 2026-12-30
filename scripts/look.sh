@@ -53,18 +53,29 @@ shoot() {
 }
 highlights="five-lines overlapping-bars error-grouped see-through"
 families="line area bar histogram scatter bubble range-band box-plot heatmap pie"
+# All at once would start some 150 programs, each with a graphics device of its own.
+most_jobs=8
 jobs=
+running=0
+drain() {
+  for job in $jobs; do wait "$job" || fail "a live chart could not be drawn"; done
+  jobs= running=0
+}
+started() {
+  jobs="$jobs $1" running=$((running + 1))
+  [ "$running" -lt "$most_jobs" ] || drain
+}
 for name in $families; do
   case $name in pie) at="390 150" ;; scatter) at="300 191" ;; bubble) at="230 144" ;; *) at="300 150" ;; esac
   for scale in 1 2; do
     f=$out/neon-$name-$scale
     printf '%s\n' "open 640 320 $scale neon-$name" "style neon" "shot $f.png" "move $at" "shot $f-hover.png" | build/shots &
-    jobs="$jobs $!"
+    started $!
   done
 done
-for name in $all; do shoot "$name" 2 & jobs="$jobs $!"; done
-shoot line 1 & jobs="$jobs $!"
-for job in $jobs; do wait "$job" || fail "a live chart could not be drawn"; done
+for name in $all; do shoot "$name" 2 & started $!; done
+shoot line 1 & started $!
+drain
 
 # usage: pic <theme> <file> <caption>
 pic() { echo "<figure class='$1'><img src=\"$2\" width=$(width_of "$2") height=$(height_of "$2") alt=\"\"><figcaption>$3</figcaption></figure>"; }
@@ -92,15 +103,18 @@ one_light="ebe3fd c9b4f9 a37cf3 7443d9 43218f"
 one_dark="362a55 5539a0 8f61f0 b99bf7 e9e0fd"
 two_light="9a3412 ec8a50 dfe0e4 6ba0f3 1e4fae"
 two_dark="fdc49c d57a40 3a4252 4b83dd bcd6fd"
-stale=
-for colour in $light $dark $neon; do grep -q "0x$colour" core/src/style.blood || stale=yes; done
-[ -z "$stale" ] || echo "look: the series colours have changed, so the colour-blind numbers and swatches in scripts/look.sh are out of date" >&2
-has_scale() {
-  grep -qF "[srgb(0x$1, 1.0), srgb(0x$2, 1.0), srgb(0x$3, 1.0), srgb(0x$4, 1.0), srgb(0x$5, 1.0)]" core/src/style.blood
+# usage: has_list <colour>...   whether style.blood has a list of exactly these colours in this order, on one line or several
+has_list() {
+  want=
+  for colour; do want="$want,srgb(0x$colour,1.0)"; done
+  tr -d ' \n' < core/src/style.blood | grep -qF -e "[${want#,}]" -e "[${want#,},]"
 }
+stale=
+for palette in "$light" "$dark" "$neon"; do has_list $palette || stale=yes; done
+[ -z "$stale" ] || echo "look: the series colours have changed, so the colour-blind numbers and swatches in scripts/look.sh are out of date" >&2
 scale_stale=
 for scale in "$one_light" "$one_dark" "$two_light" "$two_dark" "$one_neon" "$two_neon"; do
-  has_scale $scale || scale_stale=yes
+  has_list $scale || scale_stale=yes
 done
 [ -z "$scale_stale" ] || echo "look: the heatmap colour scales have changed, so the scale numbers and swatches in scripts/look.sh are out of date" >&2
 
@@ -322,7 +336,10 @@ ln -s "$PWD/.toolchain" "$old/.toolchain"
 "$old/scripts/look.sh" > "$old/look.log" || fail "$against could not be drawn, see $old/look.log"
 differ=0
 for file in "$old"/build/look/*.png; do
-  cmp -s "$file" "$out/${file##*/}" || { echo "look: ${file##*/} differs"; differ=$((differ + 1)); }
+  name=${file##*/}
+  if [ ! -e "$out/$name" ]; then echo "look: $name is gone"; differ=$((differ + 1))
+  elif ! cmp -s "$file" "$out/$name"; then echo "look: $name differs"; differ=$((differ + 1)); fi
 done
-[ "$differ" = 0 ] || fail "$differ live pictures differ from $against; compare $out with $old/build/look"
+for file in "$out"/*.png; do [ -e "$old/build/look/${file##*/}" ] || echo "look: ${file##*/} is new"; done
+[ "$differ" = 0 ] || fail "$differ live pictures differ from $against or are gone; compare $out with $old/build/look"
 echo "look: every live picture of $against is unchanged"

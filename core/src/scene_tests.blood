@@ -1229,3 +1229,18 @@ test "a plain area fades to its level edge by its highest point, and stacks and 
     assert fades(stack) == [(violet, []), (violet, [])]
     assert fades(redplot.new().range_band(rows, { r => r.x }, { _ => 0.0f64 }, { r => r.y })) == [(violet, [])]
 }
+
+test "axis labels are thinned by the widest one, not by the one with the most characters" {
+    let rows: Vec<(str, f64)> = [("iiiiii", 1.0), ("WWWW", 2.0), ("WWW", 3.0), ("iiiii", 4.0)]
+    let s = redplot.new().bar(rows, { r => r.0.clone() }, { r => r.1 }).scene(452.0, 243.0, redplot.light()) { (t: str, _size: f64, _bold: bool) -> f64 => (if t.starts_with("W") { 30.0 } else { 2.0 }) * t.len().to_f64() }
+    assert texts(s.shapes, .Center) == ["iiiiii", "WWW"]
+}
+
+test "a heatmap warns about the place of a layer beside it, and cells and slices have no markers" {
+    let cells: Vec<(str, str, f64)> = [("A", "x", 1.0), ("B", "y", 2.0)]
+    let s = prepared(redplot.new().heatmap(cells, { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 }).bar(sales(), { r => r.month.clone() }, { r => r.revenue }, name: "Revenue", place: .Stacked))
+    assert s.warnings.contains("Revenue: place ignored, because the chart has a heatmap")
+    let grid = Mark.cell(At.new(Pos.cat("A", 0.0), Pos.cat("x", 0.0)), Pos.num(1.0))
+    let marked = prepared(redplot.new().add(redplot.layer("Load", .Inside, [move grid], []).marker(.Square)))
+    assert marked.warnings.contains("Load: marker ignored, because the layer has no dots")
+}

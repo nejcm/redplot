@@ -27,7 +27,7 @@ fn wild_axis(mut g: std.rand.Rng) -> redplot.Axis {
 }
 
 fn with_wild<X: redplot.AxisValue>(move c: redplot.Chart, mut g: std.rand.Rng, kind: u64, rows: [Wild], x: Wild -> X) -> redplot.Chart {
-    let o: redplot.Opts<Wild> = Opts { name: "n", place: one_of(mut g, [redplot.Place.Overlaid, .Grouped, .Stacked, .Percent]), step: g.below(3) == 0, horizontal: g.below(3) == 0, dash: one_of(mut g, [redplot.Dash.Auto, .Dotted]), marker: one_of(mut g, [redplot.Marker.Auto, .Ring, .Frame]) }
+    let o: redplot.Options<Wild> = Options { name: "n", place: one_of(mut g, [redplot.Place.Overlaid, .Grouped, .Stacked, .Percent]), step: g.below(3) == 0, horizontal: g.below(3) == 0, dash: one_of(mut g, [redplot.Dash.Auto, .Dotted]), marker: one_of(mut g, [redplot.Marker.Auto, .Ring, .Frame]) }
     if g.below(3) == 0 { o.by = { r => r.name.clone() } }
     if g.below(3) == 0 { o.error_bar = { r => .Some((r.z, r.to)) } }
     let share = one_of(mut g, [0.0f64, 0.5, 1e-9, -1.0])

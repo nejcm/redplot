@@ -28,7 +28,7 @@ priv fn way_of(l: redplot.Layer, kind: Kind) -> Way {
         } else if l.place is .Stacked | .Percent {
             "place ignored, because box plots do not stack"
         } else { "" }
-        return Way { place: .Grouped, ranged: true, boxed: true, ignored: ignored.clone() }
+        return Way { place: .Grouped, ranged: true, boxed: true, ignored: move ignored }
     }
     let away = starts_away(l)
     if l.place == .Overlaid { return Way { ranged: away } }

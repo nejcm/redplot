@@ -169,3 +169,17 @@ test "an example circle's size is never rounded, and one long size gives all of 
     assert small.warnings == ["z_axis: labels have more decimals than asked, because rounded ones would stand at the wrong place"]
     assert texts(sizes_to(12000.0, Axis {}).shapes, .Left) == ["Size", "200", "2,000", "10,000"]
 }
+
+test "a compact number moves to the next unit when rounding reaches it" {
+    let cases: Vec<(f64, Option<u64>, str)> = [
+        (999.4, .Some(0), "999"), (999.6, .Some(0), "1k"), (999.6, .None, "999.6"), (-999.6, .Some(0), "-1k"),
+        (999999.0, .Some(0), "1M"), (999999.0, .Some(1), "1.0M"), (999949.0, .Some(1), "999.9k"), (999999.0, .None, "999.999k"), (-999999.0, .Some(1), "-1.0M"),
+        (999999999.0, .Some(1), "1.0B"), (999999999999.0, .Some(0), "1T"),
+        // There is no unit after T.
+        (999999999999999.0, .Some(0), "1000T"),
+    ]
+    for (v, decimals, want) in cases {
+        let s = prepared(redplot.new().line([Dot { x: 1.0, y: v }, Dot { x: 2.0, y: 0.0 }], { r => r.x }, { r => r.y }).y_axis(format: .Compact, decimals: decimals))
+        assert s.hover(Selection { layer: 0, target: 0 }) is .Some(h) && h.text == "1: $want"
+    }
+}

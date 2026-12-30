@@ -162,3 +162,14 @@ test "a glow shown only at night skips the night page colour and lights the day 
     assert white.svg(400.0, 200.0, light(), dark: .Some(neon())).contains("<g class=\"redplot-glow")
     assert !black.svg(400.0, 200.0, light(), dark: .Some(neon())).contains("<g class=\"redplot-glow")
 }
+
+test "a path without a finite point is left out" {
+    let s = redplot.new().scene(100.0, 50.0, light(), redplot.estimate)
+    let bare = s.svg()
+    let cases: Vec<Vec<redplot.Pt>> = [[Pt { x: std.f64.NAN, y: 1.0 }, Pt { x: 2.0, y: std.f64.INFINITY }], []]
+    for pts in cases {
+        let odd = s.clone()
+        odd.shapes.push(.Path { pts: pts.clone(), ink: light().text, width: 1.0, dash: [] })
+        assert odd.svg() == bare
+    }
+}

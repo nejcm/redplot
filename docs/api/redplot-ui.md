@@ -68,7 +68,7 @@ Draws the chart with what `hover` changes, such as paler bars, a stripe and the 
 ### Show
 
 ```blood
-pub struct Show { w: f64 = 0.0, h: f64 = 0.0, highlight: bool = false }
+pub struct Show { pub w: f64 = 0.0, pub h: f64 = 0.0, pub highlight: bool = false }
 ```
 
 Each dimension uses the prepared size when it is zero, negative, NaN or infinite. See [resizing a live chart](../guides/tooltips-and-clicks#size). Set `highlight: true` to [fade the other series](../guides/tooltips-and-clicks#highlight-a-series) while a selection is active. With a selection and more than one series, highlighting lays the chart out again for each frame.

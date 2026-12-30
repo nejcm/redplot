@@ -18,7 +18,7 @@ concurrency:
 jobs:
   install-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,5 +29,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwayland-dev libxcb1-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers libxml2-utils
       - run: scripts/install-blood.sh
+      - run: scripts/blood pkg fetch
       - run: scripts/install-wgpu.sh
-      - run: scripts/install-check.sh
+      # The weekly run installs the last release from GitHub, as a user would. All others install the commit itself.
+      - run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            tag=$(git tag --list --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !seen { print; seen=1 }')
+            [ -n "$tag" ] || { echo "install-check: no release tag found" >&2; exit 1; }
+            scripts/install-check.sh https://github.com/nejcm/redplot.git "$tag"
+          else
+            scripts/install-check.sh
+          fi
+      - run: scripts/look.sh

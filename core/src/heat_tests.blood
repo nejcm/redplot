@@ -137,7 +137,7 @@ test "a bar layer before a heatmap is skipped and a repeated cell warns" {
     let bars: Vec<Dot> = [Dot { x: 1.0, y: 5.0 }, Dot { x: 2.0, y: 8.0 }]
     let grid = [Slot { day: "Mon", hour: "9", n: .None }, slot("Mon", "9", 3.0), slot("Mon", "9", 9.0), slot("Tue", "9", 6.0)]
     let s = prepared(redplot.new().legend(false).bar(bars, { r => r.x }, { r => r.y }, horizontal: true, place: .Stacked).heatmap(grid, { r => r.day.clone() }, { r => r.hour.clone() }, { r => r.n }))
-    assert s.warnings == ["Layer 1: skipped 2 that do not fit the category axis", "Layer 2: skipped 1 whose cell already has a value"]
+    assert s.warnings == ["Layer 1: skipped 2 that do not fit the category axis", "Layer 1: place ignored, because the chart has a heatmap", "Layer 2: skipped 1 whose cell already has a value"]
     assert cells_of(s).len() == 2 && s.rows(picked(s, 100.0, 100.0)) == [1u64]
     // The skipped duplicate keeps target indices aligned with row numbers.
     assert picked(s, 300.0, 100.0) == Selection { layer: 1, target: 3 }

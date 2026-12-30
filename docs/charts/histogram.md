@@ -26,6 +26,7 @@ A colour of your own:
 - A bin includes its lower edge but not its upper one, so 30 belongs to `30 to 35`, not to `25 to 30`.
 - Edges are multiples of the width, so the bins of two histograms with the same `bin_width` line up.
 - Without a `bin_width`, bins of whole numbers are at least 1 wide.
+- A bar is up to 1 px narrower than its bin on each side, so that neighbours stand apart. Under 4 px a bin gives up a quarter of its width on each side.
 - A bin without rows is not drawn, and cannot be selected.
 - Leave `bin_width` out or use `0.0` to let the chart choose. A nonzero width that is negative or unusable, makes more than 10,000 bins, or is too small or too large for the values is ignored with a [warning](../guides/missing-data#warnings).
 

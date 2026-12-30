@@ -12,9 +12,9 @@ const SIDE: u64 = 100
 struct Row { x: f64, y: f64 }
 struct Cell { x: f64, y: str, z: f64 }
 
-pub fn series(scatter: bool) -> redplot.Chart {
+pub fn series(scatter: bool, count: u64 = 10000) -> redplot.Chart {
     let random = std.rand.seeded(1)
-    let rows = [Row { x: i.to_f64(), y: random.range_f64(0.0, 1000.0) } for i in 0u64..10000]
+    let rows = [Row { x: i.to_f64(), y: random.range_f64(0.0, 1000.0) } for i in 0..count]
     if scatter { redplot.new().scatter(rows, { r => r.x }, { r => r.y }, name: "Reading") }
     else { redplot.new().line(rows, { r => r.x }, { r => r.y }, name: "Reading") }
 }
@@ -34,7 +34,7 @@ fn at(i: u64) -> (i32, i32) { ((60 + (i * 37) % 880).to_i32(), (40 + (i * 53) % 
 fn pixel(sixteenths: i32) -> i32 { (sixteenths + 8) >> 4 }
 
 fn percentile(values: [u64], p: u64) -> u64 {
-    let sorted: Vec<u64> = [v for v in values]
+    let sorted = values.to_vec()
     sorted.sort()
     sorted[(sorted.len() * p + 99) / 100 - 1]
 }
@@ -151,11 +151,32 @@ pub fn time_svg(name: str, chart: redplot.Chart) needs { std.sys.Stdio } fails {
     std.sys.Stdio.write_out("$name svg_us p50 p95 max ${spread(us)}, $bytes bytes\n")?
 }
 
+/// Times HTML export, layout included.
+pub fn time_html(name: str, chart: redplot.Chart, w: f64, h: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ms: Vec<u64> = []
+    let bytes = chart.html(w, h, redplot.light()).len()
+    for _i in 0u64..3 {
+        let start = std.perf.now_ns()
+        let _ = chart.html(w, h, redplot.light())
+        ms.push((std.perf.now_ns() - start) / 1000000)
+    }
+    std.sys.Stdio.write_out("$name, ${w.to_u64()} x ${h.to_u64()}: html_ms ${ms[0]} ${ms[1]} ${ms[2]}, $bytes bytes\n")?
+}
+
 namespace demo.bench_svg
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     demo.bench.time_svg("line", demo.bench.series(false))?
     demo.bench.time_svg("scatter", demo.bench.series(true))?
     demo.bench.time_svg("heatmap", demo.bench.grid())?
+}
+
+namespace demo.bench_html
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let long = demo.bench.series(false)
+    demo.bench.time_html("scatter 2,000", demo.bench.series(true, 2000), 640.0, 320.0)?
+    demo.bench.time_html("line 10,000", long, 640.0, 320.0)?
+    demo.bench.time_html("line 10,000", long, 1920.0, 1080.0)?
+    demo.bench.time_html("line 50,000", demo.bench.series(false, 50000), 640.0, 320.0)?
 }
 
 namespace demo.bench_line

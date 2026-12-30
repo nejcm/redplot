@@ -3,4 +3,6 @@
 set -eu
 root=$(dirname "$0")/..
 version=$(sed -n 's/^ *toolchain: "\(.*\)".*/\1/p' "$root/workspace.blood")
-exec "$root/.toolchain/toolchains/v$version/blood" "$@"
+blood=$root/.toolchain/toolchains/v$version/blood
+[ -x "$blood" ] || { echo "blood: Blood $version is missing; run scripts/install-blood.sh" >&2; exit 1; }
+exec "$blood" "$@"

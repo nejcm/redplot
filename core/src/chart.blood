@@ -12,7 +12,7 @@ pub fn Pos.cat(name: str, shift: f64) -> redplot.Pos { .Cat { name: name.clone()
 pub fn Pos.missing() -> redplot.Pos { .Missing }
 
 /// A point on the axes. Experimental until 1.0: build it with `At.new`.
-@derive(Eq, Show) pub struct At { x: redplot.Pos, y: redplot.Pos }
+@derive(Eq, Show) pub struct At { pub x: redplot.Pos, pub y: redplot.Pos }
 pub fn At.new(move x: redplot.Pos, move y: redplot.Pos) -> redplot.At { At { x: move x, y: move y } }
 
 /// Turns a caller's x value into a position. Its type decides the kind of axis: numbers, times or categories.
@@ -79,7 +79,7 @@ pub fn Mark.quartiles(move x: redplot.Pos, five: [f64; 5]) -> redplot.Mark { .Qu
 @derive(Copy, Eq, Show) pub enum Pick { SharedX, Nearest, Inside }
 
 /// A selectable position and the caller's original row number. Keep a row without a value as a target with `Pos.missing()` as y: it cannot be selected, and the rows after it stay selected when data changes. Experimental until 1.0: build it with the functions below.
-pub struct Target { at: redplot.At, row: u64, priv bounds: Option<Box<Bounds>> = .None, priv z: Option<f64> = .None }
+pub struct Target { pub at: redplot.At, pub row: u64, priv bounds: Option<Box<Bounds>> = .None, priv z: Option<f64> = .None }
 pub fn Target.new(move at: redplot.At, row: u64) -> redplot.Target { Target { at: move at, row } }
 /// A target that covers a box and stands for any number of rows, for a bar between two values or a bin. Its dot is halfway between `x0` and `x1` at `y1`. The tooltip gives both ends along x, and both along y (once if they read the same) if any target of the layer starts away from zero.
 pub fn Target.box(move x0: redplot.Pos, move x1: redplot.Pos, move y0: redplot.Pos, move y1: redplot.Pos, move rows: Vec<u64>) -> redplot.Target {
@@ -157,7 +157,7 @@ pub fn Layer.dash(move l: redplot.Layer, d: redplot.Dash) -> redplot.Layer {
     move l
 }
 
-/// Replaces the marker that `Auto` would give the layer's dots, also the lone ones of a line or an area. A layer with only boxes ignores it with a warning.
+/// Replaces the marker that `Auto` would give the layer's dots, also the lone ones of a line or an area. A layer with only boxes, cells or slices ignores it with a warning.
 pub fn Layer.marker(move l: redplot.Layer, m: redplot.Marker) -> redplot.Layer {
     l.marker = m
     move l
@@ -185,13 +185,13 @@ pub fn Layer.warn(move l: redplot.Layer, text: str) -> redplot.Layer {
 @derive(Copy, Eq, Show) pub enum Format { Plain, Percent, Compact }
 
 /// Settings of one axis. `min` and `max` can only widen it; on a time axis they are seconds since 1970-01-01 UTC, or, when every x is a `Date`, the midnight of a day as if it were UTC, whatever the offset. `ticks` is about how many to draw, up to 50, and 0 leaves it to the chart. `log` uses a logarithmic scale on a number axis whose layers do not start at zero. `utc_offset` is the time zone of a time axis, in seconds east of UTC, without daylight saving; it moves times but not a `Date`. `format`, `prefix` and `suffix` shape numbers on the axis, in tooltips and in the description. The y axis also formats values on bars, except shares in a 100% stack. `decimals` fixes the number of decimal places, up to 10. `date_format` writes the dates of a time axis by a pattern such as `%Y-%m-%d`. A setting the axis cannot use is ignored with a warning.
-pub struct Axis { title: str = "", min: Option<f64> = .None, max: Option<f64> = .None, ticks: u64 = 0, log: bool = false, utc_offset: i64 = 0, format: redplot.Format = .Plain, prefix: str = "", suffix: str = "", decimals: Option<u64> = .None, date_format: str = "" }
+pub struct Axis { pub title: str = "", pub min: Option<f64> = .None, pub max: Option<f64> = .None, pub ticks: u64 = 0, pub log: bool = false, pub utc_offset: i64 = 0, pub format: redplot.Format = .Plain, pub prefix: str = "", pub suffix: str = "", pub decimals: Option<u64> = .None, pub date_format: str = "" }
 
 /// The marks in every number of a chart: between the whole part and the decimals, and between thousands.
-pub struct Numbers { decimal_mark: str = ".", thousands_mark: str = "," }
+pub struct Numbers { pub decimal_mark: str = ".", pub thousands_mark: str = "," }
 
 /// The space between the chart's edges and the plot area, in pixels. A side left out fits its labels.
-pub struct Margins { top: Option<f64> = .None, right: Option<f64> = .None, bottom: Option<f64> = .None, left: Option<f64> = .None }
+pub struct Margins { pub top: Option<f64> = .None, pub right: Option<f64> = .None, pub bottom: Option<f64> = .None, pub left: Option<f64> = .None }
 
 pub struct Chart {
     priv layers: Vec<redplot.Layer>
@@ -269,7 +269,7 @@ pub fn Chart.legend(move c: redplot.Chart, show: bool) -> redplot.Chart {
 pub enum StackValues { All, Parts, Totals }
 
 /// Options for bar values.
-pub struct BarValues { stacks: redplot.StackValues = .All }
+pub struct BarValues { pub stacks: redplot.StackValues = .All }
 
 /// Writes values beyond the ends of bars and inside the parts of a stack where they fit.
 pub fn Chart.bar_values(move c: redplot.Chart, o: redplot.BarValues = .{}) -> redplot.Chart {
@@ -290,30 +290,30 @@ pub fn Chart.margins(move c: redplot.Chart, o: redplot.Margins = .{}) -> redplot
 }
 
 /// `dash` is `Dashed` unless set. A band ignores it.
-pub struct ReferenceOpts { label: str = "", color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Dashed }
+pub struct ReferenceOptions { pub label: str = "", pub color: Option<redplot.Rgba> = .None, pub dash: redplot.Dash = .Dashed }
 
-priv struct Reference { on_y: bool, from: redplot.Pos, to: Option<redplot.Pos>, o: redplot.ReferenceOpts }
+priv struct Reference { on_y: bool, from: redplot.Pos, to: Option<redplot.Pos>, o: redplot.ReferenceOptions }
 
 /// Draws a line across the chart at a value of the y axis, such as a goal. It widens the axis, has no tooltip, and is not in the legend.
-pub fn Chart.y_line(move c: redplot.Chart, at: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+pub fn Chart.y_line(move c: redplot.Chart, at: f64, o: redplot.ReferenceOptions = .{}) -> redplot.Chart {
     c.references.push(Reference { on_y: true, from: Pos.num(at), to: .None, o: o.clone() })
     move c
 }
 
 /// Shades the space between two values of the y axis. Otherwise like `y_line`.
-pub fn Chart.y_band(move c: redplot.Chart, from: f64, to: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+pub fn Chart.y_band(move c: redplot.Chart, from: f64, to: f64, o: redplot.ReferenceOptions = .{}) -> redplot.Chart {
     c.references.push(Reference { on_y: true, from: Pos.num(from), to: .Some(Pos.num(to)), o: o.clone() })
     move c
 }
 
 /// Draws a line at a number, a time or a category of the x axis. A category that no row has is ignored with a warning.
-pub fn Chart.x_line<X: redplot.AxisValue>(move c: redplot.Chart, at: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+pub fn Chart.x_line<X: redplot.AxisValue>(move c: redplot.Chart, at: X, o: redplot.ReferenceOptions = .{}) -> redplot.Chart {
     c.references.push(Reference { on_y: false, from: at.axis_pos(), to: .None, o: o.clone() })
     move c
 }
 
 /// Shades the space between two places on the x axis, categories included. Otherwise like `x_line`.
-pub fn Chart.x_band<X: redplot.AxisValue>(move c: redplot.Chart, from: X, to: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart {
+pub fn Chart.x_band<X: redplot.AxisValue>(move c: redplot.Chart, from: X, to: X, o: redplot.ReferenceOptions = .{}) -> redplot.Chart {
     c.references.push(Reference { on_y: false, from: from.axis_pos(), to: .Some(to.axis_pos()), o: o.clone() })
     move c
 }
@@ -325,23 +325,23 @@ pub fn Chart.add(move c: redplot.Chart, move l: redplot.Layer) -> redplot.Chart 
 }
 
 /// `by` names the series of a row, and every name becomes a layer of its own, in the order in which they first appear. A row whose name is empty belongs to `name`. `error_bar` gives the two ends of a row's interval on bars, lines, plain areas and dots. Neither function can use variables from outside. `place`, `step`, `horizontal`, `dash` and `marker` work as they do on `Layer`: lines and dots ignore `place` with a warning, bars ignore `step`, `dash` and `marker` with a warning, and scatter layers ignore `step` and `dash` with one.
-pub struct Opts<T> { name: str = "", by: fn(T) -> str = unnamed(), place: redplot.Place = .Overlaid, step: bool = false, horizontal: bool = false, color: Option<redplot.Rgba> = .None, dash: redplot.Dash = .Auto, marker: redplot.Marker = .Auto, error_bar: fn(T) -> Option<(f64, f64)> = no_error_bar() }
+pub struct Options<T> { pub name: str = "", pub by: fn(T) -> str = unnamed(), pub place: redplot.Place = .Overlaid, pub step: bool = false, pub horizontal: bool = false, pub color: Option<redplot.Rgba> = .None, pub dash: redplot.Dash = .Auto, pub marker: redplot.Marker = .Auto, pub error_bar: fn(T) -> Option<(f64, f64)> = no_error_bar() }
 
 priv fn no_error_bar<T: ?Discard>() -> fn(T) -> Option<(f64, f64)> { { _row => .None } }
 priv fn unnamed<T: ?Discard>() -> fn(T) -> str { { _row => "" } }
 // Blood refuses `.{}` as the default of a generic struct.
-priv fn opts<T>() -> redplot.Opts<T> { Opts { name: "" } }
+priv fn opts<T>() -> redplot.Options<T> { Options { name: "" } }
 
 /// Adds a bar from zero to `y` for each row.
-pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    c.add_each(layers_of(rows, x, y, .SharedX, o) { pts =>
+pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .SharedX, o) { move pts =>
         [Mark.box(shifted(at.x, -0.5), shifted(at.x, 0.5), Pos.num(0.0), at.y.clone()) for at in pts]
     })
 }
 
 /// Adds a bar from one value to another for each row. Range bars can be grouped but not stacked, and the y axis need not include zero.
-pub fn Chart.range_bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    let layers = layers_of(rows, x, to, .SharedX, o) { _pts => [] }
+pub fn Chart.range_bar<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, to, .SharedX, o) { move _pts => [] }
     for l in mut layers {
         l.ignore_errors()
         for t in mut l.targets {
@@ -366,8 +366,8 @@ priv fn Layer.ignore_errors(mut l: redplot.Layer) {
 priv struct BoxGroup { at: redplot.Pos, values: Vec<(f64, u64)>, unusable: Vec<redplot.Mark> }
 
 /// Adds a box for all rows of one x: from the first to the third quartile, with a line at the median, whiskers to the furthest values within 1.5 times the box's height of it, and a dot for each value beyond.
-pub fn Chart.box_plot<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    let layers = layers_of(rows, x, y, .Nearest, o) { _pts => [] }
+pub fn Chart.box_plot<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, y, .Nearest, o) { move _pts => [] }
     for l in mut layers {
         l.ignore_errors()
         // Keeps its keys in the order they came in.
@@ -437,12 +437,12 @@ priv fn at_share(sorted: [(f64, u64)], share: f64) -> f64 {
     a + (at - i.to_f64()) * (b - a)
 }
 
-pub struct HistogramOpts { name: str = "", bin_width: f64 = 0.0, horizontal: bool = false, color: Option<redplot.Rgba> = .None }
+pub struct HistogramOptions { pub name: str = "", pub bin_width: f64 = 0.0, pub horizontal: bool = false, pub color: Option<redplot.Rgba> = .None }
 
 priv const MOST_BINS: f64 = 10000.0
 
 /// Counts the rows whose value falls into each of a series of equal bins. A bin includes its lower edge but not its upper one, and every edge is a multiple of `bin_width`. Without a `bin_width`, or with one that cannot be used, the chart picks a round one.
-pub fn Chart.histogram<T, Y: redplot.Value>(move c: redplot.Chart, rows: [T], value: T -> Y, o: redplot.HistogramOpts = .{}) -> redplot.Chart {
+pub fn Chart.histogram<T, Y: redplot.Value>(move c: redplot.Chart, rows: [T], value: T -> Y, o: redplot.HistogramOptions = .{}) -> redplot.Chart {
     let marks: Vec<redplot.Mark> = []
     let values: Vec<(f64, u64)> = []
     for i in 0..rows.len {
@@ -505,23 +505,26 @@ priv fn bin_of(v: f64, width: f64) -> f64 {
 }
 
 /// Adds one line through the rows, in the order given, broken where a value is missing.
-pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    c.add_each(layers_of(rows, x, y, .SharedX, o) { pts => [Mark.path(pts.clone())] })
+pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .SharedX, o) { move pts => [Mark.path(move pts)] })
 }
 
 /// Adds an area between zero and `y`, with a line along `y`, broken where a value is missing.
-pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    c.add_each(layers_of(rows, x, y, .SharedX, o) { pts => [Mark.area(pts.clone(), [At.new(at.x.clone(), Pos.num(0.0)) for at in pts])] })
+pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .SharedX, o) { move pts =>
+        let lower = [At.new(at.x.clone(), Pos.num(0.0)) for at in pts]
+        [Mark.area(move pts, move lower)]
+    })
 }
 
 /// Adds a dot for each row.
-pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    c.add_each(layers_of(rows, x, y, .Nearest, o) { pts => [Mark.point(at.clone()) for at in pts] })
+pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    c.add_each(layers_of(rows, x, y, .Nearest, o) { move pts => [Mark.point(move at) for at in move pts] })
 }
 
 /// Adds the band between two values, with a thin line along both edges.
-pub fn Chart.range_band<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    let layers = layers_of(rows, x, to, .SharedX, o) { _pts => [] }
+pub fn Chart.range_band<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, to, .SharedX, o) { move _pts => [] }
     for l in mut layers {
         l.ignore_errors()
         let (upper, lower): (Vec<redplot.At>, Vec<redplot.At>) = ([], [])
@@ -541,8 +544,8 @@ pub fn Chart.range_band<T, X: redplot.AxisValue, Y: redplot.Value>(move c: redpl
 }
 
 /// Adds a circle for each row, whose area shows `size`.
-pub fn Chart.bubble<T, X: redplot.AxisValue, Y: redplot.Value, Z: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, size: T -> Z, o: redplot.Opts<T> = opts()) -> redplot.Chart {
-    let layers = layers_of(rows, x, y, .Nearest, o) { _pts => [] }
+pub fn Chart.bubble<T, X: redplot.AxisValue, Y: redplot.Value, Z: redplot.Value>(move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, size: T -> Z, o: redplot.Options<T> = opts()) -> redplot.Chart {
+    let layers = layers_of(rows, x, y, .Nearest, o) { move _pts => [] }
     for l in mut layers {
         l.ignore_errors()
         for t in mut l.targets {
@@ -586,10 +589,10 @@ pub fn Chart.heatmap<T, X: redplot.AxisValue, Z: redplot.Value>(move c: redplot.
     c.add(move l)
 }
 
-pub struct PieOpts { hole: f64 = 0.0 }
+pub struct PieOptions { pub hole: f64 = 0.0 }
 
 /// Adds a circle with a slice for each name, clockwise from the top in the order in which the names first appear.
-pub fn Chart.pie<T, Z: redplot.Value>(move c: redplot.Chart, rows: [T], name: T -> str, value: T -> Z, o: redplot.PieOpts = .{}) -> redplot.Chart {
+pub fn Chart.pie<T, Z: redplot.Value>(move c: redplot.Chart, rows: [T], name: T -> str, value: T -> Z, o: redplot.PieOptions = .{}) -> redplot.Chart {
     let names: Map<str, u64> = Map.new()
     let slices: Vec<(Vec<redplot.Mark>, Vec<redplot.Target>)> = []
     for i in 0..rows.len {
@@ -613,7 +616,7 @@ priv fn Chart.add_each(move c: redplot.Chart, move layers: Vec<redplot.Layer>) -
     move c
 }
 
-priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> X, y: T -> Y, pick: redplot.Pick, o: redplot.Opts<T>, marks_of: Vec<redplot.At> -> Vec<redplot.Mark>) -> Vec<redplot.Layer> {
+priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> X, y: T -> Y, pick: redplot.Pick, o: redplot.Options<T>, marks_of: (move Vec<redplot.At>) -> Vec<redplot.Mark>) -> Vec<redplot.Layer> {
     // Keeps its keys in the order they came in.
     let names: Map<str, u64> = Map.new()
     let pts: Vec<Vec<redplot.At>> = []
@@ -648,7 +651,7 @@ priv fn layers_of<T, X: redplot.AxisValue, Y: redplot.Value>(rows: [T], x: T -> 
     let out: Vec<redplot.Layer> = []
     for name in names.keys_view() {
         let k = out.len()
-        let l = redplot.layer(name, pick, marks_of(pts[k]), std.mem.take(mut targets[k])).place(o.place).dash(o.dash).marker(o.marker)
+        let l = redplot.layer(name, pick, marks_of(std.mem.take(mut pts[k])), std.mem.take(mut targets[k])).place(o.place).dash(o.dash).marker(o.marker)
         if o.color is .Some(ink) { l = l.color(ink) }
         if o.horizontal { l = l.horizontal() }
         if o.step { l = l.step() }

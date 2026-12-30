@@ -34,7 +34,7 @@ fn shapes_svg(mut blank: redplot.Scene, shapes: Vec<redplot.Shape>) -> str {
 fn expected(s: redplot.Scene, mut blank: redplot.Scene, base: [str], sel: Option<redplot.Selection>, mut seen: Vec<redplot.Selection>) -> (str, str) {
     let .Some(picked) = sel else { return ("", "") }
     let .Some(h) = s.hover(picked) else { return ("", "") }
-    if seen.any({ o => o == picked }) { return (h.text.clone(), "") }
+    if seen.contains(picked) { return (h.text.clone(), "") }
     seen.push(picked)
     let next = s.clone()
     for (i, shape) in h.changed { next.shapes[i] = shape.clone() }
@@ -119,7 +119,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     let dark = redplot.dark()
     let neon = redplot.neon()
     for (name, chart) in demo.gallery.charts() {
-        write_case(name.clone(), "light", chart.scene(w, h, light, redplot.estimate), light, 2, false)?
+        write_case(name, "light", chart.scene(w, h, light, redplot.estimate), light, 2, false)?
         write_case("$name-dark", "light", chart.scene(w, h, dark, redplot.estimate), dark, 2, false)?
     }
     let neon_chart = demo.gallery.bar_stacked()

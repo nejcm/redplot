@@ -15,7 +15,7 @@ priv fn parted(c: redplot.Chart) -> Option<(redplot.Chart, Vec<u64>, Vec<str>)> 
     let first = c.layers.find_index({ l => l.marks.len() > 0 }) ?? 0
     if c.layers.len() == 0 { return .None }
     let round = sliced(c.layers[first])
-    if !c.layers.any({ l => l.marks.len() > 0 && sliced(l) != round }) { return .None }
+    if !c.layers.any({ l => l.marks.any({ m => (m is .Slice { .. }) != round }) }) { return .None }
     let same = c.clone()
     same.layers = []
     let kept: Vec<u64> = []
@@ -26,7 +26,17 @@ priv fn parted(c: redplot.Chart) -> Option<(redplot.Chart, Vec<u64>, Vec<str>)> 
             dropped.push("${layer_name(c, i)}: ${if round { "left out, because a pie shares its chart with no other type" } else { "left out, because a pie needs a chart of its own" }}")
         } else {
             kept.push(i)
-            same.layers.push(l.clone())
+            let own = l.clone()
+            own.marks.retain({ m => (m is .Slice { .. }) == round })
+            let others = l.marks.len() - own.marks.len()
+            if others > 0 {
+                if round {
+                    own.warnings.push(if others == 1 { "skipped 1 mark that is not a slice, because a pie shares its chart with no other type" } else { "skipped $others marks that are not slices, because a pie shares its chart with no other type" })
+                } else {
+                    own.warnings.push(if others == 1 { "skipped 1 slice, because a pie needs a chart of its own" } else { "skipped $others slices, because a pie needs a chart of its own" })
+                }
+            }
+            same.layers.push(move own)
         }
     }
     .Some((move same, move kept, move dropped))
@@ -169,6 +179,7 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             if t.to > t.from && !c.bare {
                 let bold = style.scanlines > 0.0
                 for text in ["$name ${share_text(t.share ?? 0.0, c.numbers)}", name.clone()] {
+                    // Not in bold on purpose, so that a look with scanlines names the same slices as the others.
                     let half = measure(text, style.label_size, false) / 2.0 + style.bar_label_pad
                     if !holds(r, t.from, t.to, inner, middle, half, style.label_line / 2.0) { continue }
                     named.push(Column { from: names.len(), to: names.len() + 1, lo: place, hi: place, behind: .Some(looks[i].ink) })

@@ -113,6 +113,10 @@ priv fn drawn(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot
 
 // The most of its picture that glow may cover, counted once for each mark. Beyond that it is a fog, and costs the frame its time.
 priv const MOST_GLOW: f64 = 1.5
+// How strong the light around a fill is, how much further a box's light goes, and what is left of any light halfway out. The reasons stand where they are used.
+priv const FILL_GLOW: f64 = 0.67
+priv const BOX_REACH: f64 = 1.5
+priv const HALFWAY: f32 = 0.08
 
 priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -> (Vec<ui.engine.TriInst>, Vec<(u64, u64)>) {
     let starts: Vec<(u64, u64)> = []
@@ -125,7 +129,7 @@ priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -
             starts.push((i, out.len()))
         }
         let hole: u64 = 0
-        let (strength, reach): (f64, f64) = (0.67, g.reach)
+        let (strength, reach): (f64, f64) = (FILL_GLOW, g.reach)
         let (pts, ink, half, closed): (Vec<redplot.Pt>, redplot.Rgba, f64, bool) = match shapes[i] {
             .Path { pts, ink, width, .. } => (pts.clone(), ink, width / 2.0, false)
             .Rect { x, y, w, h, fill, radius, border, border_ink } => {
@@ -135,7 +139,7 @@ priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -
                 // The SVG blurs a box with its fill, so its light spreads further than a line's.
                 if lit_border && fill != page {
                     strength = 1.0
-                    reach *= 1.5
+                    reach *= BOX_REACH
                 }
                 let ink = if lit_border { border_ink } else { fill }
                 (outline(x + inset, y + inset, w - 2.0 * inset, h - 2.0 * inset, radius - inset), ink, 0.0, true)
@@ -208,7 +212,7 @@ priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: b
     let n = pts.len()
     if n < 2 { return }
     // Blood UI blends in linear light, where an even fall looks like a hard edge at its far end.
-    let (dim, clear) = (ui.Color { a: near.a * 0.08, ..near }, ui.Color { a: 0.0, ..near })
+    let (dim, clear) = (ui.Color { a: near.a * HALFWAY, ..near }, ui.Color { a: 0.0, ..near })
     let square = closed && n == 4 && half == 0.0
     let sides = if closed { n } else { n - 1 }
     let normals: Vec<redplot.Pt> = []
@@ -270,7 +274,7 @@ priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: b
 }
 
 priv fn add_corner(mut out: Vec<ui.engine.TriInst>, at: redplot.Pt, p: redplot.Pt, q: redplot.Pt, way: f64, half: f64, reach: f64, near: ui.Color) {
-    let (dim, clear) = (ui.Color { a: near.a * 0.08, ..near }, ui.Color { a: 0.0, ..near })
+    let (dim, clear) = (ui.Color { a: near.a * HALFWAY, ..near }, ui.Color { a: 0.0, ..near })
     let (mid, far) = (way * (half + reach / 2.0), way * (half + reach))
     out.push(tri(at, off(at, p, mid), off(at, q, mid), near, dim, dim, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA))
     add_quad(mut out, [off(at, p, mid), off(at, q, mid), off(at, q, far), off(at, p, far)], dim, clear, true)
@@ -309,7 +313,7 @@ pub enum Event {
 }
 
 /// Use 0 for the prepared size. Set `highlight` to fade the other series.
-pub struct Show { w: f64 = 0.0, h: f64 = 0.0, highlight: bool = false }
+pub struct Show { pub w: f64 = 0.0, pub h: f64 = 0.0, pub highlight: bool = false }
 
 /// Draws the chart and what `hover` changes in it, such as paler bars, a stripe and the tooltip. `on` makes the app's message for an event.
 pub fn show<Msg>(l: redplot.ui.Live, mut v: ui.View<Msg>, key: str, hover: Option<redplot.Selection>,
@@ -364,19 +368,25 @@ priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Opti
     v.stack(key, ui.Box { w: ui.Sizing.fixed(s.w.to_f32()), h: ui.Sizing.fixed(s.h.to_f32()) }) { mut v =>
         if picked is .Some(p) { paint(mut v, p.under, s.w, false, d.page) }
         let changed: Vec<ui.engine.TriInst> = []
+        let starts = d.glow_at.clone()
         if !d.glow.is_empty() && picked is .Some(p) && p.changed.any({ pair => s.glow(pair.0).is_some() }) {
             let shapes = s.shapes.clone()
             for (at, next) in p.changed { shapes[at] = next.clone() }
-            changed = glow_of(s, shapes, d.page).0
+            let (light, places) = glow_of(s, shapes, d.page)
+            // A paler mark can have more or fewer triangles than before. `drawn` may have kept only the first start.
+            if !light.is_empty() && places.len() >= starts.len() && ![places[i].0 == starts[i].0 for i in 0..starts.len()].contains(false) {
+                for i in 0..starts.len() { starts[i].1 = places[i].1 }
+                changed = move light
+            }
         }
         let lit = if changed.is_empty() { d.glow.view_of() } else { changed.view_of() }
         let run: u64 = 0
         let (shape, tri): (u64, u64) = (0, 0)
         for i in 0..d.groups.len() {
-            if run < d.glow_at.len() && shape == d.glow_at[run].0 {
-                let from = d.glow_at[run].1
+            if run < starts.len() && shape == starts[run].0 {
+                let from = starts[run].1
                 run += 1
-                let to = if run < d.glow_at.len() { d.glow_at[run].1 } else { lit.len }
+                let to = if run < starts.len() { starts[run].1 } else { lit.len }
                 v.stack(if run == 1 { "glow" } else { "glow $run" }, ui.Box { h: .Fill, style: v.style(ui.Style { clip_children: true }) }) { mut v => v.tris(lit[from..to]) }
             }
             let (shapes, tris) = d.groups[i]

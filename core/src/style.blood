@@ -2,7 +2,7 @@ namespace redplot
 
 priv const MIN_AXIS_WIDTH: u64 = 230
 
-@derive(Copy, Eq, Show) pub struct Rgba { r: u8, g: u8, b: u8, a: f32 = 1.0 }
+@derive(Copy, Eq, Show) pub struct Rgba { pub r: u8, pub g: u8, pub b: u8, pub a: f32 = 1.0 }
 
 impl std.Json for redplot.Rgba {
     fn to_json(c: Self, mut out: [u8], mut at: u64) { std.json.put_str(mut out, mut at, "#${hex(c)}") }
@@ -29,19 +29,19 @@ pub enum ThemeBase { Light, Dark, Neon }
 @derive(std.Json)
 @std.Json(deny_unknown_fields)
 pub struct Theme {
-    base: redplot.ThemeBase = .Light
-    background: Option<redplot.Rgba> = .None
-    text: Option<redplot.Rgba> = .None
-    muted: Option<redplot.Rgba> = .None
-    grid: Option<redplot.Rgba> = .None
-    series: Vec<redplot.Rgba> = []
-    font: str = ""
-    line_width: Option<f64> = .None
+    pub base: redplot.ThemeBase = .Light
+    pub background: Option<redplot.Rgba> = .None
+    pub text: Option<redplot.Rgba> = .None
+    pub muted: Option<redplot.Rgba> = .None
+    pub grid: Option<redplot.Rgba> = .None
+    pub series: Vec<redplot.Rgba> = []
+    pub font: str = ""
+    pub line_width: Option<f64> = .None
     /// The most a corner is rounded. Small bars get less.
-    bar_radius: Option<f64> = .None
-    area_opacity: Option<f64> = .None
-    glow: Option<f64> = .None
-    scanlines: Option<f64> = .None
+    pub bar_radius: Option<f64> = .None
+    pub area_opacity: Option<f64> = .None
+    pub glow: Option<f64> = .None
+    pub scanlines: Option<f64> = .None
 }
 
 /// Setting the background or text mixes the colours again before applying the other settings.
@@ -158,6 +158,7 @@ pub struct Style {
     priv rule_width: f64
     priv picked_radius: f64
     priv picked_ring: f64
+    priv bare_picked_radius: f64
     priv tip_fill: redplot.Rgba
     priv tip_text: redplot.Rgba
     priv tip_muted: redplot.Rgba
@@ -377,6 +378,7 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         rule_width: 1.0
         picked_radius: 5.0
         picked_ring: 1.5
+        bare_picked_radius: 4.0
         tip_fill: text
         tip_text: readable_on(text)
         // On a middle-grey page the mix is too close to the tooltip to read.

@@ -26,7 +26,7 @@ A colour and shape of your own:
 
 ## Reading the sizes
 
-Above the plot, up to three hollow grey circles show what an area means, each with its value: `People ○ 50M ○ 200M ○ 1000M`. An example circle is exactly as large as a bubble of that value. The values are round numbers up to the largest size in the data.
+Above the plot, up to three hollow grey circles show what an area means, each with its value: `People ○ 50M ○ 200M ○ 1000M`. An example circle is exactly as large as a bubble of that value. The values are the largest size in the data, a fifth of it and a twenty-fifth of it, each rounded down to 1, 2 or 5 times a power of ten.
 
 Examples too small to tell from the smallest dot are left out, and so are those that `decimals` would round, unless that leaves none. A narrow chart leaves out the small ones first. If there is no room for any, the row is gone and the chart has a [warning](../guides/missing-data#warnings).
 

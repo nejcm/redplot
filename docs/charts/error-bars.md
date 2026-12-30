@@ -39,4 +39,4 @@ The same option works on lines and plain areas. The interval sits at the row's x
 
 ## Reference
 
-API: [`Opts`](../api/redplot#opts).
+API: [`Options`](../api/redplot#options).

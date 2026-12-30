@@ -3,7 +3,7 @@ namespace redplot
 struct Part3 { name: str, size: Option<f64> }
 
 fn parts(rows: [(str, f64)]) -> Vec<Part3> { [Part3 { name: r.0.clone(), size: .Some(r.1) } for r in rows] }
-fn pie_of(rows: [Part3], o: redplot.PieOpts = .{}) -> redplot.Chart { redplot.new().legend(false).pie(rows, { r => r.name.clone() }, { r => r.size }, o) }
+fn pie_of(rows: [Part3], o: redplot.PieOptions = .{}) -> redplot.Chart { redplot.new().legend(false).pie(rows, { r => r.name.clone() }, { r => r.size }, o) }
 
 fn slice_fills(s: redplot.Scene) -> Vec<redplot.Rgba> {
     [fill for shape in s.shapes if shape is .Area { fill, .. }]
@@ -233,4 +233,13 @@ test "slices have round corners but pointed tips, and a gap only along the sides
             assert [cents(width) for shape in s.shapes if shape is .Path { width, .. }] == [0.34, 2.0, 0.34]
         }
     }
+}
+
+test "a custom layer that mixes slices with other marks keeps the kind of the first layer's first mark" {
+    let slice = Mark.slice(Pos.num(3.0))
+    let bar = Mark.box(Pos.num(0.0), Pos.num(1.0), Pos.num(0.0), Pos.num(5.0))
+    let round = prepared(redplot.new().add(redplot.layer("Odd", .Inside, [slice.clone(), bar.clone(), bar.clone()], [])))
+    assert round.warnings.contains("Odd: skipped 2 marks that are not slices, because a pie shares its chart with no other type")
+    let upright = prepared(redplot.new().add(redplot.layer("Odd", .Inside, [bar, slice], [])))
+    assert upright.warnings.contains("Odd: skipped 1 slice, because a pie needs a chart of its own")
 }

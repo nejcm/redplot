@@ -4,7 +4,7 @@ Builds charts and writes them as SVG or HTML with tooltips. For live charts, see
 
 Three things help when you read the signatures:
 
-- Parameters such as `o: redplot.Opts<T> = opts()` are labels in a call: `.bar(rows, x, y, name: "Revenue")`.
+- Parameters such as `o: redplot.Options<T> = opts()` are labels in a call: `.bar(rows, x, y, name: "Revenue")`.
 - Methods of `Chart` and `Layer` take the value and give it back, so you can chain them.
 - `x: T -> X` is a function from one of your records to its x value, such as `{ r => r.day }`.
 
@@ -32,7 +32,7 @@ Starts an empty chart.
 
 ```blood
 pub fn Chart.bar<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds a bar from zero to y for each row. See [Bar](../charts/bar).
@@ -41,7 +41,7 @@ Adds a bar from zero to y for each row. See [Bar](../charts/bar).
 
 ```blood
 pub fn Chart.range_bar<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds a bar from one value to another for each row. See [Range bar](../charts/range-bar).
@@ -50,7 +50,7 @@ Adds a bar from one value to another for each row. See [Range bar](../charts/ran
 
 ```blood
 pub fn Chart.box_plot<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds a box for all rows of one x: from the first to the third quartile, with a line at the median, whiskers to the furthest values within 1.5 times the box's height of it, and a dot for each value beyond. See [Box plot](../charts/box-plot).
@@ -59,7 +59,7 @@ Adds a box for all rows of one x: from the first to the third quartile, with a l
 
 ```blood
 pub fn Chart.line<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds a line through the rows in the order given, broken where a value is missing. See [Line](../charts/line).
@@ -68,7 +68,7 @@ Adds a line through the rows in the order given, broken where a value is missing
 
 ```blood
 pub fn Chart.area<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds a filled area between zero and y, with a line along y. See [Area](../charts/area).
@@ -77,7 +77,7 @@ Adds a filled area between zero and y, with a line along y. See [Area](../charts
 
 ```blood
 pub fn Chart.range_band<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, from: T -> Y, to: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds the band between two values, with a thin line along both edges. See [Range band](../charts/range-band).
@@ -86,7 +86,7 @@ Adds the band between two values, with a thin line along both edges. See [Range 
 
 ```blood
 pub fn Chart.scatter<T, X: redplot.AxisValue, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds a dot for each row. See [Scatter](../charts/scatter).
@@ -95,7 +95,7 @@ Adds a dot for each row. See [Scatter](../charts/scatter).
 
 ```blood
 pub fn Chart.bubble<T, X: redplot.AxisValue, Y: redplot.Value, Z: redplot.Value>(
-    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, size: T -> Z, o: redplot.Opts<T> = opts()) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], x: T -> X, y: T -> Y, size: T -> Z, o: redplot.Options<T> = opts()) -> redplot.Chart
 ```
 
 Adds a circle for each row, whose area shows `size`. See [Bubble](../charts/bubble).
@@ -113,16 +113,16 @@ Adds a grid with a column for each `x` and a row for each `y`, whose cells show 
 
 ```blood
 pub fn Chart.pie<T, Z: redplot.Value>(
-    move c: redplot.Chart, rows: [T], name: T -> str, value: T -> Z, o: redplot.PieOpts = .{}) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], name: T -> str, value: T -> Z, o: redplot.PieOptions = .{}) -> redplot.Chart
 ```
 
 Adds a circle with a slice for each name, clockwise from the top in the order in which the names first appear. See [Pie and donut](../charts/pie).
 
-### PieOpts
+### PieOptions
 
 ```blood
-pub struct PieOpts {
-    hole: f64 = 0.0,
+pub struct PieOptions {
+    pub hole: f64 = 0.0,
 }
 ```
 
@@ -134,40 +134,40 @@ The options of `pie`. See the [donut example](../charts/pie#donut).
 
 ```blood
 pub fn Chart.histogram<T, Y: redplot.Value>(
-    move c: redplot.Chart, rows: [T], value: T -> Y, o: redplot.HistogramOpts = .{}) -> redplot.Chart
+    move c: redplot.Chart, rows: [T], value: T -> Y, o: redplot.HistogramOptions = .{}) -> redplot.Chart
 ```
 
 Counts the rows whose value falls into each of a series of equal bins. See [Histogram](../charts/histogram).
 
-### HistogramOpts
+### HistogramOptions
 
 ```blood
-pub struct HistogramOpts {
-    name: str = "",
-    bin_width: f64 = 0.0,
-    horizontal: bool = false,
-    color: Option<redplot.Rgba> = .None,
+pub struct HistogramOptions {
+    pub name: str = "",
+    pub bin_width: f64 = 0.0,
+    pub horizontal: bool = false,
+    pub color: Option<redplot.Rgba> = .None,
 }
 ```
 
 The options of `histogram`. See the [bin width example](../charts/histogram).
 
-- `name`, `horizontal`, `color`: as in [`Opts`](#opts).
+- `name`, `horizontal`, `color`: as in [`Options`](#options).
 - `bin_width`: how much of the axis one bin covers. Every edge is a multiple of it. 0 leaves it to the chart.
 
-### Opts
+### Options
 
 ```blood
-pub struct Opts<T> {
-    name: str = "",
-    by: fn(T) -> str = unnamed(),
-    place: redplot.Place = .Overlaid,
-    step: bool = false,
-    horizontal: bool = false,
-    color: Option<redplot.Rgba> = .None,
-    dash: redplot.Dash = .Auto,
-    marker: redplot.Marker = .Auto,
-    error_bar: fn(T) -> Option<(f64, f64)> = no_error_bar(),
+pub struct Options<T> {
+    pub name: str = "",
+    pub by: fn(T) -> str = unnamed(),
+    pub place: redplot.Place = .Overlaid,
+    pub step: bool = false,
+    pub horizontal: bool = false,
+    pub color: Option<redplot.Rgba> = .None,
+    pub dash: redplot.Dash = .Auto,
+    pub marker: redplot.Marker = .Auto,
+    pub error_bar: fn(T) -> Option<(f64, f64)> = no_error_bar(),
 }
 ```
 
@@ -255,17 +255,17 @@ Sets the title, scale and number format for values that lie on neither axis: the
 
 ```blood
 pub struct Axis {
-    title: str = "",
-    min: Option<f64> = .None,
-    max: Option<f64> = .None,
-    ticks: u64 = 0,
-    log: bool = false,
-    utc_offset: i64 = 0,
-    format: redplot.Format = .Plain,
-    prefix: str = "",
-    suffix: str = "",
-    decimals: Option<u64> = .None,
-    date_format: str = "",
+    pub title: str = "",
+    pub min: Option<f64> = .None,
+    pub max: Option<f64> = .None,
+    pub ticks: u64 = 0,
+    pub log: bool = false,
+    pub utc_offset: i64 = 0,
+    pub format: redplot.Format = .Plain,
+    pub prefix: str = "",
+    pub suffix: str = "",
+    pub decimals: Option<u64> = .None,
+    pub date_format: str = "",
 }
 ```
 
@@ -299,8 +299,8 @@ Sets the marks in all numbers of the chart, such as `1.234,5` instead of `1,234.
 
 ```blood
 pub struct Numbers {
-    decimal_mark: str = ".",
-    thousands_mark: str = ",",
+    pub decimal_mark: str = ".",
+    pub thousands_mark: str = ",",
 }
 ```
 
@@ -336,7 +336,7 @@ Writes [values on bars](../charts/bar#values-on-bars) throughout the chart. With
 ### BarValues
 
 ```blood
-pub struct BarValues { stacks: redplot.StackValues = .All }
+pub struct BarValues { pub stacks: redplot.StackValues = .All }
 ```
 
 Controls which values appear on an ordinary stack. See [values on bars](../charts/bar#values-on-bars).
@@ -361,10 +361,10 @@ Fixes the space around the plot. Labels that do not fit in it are cut off.
 
 ```blood
 pub struct Margins {
-    top: Option<f64> = .None,
-    right: Option<f64> = .None,
-    bottom: Option<f64> = .None,
-    left: Option<f64> = .None,
+    pub top: Option<f64> = .None,
+    pub right: Option<f64> = .None,
+    pub bottom: Option<f64> = .None,
+    pub left: Option<f64> = .None,
 }
 ```
 
@@ -373,7 +373,7 @@ The options of `margins`, in pixels. A side left out fits its labels.
 ### Chart.y_line
 
 ```blood
-pub fn Chart.y_line(move c: redplot.Chart, at: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+pub fn Chart.y_line(move c: redplot.Chart, at: f64, o: redplot.ReferenceOptions = .{}) -> redplot.Chart
 ```
 
 Draws a line across the chart at a value of the y axis, such as a goal. It widens the axis, has no tooltip, and is not in the legend. See [Reference lines](../guides/reference-lines).
@@ -381,7 +381,7 @@ Draws a line across the chart at a value of the y axis, such as a goal. It widen
 ### Chart.y_band
 
 ```blood
-pub fn Chart.y_band(move c: redplot.Chart, from: f64, to: f64, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+pub fn Chart.y_band(move c: redplot.Chart, from: f64, to: f64, o: redplot.ReferenceOptions = .{}) -> redplot.Chart
 ```
 
 Shades the space between two values of the y axis. Otherwise like `y_line`.
@@ -389,7 +389,7 @@ Shades the space between two values of the y axis. Otherwise like `y_line`.
 ### Chart.x_line
 
 ```blood
-pub fn Chart.x_line<X: redplot.AxisValue>(move c: redplot.Chart, at: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+pub fn Chart.x_line<X: redplot.AxisValue>(move c: redplot.Chart, at: X, o: redplot.ReferenceOptions = .{}) -> redplot.Chart
 ```
 
 Draws a line at a number, a time or a category of the x axis. A category that no row has is ignored with a warning. See [categories, numbers and dates](../guides/reference-lines#categories-numbers-and-dates).
@@ -397,18 +397,18 @@ Draws a line at a number, a time or a category of the x axis. A category that no
 ### Chart.x_band
 
 ```blood
-pub fn Chart.x_band<X: redplot.AxisValue>(move c: redplot.Chart, from: X, to: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
+pub fn Chart.x_band<X: redplot.AxisValue>(move c: redplot.Chart, from: X, to: X, o: redplot.ReferenceOptions = .{}) -> redplot.Chart
 ```
 
 Shades the space between two places on the x axis, categories included. Otherwise like `x_line`.
 
-### ReferenceOpts
+### ReferenceOptions
 
 ```blood
-pub struct ReferenceOpts {
-    label: str = "",
-    color: Option<redplot.Rgba> = .None,
-    dash: redplot.Dash = .Dashed,
+pub struct ReferenceOptions {
+    pub label: str = "",
+    pub color: Option<redplot.Rgba> = .None,
+    pub dash: redplot.Dash = .Dashed,
 }
 ```
 
@@ -461,7 +461,7 @@ The [first SVG example](../get-started#your-first-svg-chart) writes the returned
 ### Chart.svg
 
 ```blood
-pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str
+pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOptions = .{}) -> str
 ```
 
 Gives the chart as the text of an SVG file, `w` by `h` pixels.
@@ -469,7 +469,7 @@ Gives the chart as the text of an SVG file, `w` by `h` pixels.
 ### Chart.html
 
 ```blood
-pub fn Chart.html(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str
+pub fn Chart.html(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOptions = .{}) -> str
 ```
 
 Gives the chart as a `<redplot-chart>` HTML fragment holding the same picture as `Chart.svg` together with its tooltip data. Needs `script` once on the page for hover, tap and arrow keys; without it, the picture stays. Charts with more than 2,000 reachable values, or wider or taller than 16,384 pixels, keep only the picture.
@@ -485,17 +485,17 @@ Gives the JavaScript that activates every `<redplot-chart>` on a page. Save it a
 ### Scene.svg
 
 ```blood
-pub fn Scene.svg(s: redplot.Scene, o: redplot.SceneSvgOpts = .{}) -> str
+pub fn Scene.svg(s: redplot.Scene, o: redplot.SceneSvgOptions = .{}) -> str
 ```
 
 Gives a prepared scene as SVG. See [the export with warnings](../guides/missing-data#warnings) for an example.
 
-### SvgOpts
+### SvgOptions
 
 ```blood
-pub struct SvgOpts {
-    resize: bool = false,
-    dark: Option<redplot.Style> = .None,
+pub struct SvgOptions {
+    pub resize: bool = false,
+    pub dark: Option<redplot.Style> = .None,
 }
 ```
 
@@ -504,15 +504,15 @@ The options of `Chart.svg` and `Chart.html`.
 - `resize`: with `true`, writes `width="100%"` with no `height` and keeps the `viewBox`, so the picture fills its container and its text grows and shrinks with it.
 - `dark`: a second style for readers who prefer a dark page. It supplies colours and any effects missing from the first style. The file then holds [both looks](../guides/themes#one-svg-for-light-and-dark).
 
-### SceneSvgOpts
+### SceneSvgOptions
 
 ```blood
-pub struct SceneSvgOpts {
-    resize: bool = false,
+pub struct SceneSvgOptions {
+    pub resize: bool = false,
 }
 ```
 
-The options of `Scene.svg`. `resize` does the same as in `SvgOpts`. There is no `dark`, because a scene already has its colours.
+The options of `Scene.svg`. `resize` does the same as in `SvgOptions`. There is no `dark`, because a scene already has its colours.
 
 ## Styles
 
@@ -570,18 +570,18 @@ The starting style. In JSON use `"light"`, `"dark"` or `"neon"`.
 
 ```blood
 pub struct Theme {
-    base: redplot.ThemeBase = .Light
-    background: Option<redplot.Rgba> = .None
-    text: Option<redplot.Rgba> = .None
-    muted: Option<redplot.Rgba> = .None
-    grid: Option<redplot.Rgba> = .None
-    series: Vec<redplot.Rgba> = []
-    font: str = ""
-    line_width: Option<f64> = .None
-    bar_radius: Option<f64> = .None
-    area_opacity: Option<f64> = .None
-    glow: Option<f64> = .None
-    scanlines: Option<f64> = .None
+    pub base: redplot.ThemeBase = .Light
+    pub background: Option<redplot.Rgba> = .None
+    pub text: Option<redplot.Rgba> = .None
+    pub muted: Option<redplot.Rgba> = .None
+    pub grid: Option<redplot.Rgba> = .None
+    pub series: Vec<redplot.Rgba> = []
+    pub font: str = ""
+    pub line_width: Option<f64> = .None
+    pub bar_radius: Option<f64> = .None
+    pub area_opacity: Option<f64> = .None
+    pub glow: Option<f64> = .None
+    pub scanlines: Option<f64> = .None
 }
 ```
 
@@ -615,7 +615,7 @@ Gives the page colour, for painting the page around a live chart.
 ### Rgba
 
 ```blood
-pub struct Rgba { r: u8, g: u8, b: u8, a: f32 = 1.0 }
+pub struct Rgba { pub r: u8, pub g: u8, pub b: u8, pub a: f32 = 1.0 }
 
 impl std.Json for redplot.Rgba
 ```
@@ -629,15 +629,15 @@ A scene is a chart laid out in pixels. [Export with warnings](../guides/missing-
 ### Chart.scene
 
 ```blood
-pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, o: redplot.SceneOpts = .{}) -> redplot.Scene
+pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, o: redplot.SceneOptions = .{}) -> redplot.Scene
 ```
 
 Lays the chart out. A size that is negative, NaN or infinite counts as 0. `measure` gives the width of a text from its size and whether it is bold. Pass `redplot.estimate` if you have no fonts.
 
-### SceneOpts
+### SceneOptions
 
 ```blood
-pub struct SceneOpts { highlight: Option<redplot.Selection> = .None }
+pub struct SceneOptions { pub highlight: Option<redplot.Selection> = .None }
 ```
 
 The default draws every series in full colour. Pass a selection from the same chart to keep its series in full colour and fade the others. With this option, put the measuring function inside the parentheses before `highlight`.
@@ -670,7 +670,7 @@ A chart laid out in pixels.
 ### Glow
 
 ```blood
-pub struct Glow { opacity: f64, reach: f64 }
+pub struct Glow { pub opacity: f64, pub reach: f64 }
 ```
 
 The opacity of the glow at the edge of a mark and the distance in pixels where it becomes clear. Experimental until 1.0.
@@ -694,7 +694,7 @@ Gives the chart's description in words, generated or your own.
 ### Selection
 
 ```blood
-pub struct Selection { layer: u64, target: u64 }
+pub struct Selection { pub layer: u64, pub target: u64 }
 ```
 
 One selected value. Both the layer and target indices start at zero. Use `Scene.rows` to get to your record.
@@ -822,7 +822,7 @@ Draws the layer's lines and area edges as steps: a value holds until the next x,
 pub fn Layer.marker(move l: redplot.Layer, m: redplot.Marker) -> redplot.Layer
 ```
 
-Sets the shape of the layer's dots, also of a lone value in a line or an area. A layer with only boxes ignores it with a warning.
+Sets the shape of the layer's dots, also of a lone value in a line or an area. A layer with only boxes, cells or slices ignores it with a warning.
 
 ### Layer.horizontal
 
@@ -851,7 +851,7 @@ How the pointer finds targets: by x only, by the distance in both directions, or
 ### Target
 
 ```blood
-pub struct Target { at: redplot.At, row: u64, priv ... }
+pub struct Target { pub at: redplot.At, pub row: u64, priv ... }
 ```
 
 A place that can be selected, and the number of its row in your records. Make it with the functions below.
@@ -981,7 +981,7 @@ Makes a box from the second to the fourth of `five` numbers, with a line at the 
 ### At
 
 ```blood
-pub struct At { x: redplot.Pos, y: redplot.Pos }
+pub struct At { pub x: redplot.Pos, pub y: redplot.Pos }
 ```
 
 A point on the axes.
@@ -1062,15 +1062,15 @@ One shape with its final colours and sizes. Make it with the functions below. A 
 ### Shape.rect
 
 ```blood
-pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot.RectOpts = .{}) -> redplot.Shape
+pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot.RectOptions = .{}) -> redplot.Shape
 ```
 
 Makes a filled rectangle. See the source note background in [Your own renderer](../guides/custom-layers#your-own-renderer).
 
-### RectOpts
+### RectOptions
 
 ```blood
-pub struct RectOpts { radius: f64 = 0.0, border: f64 = 0.0, border_ink: Option<redplot.Rgba> = .None }
+pub struct RectOptions { pub radius: f64 = 0.0, pub border: f64 = 0.0, pub border_ink: Option<redplot.Rgba> = .None }
 ```
 
 The options of `Shape.rect`: the corner radius, the border's width and its colour, which is `fill` if left out.
@@ -1094,15 +1094,15 @@ Makes a filled band between two edges with the same number of points. The nth po
 ### Shape.text
 
 ```blood
-pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: redplot.TextOpts = .{}) -> redplot.Shape
+pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: redplot.TextOptions = .{}) -> redplot.Shape
 ```
 
 Makes a line of text. `y` is the middle of the line.
 
-### TextOpts
+### TextOptions
 
 ```blood
-pub struct TextOpts { bold: bool = false, align: redplot.Align = .Left }
+pub struct TextOptions { pub bold: bool = false, pub align: redplot.Align = .Left }
 ```
 
 The options of `Shape.text`: whether it is bold, and what `x` means.
@@ -1118,7 +1118,7 @@ Whether `x` is the left end, the centre or the right end of a text.
 ### Pt
 
 ```blood
-pub struct Pt { x: f64, y: f64 }
+pub struct Pt { pub x: f64, pub y: f64 }
 ```
 
 A point in pixels, from the top left corner.

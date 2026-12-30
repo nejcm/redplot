@@ -6,7 +6,10 @@ priv fn spot(s: redplot.Scene, sel: redplot.Selection) -> Option<u64> {
 }
 
 /// The target nearest to a pixel, by each layer's own `Pick` rule. A drawn dot under the pointer wins over everything else. For `Inside` layers, a cell, slice or box containing the pointer wins, later layers on top. On a category axis, `SharedX` layers only offer targets of the category under the pointer. At one x, the bar of a group whose column holds the pointer comes first, and the stacked part or range bar under the pointer, unless a line's or an area's point is right at it; a box plot's box counts from its edge, and a bar under the pointer comes before a box beside it. Outside the plot area only a target right at the pointer counts.
-pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> {
+pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> { pick_among(s, x, y, []) }
+
+// `only` is empty for all spots, or lists those to look at for each series, from `near_spots`.
+priv fn pick_among(s: redplot.Scene, x: f64, y: f64, only: [Vec<u64>]) -> Option<redplot.Selection> {
     let p = s.plot
     let r = s.style.dot_radius
     if p.round is .Some(round) { return slice_at(s, round, x, y) }
@@ -19,12 +22,13 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
     let near = std.f64.INFINITY
     let near_size = std.f64.INFINITY
     let tie = (std.f64.INFINITY, std.f64.INFINITY)
-    let has_boxes = s.series.any({ ser => ser.placed.any({ t => t.boxed }) })
+    let has_boxes = only.len == 0 && s.series.any({ ser => ser.placed.any({ t => t.boxed }) })
     // A bar under the pointer comes before a box beside it.
     let on_bar = has_boxes && s.series.any({ o => o.pick == .SharedX && o.placed.any({ t => !t.boxed && held(t, to) }) })
     for i in 0..s.series.len() {
         let shared = s.series[i].pick == .SharedX
-        for j in 0..s.series[i].spots.len() {
+        for n in 0..if only.len == 0 { s.series[i].spots.len() } else { only[i].len() } {
+            let j = if only.len == 0 { n } else { only[i][n] }
             let px = s.series[i].spots[j].px
             let at = turn(p, px.x, px.y)
             let along = s.series[i].spots[j].along
@@ -78,6 +82,38 @@ pub fn Scene.pick(s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection>
     best
 }
 
+// The spots that `pick` can choose anywhere in the square around `x` and `y`, for a chart without boxes or slices. The nearest one from its middle is at most two half-widths further than the nearest from any other place.
+priv fn near_spots(s: redplot.Scene, x: f64, y: f64, half: f64) -> Vec<Vec<u64>> {
+    let p = s.plot
+    let to = turn(p, x, y)
+    let out: Vec<Vec<u64>> = []
+    for ser in s.series {
+        let shared = ser.pick == .SharedX
+        let reach = if shared { half } else { std.f64.hypot(half, half) }
+        let away: Vec<f64> = []
+        let (least, widest) = (std.f64.INFINITY, s.style.dot_radius)
+        for j in 0..ser.spots.len() {
+            let own = ser.placed.get_view(j)
+            if ser.pick == .Inside {
+                let over = own is .Some(t) && t.bar is .Some((left, right)) && left <= to.x + half && right >= to.x - half && t.low <= to.y + half && t.high >= to.y - half
+                away.push(if over { 0.0 } else { std.f64.INFINITY })
+                continue
+            }
+            let at = turn(p, ser.spots[j].px.x, ser.spots[j].px.y)
+            let radius = if own is .Some(t) { t.radius } else { 0.0 }
+            widest = std.f64.max(widest, radius)
+            let gap = if shared { std.f64.abs(ser.spots[j].along - to.x) } else { std.f64.hypot(at.x - to.x, at.y - to.y) - radius }
+            least = std.f64.min(least, gap)
+            // A dot under the pointer wins from its own place, which can lie beside the shared one.
+            away.push(if shared { std.f64.min(gap, std.f64.abs(at.x - to.x)) } else { gap })
+        }
+        let room = if ser.pick == .Inside { 0.0 } else { std.f64.max(least, 0.0) + 2.0 * reach + widest + SLACK }
+        if shared && p.kind == .Category { room = std.f64.max(room, slot_of(p) + reach + widest) }
+        out.push([j for j in 0..away.len() if away[j] <= room])
+    }
+    out
+}
+
 priv fn held(t: Placed, to: redplot.Pt) -> bool {
     t.bar is .Some((left, right)) && std.f64.is_finite(left) && std.f64.is_finite(right) && to.x >= left && to.x <= right && to.y >= t.low && to.y <= t.high
 }
@@ -91,6 +127,8 @@ priv fn Scene.end(s: redplot.Scene, first: bool) -> Option<redplot.Selection> {
     .None
 }
 
+priv fn along_of(s: redplot.Scene, layer: u64, j: u64) -> f64 { turn(s.plot, s.series[layer].spots[j].px.x, s.series[layer].spots[j].px.y).x }
+
 // Goes by place, not by row, so the arrows also follow the screen when the rows are not sorted.
 priv fn Scene.beside(s: redplot.Scene, layer: u64, from: Option<(f64, u64)>, ahead: bool) -> Option<redplot.Selection> {
     let best: Option<(f64, u64)> = .None
@@ -99,7 +137,7 @@ priv fn Scene.beside(s: redplot.Scene, layer: u64, from: Option<(f64, u64)>, ahe
     for j in 0..s.series[layer].spots.len() {
         let t = s.series[layer].spots[j]
         if boxed && !s.series[layer].placed[j].boxed { continue }
-        let at = (turn(s.plot, t.px.x, t.px.y).x, t.target)
+        let at = (along_of(s, layer, j), t.target)
         if from is .Some(f) && (if boxed { at.0 == f.0 || (at.0 > f.0) != ahead } else { at == f || (at > f) != ahead }) { continue }
         if best is .Some(b) && (at > b) == ahead { continue }
         best = .Some(at)
@@ -284,7 +322,7 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     } else {
         [stripe(s.plot, along - st.rule_width / 2.0, st.rule_width, st.rule, 0.0)]
     }
-    let r = if s.plot.bare { st.bare_margin } else { st.picked_radius }
+    let r = if s.plot.bare { st.bare_picked_radius } else { st.picked_radius }
     let over: Vec<redplot.Shape> = if inside && own is .Some(t) {
         if s.plot.round is .Some(_) { [] } else { cell_frame(s.plot, t, st) }
     } else if own is .Some(t) && t.radius > 0.0 {
@@ -359,10 +397,11 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     let left = x + st.tip_pad_x
     let line = y + st.tip_pad_y + st.tip_line / 2.0
     over.push(Shape.text(left, line, caption, st.tip_size, st.tip_muted, bold: st.tip_title_bold))
+    let tip = Style { background: st.tip_fill, ..st.clone() }
     for i in 0..rows.len() {
         let row = rows[i]
         line += st.tip_line
-        add_tip_key(mut over, left, line, key, row.1, st)
+        add_tip_key(mut over, left, line, key, row.1, tip)
         let after = left + key + st.tip_gap
         if unnamed {
             over.push(Shape.text(after, line, row.2, st.tip_size, st.tip_text, bold: bold))
@@ -386,14 +425,14 @@ priv fn Scene.add_rows(s: redplot.Scene, mut rows: Vec<(str, Look, str)>, i: u64
     rows.push((if ser.name == "" { s.plot.part_format.title.clone() } else { ser.name.clone() }, ser.look.clone(), value_text(s.plot, ser, j, noise)))
 }
 
-// The legend's key, but its lines are rectangles, because a live chart draws every path of a tooltip below its box.
+// The legend's key, but its lines are rectangles, because a live chart draws every path of a tooltip below its box. The background of `style` is the tooltip's.
 priv fn add_tip_key(mut out: Vec<redplot.Shape>, x: f64, y: f64, width: f64, look: Look, style: redplot.Style) {
     let key: Vec<redplot.Shape> = []
     let weak = contrast(look.tip, style.tip_fill) < style.tip_contrast
     // A thin key has no room for an outline, so it takes the outline's colour.
     let thin = !look.boxes && (look.lines || look.points)
     let ink = if weak && thin { style.tip_muted } else { look.tip }
-    add_key(mut key, x, y, width, Look { ink, ..look.clone() }, Style { background: style.tip_fill, ..style.clone() })
+    add_key(mut key, x, y, width, Look { ink, ..look.clone() }, style)
     for shape in key {
         match shape {
             .Path { pts, ink, width: thick, dash } => {

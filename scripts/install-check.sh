@@ -16,14 +16,9 @@ case $url$ref in *[\&\|\\]*) fail "the url and ref cannot hold &, | or \\" ;; es
 if echo "$ref" | grep -qE '^[0-9a-f]{40}$'; then kind=rev; else case $ref in v*) kind=tag ;; *) kind=branch ;; esac; fi
 
 tmp=${TMPDIR:-/tmp}
-app=${tmp%/}/redplot-install-check
-mark=.made-by-redplot-install-check
-if [ -L "$app" ] || { [ -e "$app" ] && [ ! -f "$app/$mark" ]; }; then fail "$app is not this script's; move it away"; fi
-rm -rf "$app"
-mkdir "$app"
+app=$(mktemp -d "${tmp%/}/redplot-install-check.XXXXXX")
 trap 'rm -rf "$app"' EXIT
 trap 'exit 1' INT TERM
-touch "$app/$mark"
 
 for file in package.blood main.blood live.blood; do
   awk -v mark="<!-- install-check: $file -->" '$0 == mark { on = 1; next } on && /^```/ { if (code) exit; code = 1; next } code' README.md > "$app/$file"

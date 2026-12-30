@@ -86,7 +86,8 @@ priv fn bar_texts(p: Plot, c: redplot.Chart, e: Extent, looks: [Look], style: re
             }
         }
     }
-    for (stop, s) in ends.entries() {
+    for stop in ends.keys_view() {
+        let s = ends.get(stop) ?? Stack { low: 0.0, high: 0.0, bar: 0 }
         let at = stop_px_of(p, stop)
         let box = boxes[s.bar]
         let base = BarText { middle: (box.left + box.right) / 2.0, bar: s.bar, lo: at, hi: at, ink: style.text }

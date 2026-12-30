@@ -220,3 +220,105 @@ test "script holds neither a closing script tag nor an HTML comment start" {
     assert !std.text.ascii_lower_str(js).contains("</script")
     assert !js.contains("<!--")
 }
+
+fn dense_charts() -> Vec<redplot.Chart> {
+    let rows: Vec<Dot> = [Dot { x: i.to_f64(), y: (i * 7919 % 500).to_f64() } for i in 0u64..1100]
+    let more: Vec<Dot> = [Dot { x: i.to_f64() + 0.4, y: (i * 104729 % 300).to_f64() + 200.0 } for i in 0u64..1100]
+    let days: Vec<(str, f64)> = [("d${i % 40}", (i * 7919 % 500).to_f64()) for i in 0u64..2100]
+    [
+        redplot.new().line(rows, { r => r.x }, { r => r.y }).line(more, { r => r.x }, { r => r.y }),
+        redplot.new().line(rows, { r => r.x }, { r => r.y }, horizontal: true).line(more, { r => r.x }, { r => r.y }, horizontal: true),
+        redplot.new().scatter(rows, { r => r.x }, { r => r.y }).scatter(more, { r => r.x }, { r => r.y }),
+        redplot.new().bubble(rows, { r => r.x }, { r => r.y }, { r => r.y }).line(more, { r => r.x }, { r => r.y }),
+        redplot.new().bar(rows, { r => r.x }, { r => r.y }).bar(rows, { r => r.x }, { r => 500.0 - r.y }),
+        redplot.new().scatter(days, { r => r.0.clone() }, { r => r.1 }).line(rows[0..40], { r => "d${r.x}" }, { r => r.y }),
+    ]
+}
+
+test "a dense chart's squares find what the pointer finds, and its arrow keys what stepping over every value finds" {
+    for c in dense_charts() {
+        let s = prepared(c)
+        let total: u64 = 0
+        for ser in s.series { total += ser.spots.len() }
+        let tiles = tiles_of(s, total)
+        assert total > MOST && tiles.near.len() > 1
+        let k = Known { ids: Map.new(), all: [] }
+        for y in 0..s.h.to_u64() / 4 + 1 { for x in 0..s.w.to_u64() / 4 + 1 {
+            let (px, py) = ((x * 4).to_f64(), (y * 4).to_f64())
+            let sel = s.pick(px, py)
+            assert tile_pick(tiles, s, px, py) == sel
+            if sel is .Some(one) { let _ = id_of(mut k, one) }
+        } }
+        for sel in k.all { k.along.push(along_of(s, sel.layer, spot(s, sel) ?? 0)) }
+        for i in 0u64..12 { for a in ARROWS {
+            let from = k.all[i * 31 % k.all.len()]
+            let to = s.step(.Some(from), a) ?? from
+            if to == from { continue }
+            let (now, slow): (redplot.Selection, Option<u64>) = (to, .None)
+            loop {
+                let id = k.ids.get((now.layer, now.target)) ?? k.all.len()
+                if id < k.all.len() { slow = .Some(id); break }
+                let next = s.step(.Some(now), a) ?? now
+                if next == now || next == to { break }
+                now = next
+            }
+            assert walk(s, k, to, a) == slow
+        } }
+    }
+}
+
+test "dense inside grids and box plots use their own square rules" {
+    let cells: Vec<(str, str, f64)> = []
+    for y in 0u64..50 { for x in 0u64..50 { cells.push(("c$x", "r$y", (x + y).to_f64())) } }
+    let heat = prepared(redplot.new().heatmap(cells, { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 }))
+    let heat_total: u64 = 0
+    for ser in heat.series { heat_total += ser.spots.len() }
+    let heat_tiles = tiles_of(heat, heat_total)
+    assert heat_total > MOST && heat_tiles.near.len() > 1
+    for y in 0..heat.h.to_u64() / 8 + 1 { for x in 0..heat.w.to_u64() / 8 + 1 {
+        let (px, py) = ((x * 8).to_f64(), (y * 8).to_f64())
+        assert tile_pick(heat_tiles, heat, px, py) == heat.pick(px, py)
+    } }
+
+    let rows: Vec<Dot> = [Dot { x: (i % 40).to_f64(), y: (i * 7919 % 500).to_f64() } for i in 0u64..2500]
+    let boxes = prepared(redplot.new().box_plot(rows, { r => r.x }, { r => r.y }))
+    let box_total: u64 = 0
+    for ser in boxes.series { box_total += ser.spots.len() }
+    let box_tiles = tiles_of(boxes, box_total)
+    assert box_total > 0 && box_tiles.near.len() == 0
+    for y in 0..boxes.h.to_u64() / 16 + 1 { for x in 0..boxes.w.to_u64() / 16 + 1 {
+        let (px, py) = ((x * 16).to_f64(), (y * 16).to_f64())
+        assert tile_pick(box_tiles, boxes, px, py) == boxes.pick(px, py)
+    } }
+}
+
+test "clustered dense spots fall back from the squares instead of storing every spot in every square" {
+    let rows: Vec<Dot> = [Dot { x: 5.0, y: (i % 50).to_f64() } for i in 0u64..20000]
+    let s = prepared(redplot.new().scatter(rows, { r => r.x }, { r => r.y }))
+    let total: u64 = 0
+    for ser in s.series { total += ser.spots.len() }
+    assert total > MOST && tiles_of(s, total).near.len() == 0
+}
+
+test "the right arrow visits every value of a dense line from left to right and stops at the last" {
+    let rows: Vec<Dot> = [Dot { x: (i * 1009 % 2100).to_f64(), y: (i % 17).to_f64() } for i in 0u64..2100]
+    let raw = std.bytes.of_str(html_json(redplot.new().line(rows, { r => r.x }, { r => r.y }).html(320.0, 160.0, light())))
+    let root = std.json.Cursor.new(raw.view_of())
+    let picks = root.field("picks")?
+    let (steps, xs): (Vec<i64>, Vec<f64>) = ([], [])
+    while picks.next_elem()? is .Some(pick) {
+        steps.push(pick.index(1)?.as_i64()?)
+        let words = pick.index(8)?.as_str()?
+        let x = words[0..words.find(":") ?? 0].clone()
+        xs.push(std.num.parse_f64(x.replace(",", ""))?)
+    }
+    let now = root.field("start")?.index(1)?.as_i64()?
+    let visited: u64 = 1
+    while steps[now.to_u64()] != 0 {
+        let next = now + steps[now.to_u64()]
+        assert xs[next.to_u64()] > xs[now.to_u64()]
+        now = next
+        visited += 1
+    }
+    assert visited == xs.len() && visited > 50
+}

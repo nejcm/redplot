@@ -27,7 +27,7 @@ async function load() {
   const [, text] = await Promise.all([
     import('../../../gallery/redplot.js'),
     fetch(isDark.value ? darkHtml : lightHtml, { signal }).then((r) => {
-      if (!r.ok) throw 0
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
       return r.text()
     }),
   ])

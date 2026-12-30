@@ -71,7 +71,10 @@ def notes(found):
 
 
 def section(changelog, version):
-    return re.search(rf"^## {re.escape(version)} \([^)]*\)\n\n(.*?)(?=\n+## |\Z)", changelog, re.M | re.S)[1].strip()
+    found = re.search(rf"^## {re.escape(version)} \([^)]*\)\n\n(.*?)(?=\n+## |\Z)", changelog, re.M | re.S)
+    if not found:
+        sys.exit(f"release: CHANGELOG.md has no section for {version}")
+    return found[1].strip()
 
 
 def last_tag(commit):

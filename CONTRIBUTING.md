@@ -39,6 +39,8 @@ A custom chart can start with the [candlestick example](docs/guides/custom-layer
 
 `scripts/snapshots.sh` needs Node. It compares the gallery files and checks `redplot.script()` against the library. Inspect `build/snapshots` before running it with `--accept` to update the gallery. Leave the generated files to the script. The Python check independently works out groups, stacks, shares, histograms, pies, bubbles, heatmaps, range bands, box plots, log axes and reference lines.
 
+To see how large charts are reduced, build and run `scripts/blood build demo.dump.main --release -o build/dump`. It prints the layout time, shapes, path points and number of warnings of charts with up to 100,000 rows.
+
 `scripts/look.sh` draws every chart in memory, for both SVG and Blood UI. Use `--against <commit>` to list live pictures that differ. On Linux, set up wgpu first. The README’s light and dark tooltip PNGs come from the `bar-line` chart at 640 × 320, scale 1, with a pointer move to (300, 150) in the headless `build/shots` program built by that script.
 
 The chart designs draw inspiration from TanStack Charts and Apache ECharts.

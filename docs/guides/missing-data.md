@@ -66,6 +66,7 @@ Each one, except the one about the chart's width, starts with the name of the la
 | `place ignored, because range bars do not stack` | Use `.Grouped`, or leave `place` out |
 | `place ignored, because range bands overlap` | Leave `place` out for range bands |
 | `place ignored, because box plots do not stack` | Leave `place` out for box plots |
+| `place ignored, because the chart has a heatmap` | Leave `place` out beside a heatmap |
 | `its lines, areas and bars are left out, because box plots only have boxes and dots` | Put lines, areas and bars in a separate layer from `Mark.quartiles` |
 | `place ignored, because its bars do not start at zero`, `because its bars have their own width`, or another reason | Leave `place` out of this [custom layer](./custom-layers#place) |
 | `stacked like the first stacked layer` | Use `.Stacked` or `.Percent` for all layers, not both |
@@ -91,9 +92,11 @@ Each one, except the one about the chart's width, starts with the name of the la
 | `ignored, because it does not fit the category axis`, or `number` or `time` | Pass a value of the same kind as the axis |
 | `ignored, because a log axis only shows values above zero` | Give the reference line or band a value above zero |
 | `ignored, because no row has that category` | Use a category name that appears in the data |
+| `ignored, because its two ends are the same` | Give the band two different ends, or use `x_line` or `y_line` |
 | `label left out, because there is no room for it` | Shorten the label, widen the right margin, or space reference lines further apart |
 | `hole ignored, because it is not at least 0 and below 1` | Give `hole` a number from 0 up to, but not including, 1 |
 | `left out, because a pie shares its chart with no other type`, or `because a pie needs a chart of its own` | Put the pie in a chart of its own |
+| `skipped 2 marks that are not slices, because a pie shares its chart with no other type`, or `skipped 2 slices, because a pie needs a chart of its own` | Give a [custom layer](./custom-layers#marks) only slices, or none |
 | `format ignored, because the axis has no numbers`, or `prefix`, `suffix` or `decimals` | Leave it out on a category or time axis |
 | `decimals above 10 count as 10` | Give 10 or less |
 | `labels have more decimals than asked, because rounded ones would stand at the wrong place` | Allow more decimals, or widen `min` and `max` of an axis; this can also be about a label that has no room and is not drawn |

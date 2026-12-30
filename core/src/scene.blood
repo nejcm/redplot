@@ -1,6 +1,6 @@
 namespace redplot
 
-@derive(Copy, Eq, Show) pub struct Pt { x: f64, y: f64 }
+@derive(Copy, Eq, Show) pub struct Pt { pub x: f64, pub y: f64 }
 @derive(Copy, Eq, Show) pub enum Align { Left, Center, Right }
 
 /// A shape in pixels with its own look. Experimental until 1.0: build it with the functions below.
@@ -13,8 +13,8 @@ pub enum Shape {
     Text { x: f64, y: f64, text: str, size: f64, bold: bool, ink: redplot.Rgba, align: redplot.Align }
 }
 
-pub struct RectOpts { radius: f64 = 0.0, border: f64 = 0.0, border_ink: Option<redplot.Rgba> = .None }
-pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot.RectOpts = .{}) -> redplot.Shape {
+pub struct RectOptions { pub radius: f64 = 0.0, pub border: f64 = 0.0, pub border_ink: Option<redplot.Rgba> = .None }
+pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot.RectOptions = .{}) -> redplot.Shape {
     .Rect { x, y, w, h, fill, radius: o.radius, border: o.border, border_ink: o.border_ink ?? fill }
 }
 
@@ -24,14 +24,14 @@ pub fn Shape.path(move pts: Vec<redplot.Pt>, ink: redplot.Rgba, width: f64) -> r
 /// The band between two edges with the same number of points. The nth points of both must share their x, or their y in a horizontal chart, and run one way. Only redplot's own pie slices do neither.
 pub fn Shape.area(move upper: Vec<redplot.Pt>, move lower: Vec<redplot.Pt>, fill: redplot.Rgba) -> redplot.Shape { .Area { upper: move upper, lower: move lower, fill } }
 
-pub struct TextOpts { bold: bool = false, align: redplot.Align = .Left }
+pub struct TextOptions { pub bold: bool = false, pub align: redplot.Align = .Left }
 /// `x` is the edge or centre named by `align`, and `y` the middle of the line.
-pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: redplot.TextOpts = .{}) -> redplot.Shape {
+pub fn Shape.text(x: f64, y: f64, text: str, size: f64, ink: redplot.Rgba, o: redplot.TextOptions = .{}) -> redplot.Shape {
     .Text { x, y, text: text.clone(), size, bold: o.bold, ink, align: o.align }
 }
 
 /// A selected target. Read it through `Scene.rows` and `Scene.hover`.
-@derive(Copy, Eq, Show) pub struct Selection { layer: u64, target: u64 }
+@derive(Copy, Eq, Show) pub struct Selection { pub layer: u64, pub target: u64 }
 
 // `along` is the pixel of its x, which bars side by side share. Hover walks all spots, so what only some layers need is in `Placed`.
 priv struct Spot { target: u64, px: redplot.Pt, along: f64, x: redplot.Pos, value: f64, row: u64, dot: bool }
@@ -61,7 +61,7 @@ pub struct Scene {
 }
 
 /// How the light around a shape falls off: this opaque at its edge, and clear `reach` pixels away. Experimental until 1.0.
-pub struct Glow { opacity: f64, reach: f64 }
+pub struct Glow { pub opacity: f64, pub reach: f64 }
 
 /// The glow around the shape at this index of `shapes`, in a look that has one. Experimental until 1.0.
 pub fn Scene.glow(s: redplot.Scene, i: u64) -> Option<redplot.Glow> {
@@ -389,7 +389,7 @@ priv fn layer_name(c: redplot.Chart, i: u64, orig: [u64] = []) -> str {
 priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
     let kind = first_kind(c)
     let rows = named_rows(c)
-    let ways = if rows { [Way {} for _l in c.layers] } else { ways_of(c, kind) }
+    let ways = if rows { [Way { ignored: if l.place == .Overlaid { "" } else { "place ignored, because the chart has a heatmap" } } for l in c.layers] } else { ways_of(c, kind) }
     let y_kind: Kind = if rows { .Category } else { .Number }
     let (no_x, no_y) = (log_refused(c, ways, kind, false), log_refused(c, ways, y_kind, true))
     if c.x_axis.log && no_x == "" { kind = .Log }
@@ -468,7 +468,7 @@ priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
             if l.step && !has_lines(l) { e.warnings.push("$name: step ignored, because the layer has no lines") }
             if l.step && e.ways[i].area && first_area(e.ways) is .Some(first) && !c.layers[first].step { e.warnings.push("$name: step ignored, because the first area of the stack has none") }
             if l.dash != .Auto && !has_lines(l) { e.warnings.push("$name: dash ignored, because the layer has no lines") }
-            if l.marker != .Auto && l.marks.all({ m => m is .Box { .. } }) { e.warnings.push("$name: marker ignored, because the layer has no dots") }
+            if l.marker != .Auto && l.marks.all({ m => m is .Box { .. } | .Cell { .. } | .Slice { .. } }) { e.warnings.push("$name: marker ignored, because the layer has no dots") }
         }
     }
     move e
@@ -781,11 +781,8 @@ priv fn under_room(title: str, fixed: Option<f64>, style: redplot.Style) -> f64 
 
 priv fn label_widths(t: Ticks, size: f64, measure: (str, f64, bool) -> f64) -> Vec<f64> {
     if t.mixed { return [measure(l, size, false) for l in t.labels] }
-    if t.labels.len() == 0 { return [] }
-    let longest: u64 = 0
-    for i in 0..t.labels.len() { if t.labels[i].len() > t.labels[longest].len() { longest = i } }
-    let width = measure(t.labels[longest], size, false)
-    for i in [0u64, t.labels.len() - 1] { width = std.f64.max(width, measure(t.labels[i], size, false)) }
+    let width: f64 = 0.0
+    for l in t.labels { width = std.f64.max(width, measure(l, size, false)) }
     [width for _l in t.labels]
 }
 
@@ -1353,10 +1350,10 @@ priv fn fit_layout(mut plot: Plot, mut x: Ticks, mut y: Ticks, mut times: Times,
 priv fn length(size: f64) -> f64 { if size > 0.0 && std.f64.is_finite(size) { size } else { 0.0 } }
 
 /// With a selection, draw the other series in paler colours.
-pub struct SceneOpts { highlight: Option<redplot.Selection> = .None }
+pub struct SceneOptions { pub highlight: Option<redplot.Selection> = .None }
 
 /// Lays the chart out in `w` by `h` pixels. A size that is negative, NaN or infinite counts as 0. `measure` gives a text's width from its font size and whether it is bold.
-pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, o: redplot.SceneOpts = .{}) -> redplot.Scene {
+pub fn Chart.scene(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: (str, f64, bool) -> f64, o: redplot.SceneOptions = .{}) -> redplot.Scene {
     let (w, h) = (length(w), length(h))
     if parted(c) is .Some((same, kept, dropped)) {
         let s = scene_of(same, w, h, style, measure, kept, o.highlight)
@@ -1532,8 +1529,9 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
                 add_mark(mut shapes, plot, m, looks[i], style, mut dots)
                 if !looks[i].boxes || l.pick != .SharedX || shapes.len() == start { continue }
                 let own = column_of(plot, shapes, start)
-                // A wick belongs to its candle, but a line through several bars to none.
-                if m is .Box { .. } || own.hi - own.lo < SLACK { columns.push(Column { lo: place_on(plot, own.lo), hi: place_on(plot, own.hi), ..own }) }
+                let (lo, hi) = (place_on(plot, own.lo), place_on(plot, own.hi))
+                // A wick or a flat body belongs to its candle, but a line through several bars to none.
+                if m is .Box { .. } || hi - lo < SLACK { columns.push(Column { lo, hi, ..own }) }
             }
             // A sparkline has no texts, and taking them out later would move the places in `columns`.
             if e.cells && !c.bare { add_numbers(mut shapes, l, plot, style, measure) }

@@ -118,3 +118,12 @@ test "long reference labels are cut and widen the right margin, and fixed margin
         assert tight.warnings == ["y_line \"Goal\": label left out, because there is no room for it"]
     }
 }
+
+test "a band without a width is ignored with a warning, except on a category" {
+    let base = redplot.new().bar(sales(), { r => r.month.clone() }, { r => r.revenue })
+    let flat = prepared(base.clone().y_band(20.0, 20.0, label: "Usual"))
+    assert flat.warnings == ["y_band \"Usual\": ignored, because its two ends are the same"]
+    assert !flat.shapes.any({ sh => sh is .Area { .. } })
+    let month = prepared(base.x_band("Feb", "Feb", label: "Launch"))
+    assert month.warnings.len() == 0 && month.shapes.any({ sh => sh is .Area { .. } })
+}

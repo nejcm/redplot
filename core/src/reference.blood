@@ -33,6 +33,8 @@ priv fn usable_references(c: redplot.Chart, mut e: Extent, round: bool, mut warn
             "it does not fit the ${match kind { .Number | .Log => "number", .Time => "time", .Category => "category" }} axis"
         } else if (r.from is .Cat { name, .. } && e.names.index_of_str_opt(name) is .None) || (to is .Cat { name, .. } && e.names.index_of_str_opt(name) is .None) {
             "no row has that category"
+        } else if r.to is .Some(_) && kind != .Category && place(r.from, e.shift) == place(to, e.shift) {
+            "its two ends are the same"
         } else { "" }
         if why != "" {
             warnings.push("${ref_label(r)}: ignored, because $why")

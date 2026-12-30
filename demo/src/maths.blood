@@ -57,7 +57,7 @@ fn show_rows(case: str, rows: [Row], move c: redplot.Chart, across: bool, width:
     show(case, lines, c.legend(true), w, h)?
 }
 
-fn draw(area: bool, words: bool, rows: [Row], o: redplot.Opts<Row>) -> redplot.Chart {
+fn draw(area: bool, words: bool, rows: [Row], o: redplot.Options<Row>) -> redplot.Chart {
     let c = redplot.new()
     if area && words { return c.area(rows, { r => "x${r.x}" }, { r => r.y }, o) }
     if area { return c.area(rows, { r => r.x }, { r => r.y }, o) }
@@ -114,7 +114,7 @@ fn show_values(across: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
     }
     let lines = ["${r.series}\t${r.x}\t${written(r.y)}" for r in rows]
     for place in [redplot.Place.Grouped, redplot.Place.Stacked, redplot.Place.Percent] {
-        let c = draw(false, true, rows, redplot.Opts { by: { r => r.series.clone() }, place: place, horizontal: across })
+        let c = draw(false, true, rows, redplot.Options { by: { r => r.series.clone() }, place: place, horizontal: across })
         show("values $place ${if across { "horizontal" } else { "upright" }}", lines, c.bar_values(), 3000.0, 3000.0)?
     }
 }
@@ -134,7 +134,7 @@ fn show_errors(across: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
         lines.push("${r.group}\t${r.x}\t${r.y}\t$ends")
     }
     for kind in ["grouped", "overlaid", "dots", "line", "log"] {
-        let o: redplot.Opts<ErrorRow> = .{ horizontal: across, error_bar: { r => r.ends }, by: { r => r.group.clone() }, place: if kind == "grouped" { .Grouped } else { .Overlaid } }
+        let o: redplot.Options<ErrorRow> = .{ horizontal: across, error_bar: { r => r.ends }, by: { r => r.group.clone() }, place: if kind == "grouped" { .Grouped } else { .Overlaid } }
         let c = match kind {
             "grouped" | "overlaid" => redplot.new().bar(rows, { r => r.x }, { r => r.y }, o)
             "line" => redplot.new().line(rows, { r => r.x }, { r => r.y }, o)
@@ -165,7 +165,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         for across in [false, true] {
             for words in [true, false] {
                 let rows = table(mut seed)
-                let c = draw(mark == "area", words, rows, redplot.Opts { by: { r => r.series.clone() }, place: place, horizontal: across })
+                let c = draw(mark == "area", words, rows, redplot.Options { by: { r => r.series.clone() }, place: place, horizontal: across })
                 show_rows("$mark $place ${if across { "horizontal" } else { "upright" }} ${if words { "category" } else { "number" }}", rows, move c, across, 3000.0)?
             }
         }
@@ -183,7 +183,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         }
     }
     let one: Vec<Row> = [Row { series: "Up", x: 1.0, y: .Some(40.0) }, Row { series: "Down", x: 1.0, y: .Some(-20.0) }]
-    let c = draw(false, true, one, redplot.Opts { by: { r => r.series.clone() }, place: .Grouped })
+    let c = draw(false, true, one, redplot.Options { by: { r => r.series.clone() }, place: .Grouped })
     show_rows("bar Place.Grouped upright category", one, move c, false, 3000.0)?
 
     let slices: Vec<SliceRow> = [
@@ -499,7 +499,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         for r in n.rows { lines.push("${r.x}\t${written(r.y)}") }
         for across in [false, true] {
             let c = redplot.new().line(n.rows, { r => r.x }, { r => r.y }, horizontal: across).legend(false)
-            show("numbers ${if across { "horizontal" } else { "upright" }}", lines, c.x_axis(n.x.clone()).y_axis(n.y.clone()).numbers(n.marks.clone()), 3000.0, 3000.0)?
+            show("numbers ${if across { "horizontal" } else { "upright" }}", lines, c.x_axis(n.x).y_axis(n.y).numbers(n.marks), 3000.0, 3000.0)?
         }
     }
 

@@ -1,9 +1,9 @@
 namespace candle
 
 // #region candle
-pub struct Candle { day: str, open: f64, high: f64, low: f64, close: f64 }
+pub struct Candle { pub day: str, pub open: f64, pub high: f64, pub low: f64, pub close: f64 }
 
-/// A candlestick layer for `Chart.add`: a wick from low to high and a body from open to close. Hovering shows all four.
+/// A candlestick layer for `Chart.add`: a wick from low to high and a body from open to close, which is a flat line when they are equal. Hovering shows all four.
 pub fn layer(rows: [candle.Candle], name: str) -> redplot.Layer {
     let wicks: Vec<redplot.Mark> = []
     let bodies: Vec<redplot.Mark> = []
@@ -11,8 +11,16 @@ pub fn layer(rows: [candle.Candle], name: str) -> redplot.Layer {
     for i in 0..rows.len {
         let r = rows[i]
         wicks.push(redplot.Mark.path([at(r, r.low), at(r, r.high)]))
-        bodies.push(redplot.Mark.box(redplot.Pos.cat(r.day, -0.25), redplot.Pos.cat(r.day, 0.25), redplot.Pos.num(r.open), redplot.Pos.num(r.close)))
+        let (left, right) = (redplot.Pos.cat(r.day, -0.25), redplot.Pos.cat(r.day, 0.25))
+        // A box without height would not show.
+        if r.open == r.close && std.f64.is_finite(r.open) { wicks.push(redplot.Mark.path([redplot.At.new(move left, redplot.Pos.num(r.open)), redplot.At.new(move right, redplot.Pos.num(r.close))])) }
+        else { bodies.push(redplot.Mark.box(move left, move right, redplot.Pos.num(r.open), redplot.Pos.num(r.close))) }
         targets.push(redplot.Target.new(at(r, r.close), i).values([("Open", r.open), ("High", r.high), ("Low", r.low), ("Close", r.close)]))
+    }
+    // A chart of only flat days still needs a box for its legend swatch and hover dimming.
+    if rows.len() > 0 && bodies.is_empty() {
+        let r = rows[rows.len() - 1]
+        bodies.push(redplot.Mark.box(redplot.Pos.cat(r.day, -0.25), redplot.Pos.cat(r.day, 0.25), redplot.Pos.num(r.open), redplot.Pos.num(r.close)))
     }
     // All wicks first: a live chart has few turns between lines and boxes to give.
     wicks.append_move(move bodies)

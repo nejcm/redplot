@@ -9,7 +9,7 @@ priv const ARROWS: [redplot.Arrow; 4] = [.Left, .Right, .Up, .Down]
 pub fn script() -> str { SCRIPT.clone() }
 
 /// The chart as HTML for a page that also has `script`: the same picture as `Chart.svg`, with tooltips. Without the script the picture stays.
-pub fn Chart.html(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str {
+pub fn Chart.html(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOptions = .{}) -> str {
     let (day, night, by_day) = scenes_for(c, w, h, style, o.dark)
     let (svg, at) = svg_with_places(day, o.resize, night, by_day)
     let rules: Set<str> = Set.new()
@@ -34,7 +34,38 @@ priv enum HoverData { Empty, Omitted(str), Json(str) }
 // The page adds a shape's place to its pick's. Both are written with two decimals, so the sum is only right if the first one is rounded already.
 priv fn cent(v: f64) -> f64 { (v * 100.0).round() / 100.0 }
 
-priv struct Known { ids: Map<(u64, u64), u64>, all: Vec<redplot.Selection> }
+// `along` has the place of each value along the x axis, only for `walk`.
+priv struct Known { ids: Map<(u64, u64), u64>, all: Vec<redplot.Selection>, along: Vec<f64> = [] }
+
+// Squares of the picture with the spots that the pointer can pick in each, row by row. `near` is empty when every spot counts everywhere.
+priv struct Tiles { side: f64, near: Vec<Vec<Vec<u64>>> = [] }
+
+// Splitting looks at every spot once for each square, so more spots make fewer squares.
+priv const MOST_SPLIT: f64 = 1e8
+
+// Clustered values can belong to every square; past this many stored indices, fall back to the whole chart.
+priv const MOST_STORED: u64 = 2_000_000
+
+priv fn tiles_of(s: redplot.Scene, total: u64) -> Tiles {
+    if s.plot.round is .Some(_) || s.series.any({ ser => ser.placed.any({ t => t.boxed }) }) { return Tiles { side: 1.0 } }
+    let side = std.f64.max(16.0, std.f64.ceil(std.f64.sqrt(s.w * s.h * total.to_f64() / MOST_SPLIT)))
+    let near: Vec<Vec<Vec<u64>>> = []
+    let stored: u64 = 0
+    for y in 0..tiles_in(s.h, side) { for x in 0..tiles_in(s.w, side) {
+        let own = near_spots(s, (x.to_f64() + 0.5) * side, (y.to_f64() + 0.5) * side, side / 2.0)
+        for list in own { stored += list.len() }
+        if stored > MOST_STORED { return Tiles { side: 1.0 } }
+        near.push(move own)
+    } }
+    Tiles { side, near: move near }
+}
+
+priv fn tiles_in(length: f64, side: f64) -> u64 { (length / side).to_u64() + 1 }
+
+priv fn tile_pick(t: Tiles, s: redplot.Scene, x: f64, y: f64) -> Option<redplot.Selection> {
+    if t.near.len() == 0 { return s.pick(x, y) }
+    pick_among(s, x, y, t.near[(y / t.side).to_u64() * tiles_in(s.w, t.side) + (x / t.side).to_u64()])
+}
 
 priv fn id_of(mut k: Known, sel: redplot.Selection) -> u64 {
     let i = k.ids.get((sel.layer, sel.target)) ?? k.all.len()
@@ -91,12 +122,12 @@ priv fn push_shapes(mut out: str, list: [redplot.Shape], other: [redplot.Shape],
     out.push("[$chunk]")
 }
 
-priv fn hit_map(s: redplot.Scene, every: u64, mut k: Known) -> Option<str> {
+priv fn hit_map(s: redplot.Scene, tiles: Tiles, every: u64, mut k: Known) -> Option<str> {
     let (map, last, same): (str, str, u64) = ("", "", 0)
     for y in 0..s.h.to_u64() / every + 1 {
         let (line, now, run): (str, i64, u64) = ("", -2, 0)
         for x in 0..s.w.to_u64() / every + 1 {
-            let id: i64 = if s.pick((x * every).to_f64(), (y * every).to_f64()) is .Some(sel) {
+            let id: i64 = if tile_pick(tiles, s, (x * every).to_f64(), (y * every).to_f64()) is .Some(sel) {
                 let idx = id_of(mut k, sel)
                 if k.all.len() > MOST { return .None }
                 idx.to_i64()
@@ -194,13 +225,21 @@ priv fn hover_data(s: redplot.Scene, night: Option<redplot.Scene>, at: [u64], mu
     if total == 0 { return .Empty }
     if s.w > MAX_MAP || s.h > MAX_MAP { return .Omitted("picture exceeds 16,384 px") }
     let dense = total > MOST
-    // The step is 1 px only when values sit close along the x axis; it grows with area times values so large pictures stay fast.
+    // The step is 1 px only when values sit close along the x axis; it grows with area times the values each pick looks at, so large pictures stay fast.
     let span = if s.plot.round is .Some(_) { s.w } else if s.plot.flip { s.plot.h } else { s.plot.w }
     let least: u64 = if dense { 4 } else if total.to_f64() * 4.0 > span { 1 } else { 2 }
-    let work = s.w * s.h * std.num.min(total, MOST).to_f64()
+    let tiles = if dense { tiles_of(s, total) } else { Tiles { side: 1.0 } }
+    let work = s.w * s.h * total.to_f64()
+    if tiles.near.len() > 0 {
+        work = 0.0
+        for square in tiles.near { for own in square { work += own.len().to_f64() * tiles.side * tiles.side } }
+    }
     let every = std.num.max(least, std.f64.ceil(std.f64.sqrt(work / 2.6e8)).to_u64())
     let k = Known { ids: Map.new(), all: [] }
-    let .Some(map) = hit_map(s, every, mut k) else { return .Omitted("more than 2,000 hoverable values") }
+    let .Some(map) = hit_map(s, tiles, every, mut k) else { return .Omitted("more than 2,000 hoverable values") }
+    if dense {
+        for sel in k.all { k.along.push(if spot(s, sel) is .Some(j) { along_of(s, sel.layer, j) } else { 0.0 }) }
+    }
     let start = start_ids(s, mut k, dense)
     if k.all.len() == 0 { return .Empty }
 
@@ -234,8 +273,24 @@ priv fn hover_data(s: redplot.Scene, night: Option<redplot.Scene>, at: [u64], mu
     .Json("{\"every\":$every,\"map\":[$map],\n\"start\":[$start],\n\"shapes\":[$all],\n\"paler\":[$paler],\n\"picks\":[\n$done]}".replace("<", "\\u003c"))
 }
 
-// The next value that the data has, for a chart with more values than pixels.
+// The first value that the page knows from `from` on in the direction of an arrow, for a chart with more values than pixels.
 priv fn walk(s: redplot.Scene, k: Known, from: redplot.Selection, a: redplot.Arrow) -> Option<u64> {
+    let own = s.series[from.layer]
+    // Stepping over every value in between would take the square of their number. Grids, pies and box plots have an order of their own.
+    if (a is .Left | .Right) != s.plot.flip && s.plot.round is .None && !(own.pick == .Inside && s.plot.y_kind == .Category) && !own.placed.any({ t => t.boxed }) {
+        let ahead = a is .Right | .Down
+        let .Some(j) = spot(s, from) else { return .None }
+        let here = (along_of(s, from.layer, j), from.target)
+        let best: Option<(f64, u64, u64)> = .None
+        for i in 0..k.all.len() {
+            if k.all[i].layer != from.layer { continue }
+            let at = (k.along[i], k.all[i].target)
+            if at != here && (at > here) != ahead { continue }
+            if best is .Some(b) && (at > (b.0, b.1)) == ahead { continue }
+            best = .Some((at.0, at.1, i))
+        }
+        return if best is .Some(b) { .Some(b.2) } else { .None }
+    }
     let now = from
     loop {
         let i = k.ids.get((now.layer, now.target)) ?? k.all.len()

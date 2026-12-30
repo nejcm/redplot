@@ -1,20 +1,48 @@
 namespace demo.shots
 
-fn number(words: [str], i: u64) -> f64 fails { std.Malformed } { if i < words.len { std.num.parse_f64(words[i])? } else { 0.0 } }
+const USAGE: str = "usage: shots < commands, one on each line, the first of them open
+  open <width> <height> <scale, 1 or 2> [chart name]   without a name the whole gallery
+  move <x> <y>
+  click <x> <y>
+  key <code>                 its macOS character: Tab 9, Enter 13, Escape 27, Up, Down, Left and Right 63232 to 63235
+  size <width> <height>
+  theme <dark or light>      the look that follows Blood's theme
+  style <light, dark or neon>   redplot's own looks
+  highlight                  fades other series
+  shot <png path>"
+
+// Words that a line must have, 0 for an unknown command.
+fn needed(command: str) -> u64 {
+    match command {
+        "open" => 4
+        "move" | "click" | "size" => 3
+        "key" | "theme" | "style" | "shot" => 2
+        "highlight" => 1
+        _ => 0
+    }
+}
+
+fn number(words: [str], i: u64) -> f64 fails { std.Malformed } { std.num.parse_f64(words[i])? }
 
 // Places and sizes travel in sixteenths of a point.
 fn post_at(sh: ui.Window, kind: u32, words: [str]) needs { ui.WindowHost } fails { std.Malformed } {
     let _ = sh.post_event(kind, 0u32, (number(words, 1)? * 16.0).to_i32(), (number(words, 2)? * 16.0).to_i32())
 }
 
-/// Runs the demo in memory, never in a window, and prints clicks to stderr. The first line of input is `open <width> <height> <scale, 1 or 2> [chart name]`, without a name for the whole gallery, and the others are
-/// `move <x> <y>`, `click <x> <y>`, `key <code>`, `size <width> <height>`, `theme <dark or light>` for the look that follows Blood's theme, `style <light, dark or neon>` for redplot's own, `highlight` to fade other series and `shot <png path>`. A key's code is its macOS character: Tab 9, Enter 13, Escape 27, Up, Down, Left and Right 63232 to 63235.
+/// Runs the demo in memory, never in a window, and prints clicks to stderr. `USAGE` lists the commands it reads.
 pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
     let script = std.sys.Stdio.read_all_bytes(65536)?.to_str()?
     let lines = [[w.clone() for w in line.split(" ")] for line in script.split("\n") if line != ""]
     if lines.len() == 0 || lines[0][0] != "open" {
-        std.sys.Stdio.eprintln("shots: the first line must be `open <width> <height> <scale> [chart name]`")
+        std.sys.Stdio.eprintln("shots: the first line must open a chart\n$USAGE")
         return 2u8
+    }
+    for i in 0..lines.len() {
+        let least = needed(lines[i][0])
+        if least == 0 || lines[i].len() < least || (i > 0 && least == 4) {
+            std.sys.Stdio.eprintln("shots: cannot read `${lines[i][0]}` on line ${i + 1}\n$USAGE")
+            return 2u8
+        }
     }
     let (w, h) = (number(lines[0], 1)?, number(lines[0], 2)?)
     provide { ui.WindowHost } {
@@ -50,11 +78,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malform
                     scene.invalidate()
                 }
                 "highlight" => { state.highlight = true; scene.invalidate() }
-                "shot" => {}
-                _ => {
-                    std.sys.Stdio.eprintln("shots: cannot read ${line[0]}")
-                    return 2u8
-                }
+                _ => {}
             }
             // It ends `run_with` after one pass and leaves the window open.
             let _ = sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)

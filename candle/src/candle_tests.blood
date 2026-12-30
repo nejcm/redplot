@@ -62,3 +62,55 @@ test "a layer of another package can cover a box that stands for several rows, a
     assert s.hover(sel) is .Some(h) && h.text == "2 to 4: Spread 20 to 60"
     assert s.description().contains("Spread (2 rows)")
 }
+
+test "a day that closes where it opened is a flat line, which turns pale with its wick" {
+    let days: Vec<candle.Candle> = [
+        candle.Candle { day: "Mon", open: 40.0, high: 60.0, low: 20.0, close: 40.0 },
+        candle.Candle { day: "Tue", open: 40.0, high: 100.0, low: 20.0, close: 80.0 },
+    ]
+    let green = redplot.Rgba { r: 0, g: 160, b: 80, a: 1.0 }
+    let s = redplot.new().add(candle.layer(days, "Price").color(green)).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    let own: Vec<u64> = []
+    let flat: u64 = 0
+    for i in 0..s.shapes.len() {
+        if s.shapes[i] is .Path { pts, ink, .. } && ink == green {
+            if own.len() < 2 { own.push(i) }
+            if pts.len() == 2 && pts[0].y == pts[1].y && pts[1].x - pts[0].x > 50.0 { flat += 1 }
+        }
+    }
+    assert flat == 1
+    let .Some(tue) = s.pick(330.0, 60.0) else { return assert false }
+    let .Some(h) = s.hover(tue) else { return assert false }
+    assert s.rows(tue) == [1]
+    for i in own { assert h.changed.any({ c => c.0 == i }) }
+    let .Some(mon) = s.pick(130.0, 150.0) else { return assert false }
+    assert s.hover(mon) is .Some(m) && m.text == "Mon: Open 40, High 60, Low 20, Close 40" && !own.any({ i => m.changed.any({ c => c.0 == i }) })
+}
+
+test "a chart of only flat days still dims its candles on hover and keeps a box key" {
+    let days: Vec<candle.Candle> = [
+        candle.Candle { day: "Mon", open: 40.0, high: 60.0, low: 20.0, close: 40.0 },
+        candle.Candle { day: "Tue", open: 50.0, high: 70.0, low: 30.0, close: 50.0 },
+    ]
+    let green = redplot.Rgba { r: 0, g: 160, b: 80, a: 1.0 }
+    let s = redplot.new().add(candle.layer(days, "Price").color(green)).legend(true).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+    assert s.shapes.any({ sh => sh is .Rect { fill, h, .. } && fill == green && h > 0.0 })
+    let .Some(h) = s.hover(redplot.Selection { layer: 0, target: 0 }) else { return assert false }
+    assert h.changed.any({ c => s.shapes[c.0] is .Path { ink, .. } && ink == green })
+}
+
+test "a missing high leaves a dot at the low and a missing open no body, each with a warning" {
+    let day = candle.Candle { day: "Mon", open: 40.0, high: 60.0, low: 20.0, close: 50.0 }
+    let cases: Vec<(candle.Candle, u64, u64, str)> = [
+        (candle.Candle { high: std.f64.NAN, ..day.clone() }, 0, 2, "Mon: Open 40, Low 20, Close 50"),
+        (candle.Candle { open: std.f64.NAN, ..day }, 1, 0, "Mon: High 60, Low 20, Close 50"),
+    ]
+    let green = redplot.Rgba { r: 0, g: 160, b: 80, a: 1.0 }
+    for (one, paths, rects, words) in cases {
+        let s = redplot.new().add(candle.layer([one.clone()], "Price").color(green)).scene(452.0, 243.0, redplot.light(), redplot.estimate)
+        assert s.shapes.count({ sh => sh is .Path { ink, .. } && ink == green }) == paths
+        assert s.shapes.count({ sh => sh is .Rect { fill, .. } && fill == green }) == rects
+        assert s.warnings == ["Price: skipped 1 with a NaN, infinite or too large value"]
+        assert s.pick(230.0, 100.0) is .Some(sel) && s.hover(sel) is .Some(h) && h.text == words
+    }
+}
