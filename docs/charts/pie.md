@@ -36,7 +36,7 @@ Pies work best for a few parts of one whole whose shares are far apart. Prefer a
 - Zero rows draw no slice and cannot be selected, but stay in the legend as `0%`. Negative values are skipped with a [warning](../guides/missing-data#warnings), and `.None` adds nothing.
 - A pie has no axes and cannot share its chart with other chart types. Two `.pie` calls combine into one circle.
 - Slices are 2 pixels apart. Their outer corners are round, and in a donut the inner ones too. Small slices get smaller corners, and a single full circle has none.
-- A slice thinner than the gap beside it disappears, while staying in the legend, tooltips and keyboard navigation.
+- The gaps on both sides of a thin slice narrow to keep its colour visible at the outer edge. A slice thinner than a pixel may look faint.
 
 ## Check before you publish
 

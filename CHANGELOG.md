@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 (not released yet)
+
+### Fixed
+
+- Gaps narrow on both sides of a thin pie or donut slice so its colour shows.
+- A tooltip value too wide for the chart ends in `…`. Screen readers still get the full value.
+- Enter, Space and Escape work on custom targets with no rows.
+
 ## 0.8.0 (not released yet)
 
 ### New

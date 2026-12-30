@@ -10,6 +10,8 @@ A live chart does not change itself. It sends events, your `on` function changes
 
 Store what `.Hover` brings and pass it to `redplot.ui.show`. That is all a tooltip needs.
 
+A value too wide for the chart ends in `…`. Screen readers get the full value in `Hover.text`.
+
 Each value stands behind the key its layer has in the legend: a short line with its dash, a marker, a square, or a strip for a range band. The box has the colour of the text, so it is dark on a light page and light on a dark one. A key too close to that colour gets a thin outline, or turns grey if it is a line or a dot.
 
 - An [error bar](../charts/error-bars) adds its ends after the value, as in `Drug 5.8 (5 to 6.6)`. A click still gives the same row.
@@ -51,7 +53,7 @@ If an update removes the picked series, the same point in the series that takes 
 
 ## Clicks
 
-`.Click` arrives when the left button is pressed on a value, or when Enter or Space is pressed. It carries a `Selection`, not your record. `rows` turns that into row numbers in the records you gave to the layer, and `sel.layer` says which layer it was, counted from 0.
+`.Click` arrives when the left button is pressed on a value, or when Enter or Space is pressed. It carries a `Selection`, not your record. `rows` turns that into row numbers in the records you gave to the layer, and `sel.layer` says which layer it was, counted from 0. A custom target can have no rows. Enter and Space still click it, and Escape clears the selection.
 
 <Chart name="bar-stacked" alt="Monthly revenue of four shops on top of each other, with a line for the plan" />
 

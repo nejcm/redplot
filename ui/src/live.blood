@@ -328,8 +328,8 @@ priv fn answer(s: redplot.Scene, e: ui.InputEvent, hover: Option<redplot.Selecti
                 .Right => .Right
                 .Up => .Up
                 .Down => .Down
-                .Enter | .Space => return if hover is .Some(sel) && s.rows(sel).len() > 0 { .Send(.Click(sel)) } else { .Pass }
-                .Escape => return if hover is .Some(sel) && s.rows(sel).len() > 0 { .Send(.Hover(.None)) } else { .Pass }
+                .Enter | .Space => return if hover is .Some(sel) && s.hover(sel).is_some() { .Send(.Click(sel)) } else { .Pass }
+                .Escape => return if hover is .Some(sel) && s.hover(sel).is_some() { .Send(.Hover(.None)) } else { .Pass }
                 _ => return .Pass
             }
             let next = s.step(hover, arrow)

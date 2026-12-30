@@ -109,6 +109,14 @@ test "keys work once the chart has focus, which a press or Tab gives it" {
         assert app.send([key(.Escape)]) == [.Hover(.None)]
         assert !app.tooltip()
     }
+
+    let mark = redplot.Mark.box(redplot.Pos.num(0.0), redplot.Pos.num(1.0), redplot.Pos.num(0.0), redplot.Pos.num(1.0))
+    let target = redplot.Target.box(redplot.Pos.num(0.0), redplot.Pos.num(1.0), redplot.Pos.num(0.0), redplot.Pos.num(1.0), [])
+    let app = opened(redplot.new().add(redplot.layer("Interval", .Inside, [move mark], [move target])), 400.0, 200.0)
+    let sel = redplot.Selection { layer: 0, target: 0 }
+    assert app.send([key(.Tab), key(.Right)]) == [.Hover(.Some(sel))]
+    assert app.state.live.scene().rows(sel) == []
+    assert app.send([key(.Enter), key(.Space), key(.Escape)]) == [.Click(sel), .Click(sel), .Hover(.None)]
 }
 
 fn resized(w: f64, h: f64) -> redplot.ui.Event { .Resized { w, h } }

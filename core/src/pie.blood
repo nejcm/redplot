@@ -130,7 +130,13 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
     let named: Vec<Column> = []
     let words: str = ""
     let positive: u64 = 0
-    for i in 0..c.layers.len() { for t in e.lanes[i].parts { if t.value > 0.0 { positive += 1 } } }
+    let previous: f64 = 0.0
+    for lane in e.lanes {
+        for t in lane.parts {
+            if t.value > 0.0 { positive += 1 }
+            if t.to > t.from { previous = t.to - t.from }
+        }
+    }
     let single = positive == 1
     let (total, empty): (f64, f64) = (0.0, std.f64.INFINITY)
     for i in 0..c.layers.len() {
@@ -149,9 +155,12 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             if t.to > t.from {
                 let (upper, lower) = ring(r, t.from, t.to, inner)
                 if !single {
+                    let share = t.to - t.from
+                    let width = std.f64.min(style.stack_gap, std.f64.min(previous, share) * std.f64.TAU * r.radius * style.slice_gap_share)
+                    previous = share
                     // At square corners the soft live rim reaches past the end of the gap.
-                    let extra = if r.corner == 0.0 { style.stack_gap / 2.0 } else { 0.0 }
-                    gaps.push(Shape.path([r.point(t.from, std.f64.max(0.0, inner - extra)), r.point(t.from, r.radius + extra)], style.background, style.stack_gap))
+                    let extra = if r.corner == 0.0 { width / 2.0 } else { 0.0 }
+                    gaps.push(Shape.path([r.point(t.from, std.f64.max(0.0, inner - extra)), r.point(t.from, r.radius + extra)], style.background, width))
                 }
                 columns.push(Column { from: out.len(), to: out.len() + 1, lo: place, hi: place })
                 out.push(Shape.area(move upper, move lower, looks[i].ink))

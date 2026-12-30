@@ -71,6 +71,11 @@ test "a tooltip in a narrow chart keeps its padding and the space beside its key
             }
         }
         assert spans == [(42.0, 187.2, false)]
+
+        let narrow = tip_of(c.scene(120.0, 150.0, redplot.light(), redplot.estimate), 0, 0)
+        assert narrow.text.contains("$$12,345,678,900 a year")
+        assert narrow.over.any({ sh => sh is .Text { text, .. } && text.starts_with("$$12") && text.ends_with("…") })
+        assert narrow.over.any({ sh => sh is .Rect { x, w, radius, .. } && radius == 10.0 && x >= 0.0 && x + w <= 120.0 })
     }
 }
 

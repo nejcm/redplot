@@ -337,8 +337,10 @@ pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.H
     for row in rows { key = std.f64.max(key, key_width(row.1, st)) }
     // In a chart with little room for a value, all values are regular.
     let bold = rows.all({ row => key + st.tip_gap + redplot.estimate(row.2, st.tip_size, true) <= room })
-    for row in rows {
-        let bare = key + st.tip_gap + redplot.estimate(row.2, st.tip_size, bold)
+    for row in mut rows {
+        let (value, value_width) = fitted(row.2, room - key - st.tip_gap, st.tip_size, bold, redplot.estimate) ?? ("", 0.0)
+        row.2 = move value
+        let bare = key + st.tip_gap + value_width
         let rest = bare + 2.0 * st.tip_gap
         let (name, width) = fitted(row.0, room - rest, st.tip_size, false, redplot.estimate) ?? ("", 0.0)
         inner = std.f64.max(inner, if name == "" { bare } else { width + rest })

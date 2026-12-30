@@ -44,12 +44,10 @@
 - Dashes and markers repeat after four layers. The built-in styles have six series colours. From the fifth on, some look close to an earlier one for colour-blind readers, such as amber and coral, or teal and pink on a dark page. A pie skips the first colour when it repeats the list, unless the list has only one colour.
 - Pie slices too small for a name can only be told apart without colour by hovering, or by their order: clockwise from the top, as in the legend.
 - A pie cannot share its chart with any other chart type.
-- A pie slice thinner than the gap beside it disappears, while staying in the legend, tooltips and keyboard navigation.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
 - A title wider than the chart is cut off in an SVG. A live chart ends it with `…`.
 - SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. A live chart measures its text. A series name may fit in one picture and not the other, and the two can differ on whether any bar values fit at all. In live charts, emoji get a little too little space.
 - Translucent areas over other shapes look different in SVG and in live charts.
-- In a narrow chart, a long value can make the tooltip wider than the chart, which cuts off its right side.
 
 ## Live charts
 

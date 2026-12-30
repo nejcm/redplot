@@ -225,4 +225,12 @@ test "slices have round corners but pointed tips, and a gap only along the sides
     assert square.shapes.any({ shape => shape is .Path { pts, .. } && pts[1].y < 12.0 })
     let whole = prepared(pie_of(parts([("A", 3.0)]), .{ hole: 0.5 }))
     assert [(corner_at(upper[0]), corner_at(lower[0])) for shape in whole.shapes if shape is .Area { upper, lower, .. }] == [((226.0, 12.0), (226.0, 66.75))]
+
+    let thin = parts([("A", 500.0), ("B", 499.0), ("C", 1.0)])
+    for hole in [0.0f64, 0.5] {
+        for corner in [0.0f64, 5.0] {
+            let s = pie_of(thin, .{ hole }).scene(452.0, 243.0, Theme { bar_radius: .Some(corner) }.style(), estimate)
+            assert [cents(width) for shape in s.shapes if shape is .Path { width, .. }] == [0.34, 2.0, 0.34]
+        }
+    }
 }
