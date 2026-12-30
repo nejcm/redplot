@@ -1,6 +1,6 @@
 Package {
     name: "redplot.ui"
-    version: "1.0.0"
+    version: "0.12.0"
     caps: []
     deps: [
         Dep { name: "redplot" }

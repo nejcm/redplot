@@ -4,7 +4,7 @@ This page takes you from an empty app to a chart saved as SVG, and then to a liv
 
 ## Install
 
-redplot 1.0 needs [Blood](https://github.com/anomalyco/blood#get-started) **0.0.27**. Make an app:
+redplot 0.12 needs [Blood](https://github.com/anomalyco/blood#get-started) **0.0.27**. Make an app:
 
 ```sh
 blood new charts
