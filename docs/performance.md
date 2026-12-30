@@ -1,6 +1,6 @@
 # Performance
 
-How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new tooltip, and the paler bars or the stripe, is ready. And how long [an SVG takes](#svg-export).
+How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new tooltip, and the paler bars or the stripe, is ready. And how long [SVG](#svg-export) and [HTML](#html-export) export take.
 
 ## macOS
 
@@ -29,6 +29,19 @@ Measured on 2026-12-30 at commit `6fdb344` (0.6.0), on the same Mac and with the
 | Heatmap, 100 × 100 cells | 3.0 | 3.0 to 3.1 | 604 KB |
 
 The line's file is small because long lines are [drawn with fewer points](#keeping-charts-fast).
+
+## HTML export
+
+Measured on 2026-12-30 in version 0.11, with Blood 0.0.27 in a release build, on an Apple M5 with macOS 27.2.1 on mains power. The time of one `Chart.html` call (light style): 3 runs after 1 warm-up run. Sizes are raw and `gzip -9`. For smaller charts and the script, see the [size table](./guides/publishing-svg#sizes).
+
+| Chart | Size (px) | Time (ms) | Raw | Gzip |
+|---|---:|---:|---:|---:|
+| Scatter, 2,000 dots | 640 × 320 | 321 to 328 | 453 KB | 81.0 KB |
+| Line, 10,000 points | 640 × 320 | 654 to 656 | 54.5 KB | 14.5 KB |
+| Line, 10,000 points | 1920 × 1080 | 5,165 to 5,189 | 157 KB | 41.4 KB |
+| Line, 50,000 points | 640 × 320 | 8,397 to 8,440 | 71.4 KB | 15.4 KB |
+
+Wide pictures and very long lines take several seconds to write because `Chart.html` builds the hit map and walks the series to find reachable values.
 
 ## Linux
 

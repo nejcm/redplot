@@ -13,7 +13,7 @@ A chart gets the keys when it is clicked or reached with Tab.
 
 <Chart name="bar-line" alt="Bars of monthly revenue with a line for the goal" />
 
-Click the chart above or reach it with Tab to try the keys. The arrows and Escape work the same as in an app, and a click here also selects the value.
+Click the chart above or reach it with Tab to try the keys. The arrows and Escape work the same as in an app, and a click here also selects the value. For web pages made with `Chart.html`, see [Keyboard on a web page](./publishing-svg#keyboard).
 
 - In a horizontal chart the arrows swap: Up and Down go from bar to bar.
 - In a [group or stack](../charts/bar#groups-and-stacks), Up and Down go through the bars or parts at the same x, in order of their ends.
@@ -27,7 +27,7 @@ Click the chart above or reach it with Tab to try the keys. The arrows and Escap
 
 ## Screen readers
 
-Every chart has a description in words, which is generated from its type, series and axes. In an SVG it is the `<desc>` element. In a live chart, screen readers get it together with the selected value. Replace it when you can say it better:
+Every chart has a description in words, which is generated from its type, series and axes. In an SVG it is the `<desc>` element. `Chart.html` puts it in `aria-label` and writes each selected value to a `role="status"` element (not tested with screen readers yet). In a live chart, screen readers get it together with the selected value. Replace it when you can say it better:
 
 <<< ../../demo/src/docs.blood#describe
 

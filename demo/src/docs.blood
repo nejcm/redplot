@@ -272,6 +272,26 @@ fn svg_auto(chart: redplot.Chart) -> str {
     svg
 }
 
+// #region web-page
+struct Month { name: str, revenue: f64, goal: f64 }
+
+pub fn main() needs { std.sys.Fs } fails { std.sys.IoError } {
+    let months: Vec<Month> = [
+        Month { name: "Jan", revenue: 420.0, goal: 450.0 },
+        Month { name: "Feb", revenue: 515.0, goal: 475.0 },
+        Month { name: "Mar", revenue: 480.0, goal: 500.0 },
+        Month { name: "Apr", revenue: 610.0, goal: 600.0 },
+    ]
+    let chart = redplot.new()
+        .bar(months, { r => r.name.clone() }, { r => r.revenue }, name: "Revenue")
+        .line(months, { r => r.name.clone() }, { r => r.goal }, name: "Goal")
+        .title("Revenue against goal")
+    let html = chart.html(640.0, 320.0, redplot.light(), dark: .Some(redplot.dark()))
+    std.sys.write_text("redplot.js", redplot.script())?
+    std.sys.write_text("index.html", "<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<script src=\"redplot.js\"></script>\n$html")?
+}
+// #endregion web-page
+
 fn reference_numbers(points: [Point]) -> redplot.Chart {
     // #region reference-numbers
     redplot.new()

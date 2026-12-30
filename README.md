@@ -109,7 +109,7 @@ blood build charts.main -o chart
 ```
 <!-- #endregion svg -->
 
-Open `chart.svg` in a browser, or [add it to a web page or README](https://nejcm.github.io/redplot/guides/publishing-svg).
+Open `chart.svg` in a browser, or [publish it as SVG or HTML with tooltips](https://nejcm.github.io/redplot/guides/publishing-svg) using `Chart.html` and `redplot.script()`.
 
 ## Show it live
 

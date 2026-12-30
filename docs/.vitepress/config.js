@@ -36,7 +36,7 @@ export default defineConfig({
       {
         text: 'Guides',
         items: [
-          page('Publish an SVG', '/guides/publishing-svg'), page('Axes and dates', '/guides/axes'), page('Sorting and "Other"', '/guides/sorting-and-other'), page('Sparklines', '/guides/sparklines'), page('Reference lines', '/guides/reference-lines'), page('Missing data and warnings', '/guides/missing-data'), page('Themes', '/guides/themes'),
+          page('Publish as SVG or HTML', '/guides/publishing-svg'), page('Axes and dates', '/guides/axes'), page('Sorting and "Other"', '/guides/sorting-and-other'), page('Sparklines', '/guides/sparklines'), page('Reference lines', '/guides/reference-lines'), page('Missing data and warnings', '/guides/missing-data'), page('Themes', '/guides/themes'),
           page('Tooltips and clicks', '/guides/tooltips-and-clicks'), page('Keyboard', '/guides/keyboard'), page('Custom layers', '/guides/custom-layers'),
         ],
       },

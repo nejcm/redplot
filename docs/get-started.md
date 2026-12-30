@@ -37,9 +37,9 @@ Open `chart.svg` in a browser. What the parts do:
 - Use [`by`](./charts/combined#one-table-many-series) to split one set of records by a field, and add `place: .Grouped` or `.Stacked` for [side-by-side or stacked bars](./charts/bar#side-by-side).
 - `redplot.light()` is the look. There are also `redplot.dark()`, `redplot.neon()` and [your own colours](./guides/themes). One file can also [follow the reader's light or dark setting](./guides/themes#one-svg-for-light-and-dark).
 
-### SVGs that resize with the page
+### On a web page or in a README {#svgs-that-resize-with-the-page}
 
-[Publish the SVG](./guides/publishing-svg#on-a-web-page) in a README or web page, with sizing and light and dark options.
+[Publish as SVG or HTML](./guides/publishing-svg) to embed the picture, add tooltips on a web page, resize with the page, or support light and dark themes.
 
 ## Your first live chart
 

@@ -10,7 +10,11 @@
 ## Blood and platforms
 
 - redplot works only with the Blood versions named in [Get started](./get-started#install).
-- `redplot.ui` does not run in a browser, and there is no ready way to put an interactive chart on your own page. The charts on this site are SVG files with answers that redplot worked out beforehand, so they do not adapt to the width of the screen.
+- `redplot.ui` does not run in a browser.
+- Charts made with [`Chart.html`](./guides/publishing-svg#charts-with-tooltips-on-a-web-page) do not change their data or lay out again when the page resizes.
+- `Chart.html` has no click event and does not fade other series (`highlight`).
+- `Chart.html` keeps only the SVG picture when a chart has more than 2,000 values that the pointer can reach or is wider or taller than 16,384 px.
+- In `Chart.html`, bars thinner than a pixel, or many values in one clump, are reached by the arrow keys and not all by the pointer.
 - Blood UI has no screen reader support on Linux.
 - On Linux, live charts need `wgpu-native` v29. See [Get started](./get-started#your-first-live-chart).
 
@@ -56,8 +60,8 @@
 - Pie slices thinner than a pixel can look faint or broken in live charts. So can doughnut rings that thin on a high-resolution screen.
 - On Linux, dense lines, dashed stacks and the edges of very steep or dense bands and area fills can look jagged.
 - The [neon glow](./guides/themes#neon) has a slightly harder edge than in an SVG. A line that zigzags a lot can turn off the glow for the whole chart, even with just 200 points, or fewer in a sparkline.
-- In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
-- In a sparse heatmap, a cell with no other cell in its row or column cannot be reached with the arrow keys from the rest of the grid.
+- In sparse scatter charts with three or more series, the arrow keys may not reach every dot (also in `Chart.html`).
+- In a sparse heatmap, a cell with no other cell in its row or column cannot be reached with the arrow keys from the rest of the grid (also in `Chart.html`).
 - A Blood UI node that you put over a chart also covers its tooltip. If you place it with `live.scene()`, it uses the old size until you answer `.Resized`.
 - After the window gets smaller, the next arrow key can start from an end of the chart.
 - With about nine heavy charts in one window, a tooltip can end up under a line. In one very mixed chart, a box can end up under an earlier line.

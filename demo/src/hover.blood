@@ -105,7 +105,11 @@ struct Point { x: f64, y: f64 }
 
 fn dense_line() -> redplot.Chart {
     let pts: Vec<Point> = [Point { x: i.to_f64(), y: (i % 97).to_f64() } for i in 0u64..10000]
-    redplot.new().line(pts, { r => r.x }, { r => r.y }, name: "Signal").title("Dense line")
+    let hi: Vec<Point> = [Point { x: i.to_f64(), y: (i % 97).to_f64() + 120.0 } for i in 0u64..10000]
+    redplot.new()
+        .line(pts, { r => r.x }, { r => r.y }, name: "Signal")
+        .line(hi, { r => r.x }, { r => r.y }, name: "Upper")
+        .title("Dense line")
 }
 
 /// Prints the library's pick, arrow-key and hover-shape answers for every gallery chart plus neon, adaptive dark and 10,000-point checks, for `scripts/check-live.mjs`.

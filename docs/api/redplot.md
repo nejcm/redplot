@@ -1,6 +1,6 @@
 # API: redplot
 
-Builds charts and writes them as SVG. For live charts, see [redplot.ui](./redplot-ui).
+Builds charts and writes them as SVG or HTML with tooltips. For live charts, see [redplot.ui](./redplot-ui).
 
 Three things help when you read the signatures:
 
@@ -454,9 +454,9 @@ impl<V: redplot.Value> Value for Option<V>
 
 The types that y and z can have. `.None`, NaN and infinite values leave a gap, and the last two also give a warning.
 
-## SVG
+## SVG and HTML {#svg}
 
-The [first SVG example](../get-started#your-first-svg-chart) writes the returned text to a file. [Publish an SVG](../guides/publishing-svg) shows how to embed that file.
+The [first SVG example](../get-started#your-first-svg-chart) writes the returned text to a file. [Publish as SVG or HTML](../guides/publishing-svg) shows how to embed it or add tooltips on a web page.
 
 ### Chart.svg
 
