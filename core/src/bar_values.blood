@@ -76,7 +76,7 @@ priv fn bar_texts(p: Plot, c: redplot.Chart, e: Extent, looks: [Look], style: re
             let value = if t.share is .Some(share) { share_text(share, p.numbers) } else { value_of(p, t.value) }
             for text in [if named { "" } else { "${l.name} $value" }, value.clone()] {
                 if text == "" { continue }
-                let size = measure(text, style.label_size, false)
+                let size = measure(text, style.label_size, style.scanlines > 0.0)
                 let need = turn(p, size + 2.0 * style.bar_label_pad, style.label_line)
                 if need.x > width || need.y > std.f64.abs(far - near) { continue }
                 let own = readable_on(looks[i].ink)
@@ -122,7 +122,7 @@ priv fn add_ends(mut out: BarLabels, p: Plot, from: f64, v: f64, start: Option<f
 }
 
 priv fn add_end(mut out: BarLabels, p: Plot, move text: str, end: f64, side: f64, gap: f64, room: f64, base: BarText, style: redplot.Style, measure: (str, f64, bool) -> f64) -> bool {
-    let width = measure(text, style.label_size, false)
+    let width = measure(text, style.label_size, style.scanlines > 0.0)
     let need = turn(p, width + 2.0 * style.bar_label_pad, style.label_line).y
     let across = turn(p, width + style.bar_label_pad, style.label_line).x
     let available = if p.seats > 1 { room } else { room / (1.0 - style.band_padding) }
@@ -177,10 +177,10 @@ priv fn add_bar_texts(mut out: Vec<redplot.Shape>, p: Plot, texts: [BarText], st
         columns.push(Column { from: out.len(), to: out.len() + 1, lo: t.lo, hi: t.hi, behind: t.behind })
         // From the bar's end, because a font may be narrower than its estimate.
         if p.flip && t.side != 0.0 {
-            out.push(Shape.text(t.level + t.side * (style.bar_label_pad + t.gap), t.middle, t.text, style.label_size, t.ink, align: if t.side > 0.0 { .Left } else { .Right }))
+            out.push(Shape.text(t.level + t.side * (style.bar_label_pad + t.gap), t.middle, t.text, style.label_size, t.ink, bold: style.scanlines > 0.0, align: if t.side > 0.0 { .Left } else { .Right }))
         } else {
             let at = turn(p, t.middle, (b.low + b.high) / 2.0)
-            out.push(Shape.text(at.x, at.y, t.text, style.label_size, t.ink, align: .Center))
+            out.push(Shape.text(at.x, at.y, t.text, style.label_size, t.ink, bold: style.scanlines > 0.0, align: .Center))
         }
     }
 }

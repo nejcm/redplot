@@ -44,14 +44,15 @@ priv fn cell_frame(p: Plot, t: Placed, style: redplot.Style) -> Vec<redplot.Shap
 
 // Writes a layer's values into its cells if every one of them has room.
 priv fn add_numbers(mut out: Vec<redplot.Shape>, l: redplot.Layer, p: Plot, style: redplot.Style, measure: (str, f64, bool) -> f64) {
+    let bold = style.scanlines > 0.0
     let texts: Vec<redplot.Shape> = []
     for m in l.marks {
         if m is .Cell { at, z } && z is .Num(n) && usable(n) && cell_of(p, at, style) is .Some((place, gap)) {
             let (x, y, w, h) = cell_rect(place, gap)
             if h < style.label_line { return }
             let text = z_text(p.z, p.z_format, p.numbers, n)
-            if measure(text, style.label_size, false) + 2.0 * style.bar_label_pad > w { return }
-            texts.push(Shape.text(x + w / 2.0, y + h / 2.0, text, style.label_size, readable_on(shade(p, n, style), black()), align: .Center))
+            if measure(text, style.label_size, bold) + 2.0 * style.bar_label_pad > w { return }
+            texts.push(Shape.text(x + w / 2.0, y + h / 2.0, text, style.label_size, readable_on(shade(p, n, style), black()), bold: bold, align: .Center))
         }
     }
     out.append_move(move texts)

@@ -167,11 +167,12 @@ priv fn add_slices(mut out: Vec<redplot.Shape>, c: redplot.Chart, e: Extent, r: 
             }
             let middle = if single && hole == 0.0 { r.at } else { r.point((t.from + t.to) / 2.0, std.f64.max((inner + r.radius) / 2.0, style.slice_label * r.radius)) }
             if t.to > t.from && !c.bare {
+                let bold = style.scanlines > 0.0
                 for text in ["$name ${share_text(t.share ?? 0.0, c.numbers)}", name.clone()] {
-                    let width = measure(text, style.label_size, false)
-                    if !holds(r, t.from, t.to, inner, middle, width / 2.0 + style.bar_label_pad, style.label_line / 2.0) { continue }
+                    let half = measure(text, style.label_size, false) / 2.0 + style.bar_label_pad
+                    if !holds(r, t.from, t.to, inner, middle, half, style.label_line / 2.0) { continue }
                     named.push(Column { from: names.len(), to: names.len() + 1, lo: place, hi: place, behind: .Some(looks[i].ink) })
-                    names.push(Shape.text(middle.x, middle.y, text, style.label_size, readable_on(looks[i].ink), align: .Center))
+                    names.push(Shape.text(middle.x, middle.y, text, style.label_size, readable_on(looks[i].ink), bold: bold, align: .Center))
                     break
                 }
             }
