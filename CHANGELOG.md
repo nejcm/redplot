@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 (2026-12-30)
+
+### Added
+
+- Put charts with tooltips on a web page with `Chart.html` and `redplot.script`.
+
 ## 0.10.0 (2026-12-30)
 
 ### Added
