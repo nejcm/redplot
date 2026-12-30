@@ -558,7 +558,6 @@ fn changes(rows: [SalesWeek]) -> redplot.Chart {
 }
 // #endregion spark-change
 
-/// Prints the charts, hover tables and adaptive SVGs for `scripts/snapshots.sh`.
 fn neon_charts() -> Vec<(str, redplot.Chart)> {
     [
         ("line", line()), ("area", area()), ("bar", bar_stacked()), ("histogram", histogram()), ("scatter", scatter()),
@@ -574,6 +573,7 @@ test "neon adds no warnings to the gallery" {
     }
 }
 
+/// Prints the charts, hover tables, adaptive SVGs and neon charts for `scripts/snapshots.sh`.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     for (name, s) in demo.hover.scenes() {
         std.sys.Stdio.write_out("==> $name.svg\n${s.svg()}==> $name.json\n${demo.hover.table_json(s)}")?

@@ -265,7 +265,7 @@ priv fn paler(shape: redplot.Shape, behind: Option<redplot.Rgba>, style: redplot
     }
 }
 
-/// What a selection looks like: the stripe, dot and tooltip, and paler bars beside the picked one; none when it no longer exists.
+/// What a selection looks like: the stripe, dot and tooltip, and paler bars or slices beside the picked one; none when it no longer exists.
 pub fn Scene.hover(s: redplot.Scene, sel: redplot.Selection) -> Option<redplot.Hover> {
     let .Some(from) = spot(s, sel) else { return .None }
     let picked = s.series[sel.layer].spots[from]
