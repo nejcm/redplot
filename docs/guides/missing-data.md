@@ -65,7 +65,8 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `place ignored, because its bars do not start at zero`, `because its bars have their own width`, or another reason | Leave `place` out of this [custom layer](./custom-layers#place) |
 | `stacked like the first stacked layer` | Use `.Stacked` or `.Percent` for all layers, not both |
 | `bar values: ignored, because the chart has no bars` | Leave out [`.bar_values()`](../charts/bar#values-on-bars) |
-| `bar values: left out, because there is no room for them` | Make the chart larger or shorten the numbers with `format: .Compact` or fewer `decimals` on `y_axis` |
+| `bar values: left out, because there is no room for them` | Make the chart larger or shorten the numbers with `format: .Compact` or fewer `decimals` on `y_axis`. For [custom bars](./custom-layers#targets), check whether every target has its own list of numbers |
+| `bar values: left out, because a custom bar needs Target.box` | Give the [custom bar](./custom-layers#targets) a `Target.box` with the same ends as its mark |
 | `bar values: left out, because bars lie over each other` | Put the bars [side by side](../charts/bar#side-by-side) or give them different x values |
 | `drawn solid, because it is too long for dashes` | Nothing, or set `dash: .Solid` |
 | `min ignored, because there are values below it` | Filter your rows to show fewer: an axis always has room for every value, and for zero under bars and areas |

@@ -273,3 +273,102 @@ test "an all-zero stack has one total on the positive side" {
         .bar([0.0f64], { _ => "Jan" }, { v => v }, place: .Stacked)
     assert values_of(prepared(c.bar_values()), ["Jan"]) == [("0", 240.0, 105.0)]
 }
+
+test "narrow, reversed and floating bars need explicit box targets" {
+    let cases: Vec<(f64, f64, f64, f64, f64, Vec<(str, f64, f64)>)> = [
+        (0.0, 0.5, 0.0, 40.0, 40.0, [("40", 320.0, 85.0)]),
+        (-0.5, 0.0, 0.0, 40.0, 40.0, [("40", 160.0, 85.0)]),
+        (-0.5, 0.5, 0.0, 40.0, 10.0, [("40", 240.0, 85.0)]),
+        (-0.5, 0.5, 40.0, 0.0, 40.0, [("40", 240.0, 85.0), ("0", 240.0, 179.0)]),
+        (-0.5, 0.5, 10.0, 40.0, 40.0, [("10", 240.0, 159.0), ("40", 240.0, 85.0)]),
+    ]
+    for (a, b, from, to, v, expected) in cases {
+        let (x0, x1) = (Pos.cat("A", a), Pos.cat("A", b))
+        let mark = Mark.box(x0.clone(), x1.clone(), Pos.num(from), Pos.num(to))
+        let point = Target.new(At.new(Pos.cat("A", (a + b) / 2.0), Pos.num(v)), 0)
+        let layer = redplot.layer("", .SharedX, [mark.clone()], [point])
+        let c = redplot.new().y_axis(min: .Some(-20.0), max: .Some(80.0))
+        for l in [layer.clone(), layer.horizontal()] {
+            let plain = c.clone().add(l.clone())
+            let s = prepared(plain.clone().bar_values())
+            assert s.warnings == ["bar values: left out, because a custom bar needs Target.box"]
+            assert s.svg() == prepared(plain).svg()
+        }
+        let target = Target.box(move x0, move x1, Pos.num(from), Pos.num(to), [0])
+        let explicit = redplot.layer("", .SharedX, [mark], [target])
+        assert values_of(prepared(c.add(move explicit).bar_values()), ["A"]) == expected
+    }
+}
+
+test "a full bar can use a point beside an explicit box and a listed point outside its bar" {
+    let marks: Vec<redplot.Mark> = [
+        Mark.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(0.0), Pos.num(40.0)),
+        Mark.box(Pos.cat("B", 0.0), Pos.cat("B", 0.5), Pos.num(10.0), Pos.num(30.0)),
+        Mark.box(Pos.cat("C", -0.5), Pos.cat("C", 0.5), Pos.num(10.0), Pos.num(40.0)),
+    ]
+    let targets: Vec<redplot.Target> = [
+        Target.new(At.new(Pos.cat("A", 0.0), Pos.num(40.0)), 0),
+        Target.box(Pos.cat("B", 0.0), Pos.cat("B", 0.5), Pos.num(10.0), Pos.num(30.0), [1]),
+        Target.new(At.new(Pos.cat("C", 0.0), Pos.num(45.0)), 2).values([("Close", 45.0)]),
+    ]
+    let s = prepared(redplot.new().add(redplot.layer("", .SharedX, move marks, move targets)).bar_values())
+    assert s.warnings.len() == 0
+    assert values_of(s, ["A", "B", "C"]) == [("40", 106.7, 19.0), ("10", 266.7, 172.5), ("30", 266.7, 65.5)]
+}
+
+test "a grouped point shows only its value even when the bar starts above zero" {
+    let mark = Mark.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(10.0), Pos.num(40.0))
+    let point = Target.new(At.new(Pos.cat("A", 0.0), Pos.num(40.0)), 0)
+    for t in [point.clone(), point.values([])] {
+        let l = redplot.layer("L", .SharedX, [mark.clone()], [t.clone()]).place(.Grouped)
+        let s = prepared(redplot.new().add(move l).bar_values())
+        assert hovered(s, 240.0, 100.0) == "A: L 40"
+        assert texts(s.shapes, .Center) == ["40", "A"]
+    }
+}
+
+test "a listed point counts no box even when targets and marks are in different orders" {
+    let a = Mark.box(Pos.cat("A", -0.5), Pos.cat("A", 0.5), Pos.num(0.0), Pos.num(40.0))
+    let b = Mark.box(Pos.cat("B", -0.5), Pos.cat("B", 0.5), Pos.num(0.0), Pos.num(30.0))
+    let box = Target.box(Pos.cat("B", -0.5), Pos.cat("B", 0.5), Pos.num(0.0), Pos.num(30.0), [1])
+    let point = Target.new(At.new(Pos.cat("A", 0.0), Pos.num(40.0)), 0)
+    let listed = point.clone().values([("Close", 40.0)])
+    let both = redplot.layer("", .SharedX, [a.clone(), b], [box, listed.clone()])
+    assert values_of(prepared(redplot.new().add(move both).bar_values()), ["A", "B"]) == [("30", 340.0, 55.0)]
+    let only = redplot.layer("", .SharedX, [a.clone()], [listed])
+    assert prepared(redplot.new().add(move only).bar_values()).warnings == ["bar values: left out, because there is no room for them"]
+    let extra = redplot.layer("", .SharedX, [a], [point.clone(), point])
+    assert prepared(redplot.new().add(move extra).bar_values()).warnings == ["bar values: left out, because a custom bar needs Target.box"]
+}
+
+test "a short grouped bar leaves its end to the value" {
+    let s = prepared(named_pair(.Grouped, 1.0, 1.0).bar_values())
+    assert texts(s.shapes, .Center) == ["40", "40", "1", "1", "Plan", "Jan", "Feb"]
+}
+
+test "a stack with one named layer needs no name on the value" {
+    let c = with_bars(redplot.new().legend(false), "Plan", [("Jan", 40.0)], .Stacked, BLUE)
+    assert texts(prepared(c.bar_values(stacks: .Parts)).shapes, .Center) == ["40", "Jan"]
+}
+
+test "highlight fades other values inside and beyond bars but keeps the total" {
+    let c = redplot.new().legend(false)
+        .bar([40.0f64], { _ => "Jan" }, { v => v }, name: "Plan", place: .Stacked)
+        .bar([31.0f64], { _ => "Jan" }, { v => v }, name: "Actual", place: .Stacked, color: .Some(YELLOW))
+        .bar([27.0f64], { _ => "Jan" }, { v => v }, name: "Next", place: .Grouped)
+    let s = c.bar_values().scene(452.0, 243.0, light(), estimate, highlight: .Some(Selection { layer: 0, target: 0 }))
+    let pale = Rgba { r: 184, g: 184, b: 184, a: 1.0 }
+    assert s.shapes.any({ m => m is .Text { text, ink, .. } && text == "Actual 31" && ink == pale })
+    assert s.shapes.any({ m => m is .Text { text, ink, .. } && text == "27" && ink == pale })
+    assert s.shapes.any({ m => m is .Text { text, ink, .. } && text == "71" && ink == light().text })
+}
+
+test "a value wider than its bin can fit its allowance but leave the plot" {
+    // A 19.5 px bin allows 24.375 px, but a 20 px label crosses both edges.
+    let c = redplot.new().histogram([0.0f64], { v => v }, bin_width: 1.0).margins(left: .Some(40.0), right: .Some(392.5))
+    for chart in [c.clone(), c.y_axis(max: .Some(2.0))] {
+        let s = prepared(chart.clone().bar_values())
+        assert s.warnings == ["bar values: left out, because there is no room for them"]
+        assert s.svg() == prepared(chart.clone()).svg()
+    }
+}

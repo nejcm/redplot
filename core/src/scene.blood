@@ -1190,8 +1190,12 @@ priv fn spots_of(l: redplot.Layer, p: Plot, way: Way, lane: Lane, style: redplot
     (move spots, move placed)
 }
 
+priv fn range_start(t: redplot.Target, way: Way) -> Option<f64> {
+    if way.ranged && t.bounds is .Some(b) && b.view().from is .Num(n) { .Some(n) } else { .None }
+}
+
 priv fn placed_as(t: redplot.Target, way: Way, share: Option<f64>, move rows: Vec<u64>, bar: Option<(f64, f64)>, near: f64, far: f64, boxed: bool = false) -> Placed {
-    let from: Option<f64> = if way.ranged && t.bounds is .Some(b) && b.view().from is .Num(n) { .Some(n) } else { .None }
+    let from = range_start(t, way)
     let ends: Option<(redplot.Pos, redplot.Pos)> = if t.bounds is .Some(b) { .Some((b.view().x0.clone(), b.view().x1.clone())) } else { .None }
     let values: Vec<(str, f64)> = if t.bounds is .Some(b) { b.view().values.clone() } else { [] }
     Placed { share, rows: move rows, bar, low: std.f64.min(near, far), high: std.f64.max(near, far), from, ends: move ends, values: move values, boxed }

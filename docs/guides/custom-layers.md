@@ -54,7 +54,9 @@ A target is a place that can be selected, together with the number of its row. A
 
 With `.SharedX`, boxes turn paler when another x is picked, as [bars](./tooltips-and-clicks#what-the-pointer-changes) do, and so do paths that stay at one x, such as the thin line of a candle. With `.Nearest` and `.Inside` nothing turns paler.
 
-For a layer made only of boxes, [`.bar_values()`](../charts/bar#values-on-bars) reads the values from the targets. It skips targets with their own list of numbers.
+For [`.bar_values()`](../charts/bar#values-on-bars) on an overlaid layer of boxes, a `Target.new` point must match the box at the same index. That box must run from zero to the point’s value and span the whole category (or have the point’s number or time at both x ends). For any other bar, use `Target.box` or redplot leaves out all bar values and warns you.
+
+redplot skips targets with their own list of numbers. If all bar targets have such a list, you get the “no room” warning.
 
 ## Place
 
@@ -63,7 +65,7 @@ For a layer made only of boxes, [`.bar_values()`](../charts/bar#values-on-bars) 
 - boxes over a whole category (`shift` from -0.5 to 0.5), or with the same number or time as `x0` and `x1`
 - areas whose lower edge is 0, which cannot be grouped
 
-Boxes that start away from 0 can be grouped, but not stacked. Each of them needs a `Target.box` with the same ends.
+Boxes that start away from 0 can be grouped, but not stacked. Use a `Target.box` with the same ends to show both numbers on the bar and in the tooltip. A `Target.new` point shows only the end value.
 
 All of the layer's marks must be of one kind. Any other layer is drawn as it is, with a [warning](./missing-data#warnings). The values come from the marks, and the row numbers from the targets with a value at the same x.
 
