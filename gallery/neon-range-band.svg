@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Orders forecast</title>
+<desc>Range band and line chart. Series: Forecast (10 rows), Forecast (10 rows). x axis: 1 to 10, y axis: 40 to 100.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#0b0710"/>
+<rect x="38.15" y="289" width="589.85" height="1" fill="#23161f"/>
+<rect x="38.15" y="247" width="589.85" height="1" fill="#23161f"/>
+<rect x="38.15" y="206" width="589.85" height="1" fill="#23161f"/>
+<rect x="38.15" y="165" width="589.85" height="1" fill="#23161f"/>
+<rect x="38.15" y="124" width="589.85" height="1" fill="#23161f"/>
+<rect x="38.15" y="83" width="589.85" height="1" fill="#23161f"/>
+<rect x="38.15" y="42" width="589.85" height="1" fill="#23161f"/>
+<path d="M38.15 268.42L103.69 248.66L169.23 216.55L234.77 217.37L300.31 181.14L365.84 153.15L431.38 149.86L496.92 117.75L562.46 85.64L628 82.34L628 221.49L562.46 211.61L496.92 230.54L431.38 249.48L365.84 239.6L300.31 254.42L234.77 277.47L169.23 263.48L103.69 282.41L38.15 289Z" fill="#ffae0c" fill-opacity="0.28"/>
+<filter id="redplot-glow-0_66-0_36-640-320" filterUnits="userSpaceOnUse" x="0" y="0" width="640" height="320" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5"/><feComponentTransfer result="0"><feFuncA type="linear" slope="0.66"/></feComponentTransfer><feGaussianBlur in="SourceGraphic" stdDeviation="6"/><feComponentTransfer result="1"><feFuncA type="linear" slope="0.36"/></feComponentTransfer><feMerge><feMergeNode in="1"/><feMergeNode in="0"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g filter="url(#redplot-glow-0_66-0_36-640-320)">
+<path d="M38.15 268.42L103.69 248.66L169.23 216.55L234.77 217.37L300.31 181.14L365.84 153.15L431.38 149.86L496.92 117.75L562.46 85.64L628 82.34" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M38.15 289L103.69 282.41L169.23 263.48L234.77 277.47L300.31 254.42L365.84 239.6L431.38 249.48L496.92 230.54L562.46 211.61L628 221.49" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M38.15 280.77L103.69 268.42L169.23 243.72L234.77 251.95L300.31 223.13L365.84 202.55L431.38 206.67L496.92 181.97L562.46 157.27L628 161.38" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="2"/>
+</g>
+<path d="M320 0L320 320" fill="none" stroke-linejoin="round" stroke="#000000" stroke-opacity="0.16" stroke-width="640" stroke-dasharray="1 2"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffeec9">Orders forecast</text>
+<text x="30.15" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">40</text>
+<text x="30.15" y="251.68" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">50</text>
+<text x="30.15" y="210.52" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">60</text>
+<text x="30.15" y="169.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">70</text>
+<text x="30.15" y="128.18" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">80</text>
+<text x="30.15" y="87.02" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">90</text>
+<text x="30.15" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">100</text>
+<text x="38.15" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">1</text>
+<text x="103.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">2</text>
+<text x="169.23" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">3</text>
+<text x="234.77" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">4</text>
+<text x="300.31" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">5</text>
+<text x="365.84" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">6</text>
+<text x="431.38" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">7</text>
+<text x="496.92" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">8</text>
+<text x="562.46" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">9</text>
+<text x="628" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">10</text>
+</svg>

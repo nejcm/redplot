@@ -76,18 +76,21 @@ ramp() {
 
 light="8f61f0 ee6c4d 1c9ad6 d6559a b98200 1f8a70"
 dark="8f61f0 e8674a 1795d0 d6559a b07d00 1f9e86"
+neon="ffae0c ff1770 22e5ff a855f7 39ff88 ff1918"
+one_neon="3a1230 7a1450 c9156a ff5c9a ffd3e4"
+two_neon="ffd08a c77a00 3a2c3a 128ea3 9af3ff"
 one_light="ebe3fd c9b4f9 a37cf3 7443d9 43218f"
 one_dark="362a55 5539a0 8f61f0 b99bf7 e9e0fd"
 two_light="9a3412 ec8a50 dfe0e4 6ba0f3 1e4fae"
 two_dark="fdc49c d57a40 3a4252 4b83dd bcd6fd"
 stale=
-for colour in $light $dark; do grep -q "0x$colour" core/src/style.blood || stale=yes; done
+for colour in $light $dark $neon; do grep -q "0x$colour" core/src/style.blood || stale=yes; done
 [ -z "$stale" ] || echo "look: the series colours have changed, so the colour-blind numbers and swatches in scripts/look.sh are out of date" >&2
 has_scale() {
   grep -qF "[srgb(0x$1, 1.0), srgb(0x$2, 1.0), srgb(0x$3, 1.0), srgb(0x$4, 1.0), srgb(0x$5, 1.0)]" core/src/style.blood
 }
 scale_stale=
-for scale in "$one_light" "$one_dark" "$two_light" "$two_dark"; do
+for scale in "$one_light" "$one_dark" "$two_light" "$two_dark" "$one_neon" "$two_neon"; do
   has_scale $scale || scale_stale=yes
 done
 [ -z "$scale_stale" ] || echo "look: the heatmap colour scales have changed, so the scale numbers and swatches in scripts/look.sh are out of date" >&2
@@ -113,6 +116,7 @@ figure img { display: block }
 figcaption { padding: 0 12px; font-size: 13px }
 .light { background: #fff; color: #76747a }
 .dark { background: #22201f; color: #98948f }
+.neon { background: #0b0710; color: #a8947a }
 .app-light { background: #fff; color: #475569 }
 .app-dark { background: #111; color: #ccc }
 .zoom { position: relative; width: 640px; height: 240px; overflow: hidden }
@@ -130,7 +134,7 @@ th:first-child, td:first-child { text-align: left }
 </style>
 <h1>How the charts look</h1>
 <p>SVG is the picture you save to a file. Live is the chart inside an app. Under <a href="#charts">Every chart</a>, each one is shown in both, in light and dark. Live pictures are drawn for a sharp (Retina) screen unless the caption says otherwise. Pairs stand side by side when the window is at least 1350 pixels wide.</p>
-<p>Jump to: <a href="#questions">Worth a closer look</a> · <a href="#highlight">Highlight</a> · <a href="#charts">Every chart</a> · <a href="#states">Keyboard, ordinary screens and app colours</a> · <a href="#numbers">Colour-blind numbers</a></p>
+<p>Jump to: <a href="#questions">Worth a closer look</a> · <a href="#highlight">Highlight</a> · <a href="#charts">Every chart</a> · <a href="#neon">Neon</a> · <a href="#states">Keyboard, ordinary screens and app colours</a> · <a href="#numbers">Colour-blind numbers</a></p>
 <h2 id="questions">Worth a closer look</h2>
 <h3>1. The closest colours with red-green colour blindness</h3>
 <p>In light these are the second and fifth series, in dark the fourth and sixth. The names under the swatches are the two kinds of red-green colour blindness. Lines and dots also differ by dash or shape. Bars in a group or stack have names where they fit, and other bars have neither.</p>
@@ -200,6 +204,16 @@ for name in $all; do
   fi
   echo "</div>"
 done
+echo "<h2 id=neon>Neon</h2><div class=row>"
+for name in line area bar histogram scatter bubble range-band box-plot heatmap pie; do
+  pic neon "neon-$name.svg" "SVG, $name"
+done
+echo "</div><div class='row swatches' style='margin-top:12px'>"
+set -- $neon
+swatches neon "First and second" "#$1" "#$2"
+swatches neon "Third and fourth" "#$3" "#$4"
+swatches neon "Fifth and sixth" "#$5" "#$6"
+echo "</div><p>The closest neon colours are the second and sixth for normal sight (20.2), and the first and fifth for protanopia (14.3) and deuteranopia (11.9).</p>"
 echo "<h2 id=states>Keyboard, ordinary screens and app colours</h2>"
 for name in bar line; do
   echo "<h3>$name, point chosen with the arrow keys</h3><div class=row>"
@@ -253,6 +267,8 @@ ramp light "Light, one way" $one_light
 ramp dark "Dark, one way" $one_dark
 ramp light "Light, two ways" $two_light
 ramp dark "Dark, two ways" $two_dark
+ramp neon "Neon, one way" $one_neon
+ramp neon "Neon, two ways" $two_neon
 echo "</div>"
 cat <<'HTML'
 <table style="margin-top:12px">
@@ -261,6 +277,8 @@ cat <<'HTML'
 <tr><td>Dark, one way<td>6.7<td>6.4<td>5.9<td>5.9<td>8.1<td>—<td>4.61:1<td>yes
 <tr><td>Light, two ways<td>11.0<td>10.9<td>12.2<td>11.8<td>6.6<td>30.9<td>4.59:1<td>up to zero, then down
 <tr><td>Dark, two ways<td>9.3<td>9.9<td>8.5<td>9.7<td>14.4<td>32.3<td>4.59:1<td>down to zero, then up
+<tr><td>Neon, one way<td>6.5<td>4.0<td>5.7<td>6.7<td>8.1<td>—<td>4.61:1<td>yes
+<tr><td>Neon, two ways<td>11.3<td>12.1<td>10.4<td>11.2<td>11.5<td>31.9<td>4.61:1<td>down to zero, then up
 </table>
 </html>
 HTML

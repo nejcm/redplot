@@ -8,6 +8,28 @@ A style holds the colours and sizes of a chart. You pick one when you make the S
 
 <Chart name="scatter" alt="Dots of trip time by distance, for bus and bicycle" />
 
+## Neon
+
+Use `redplot.neon()` for bright marks on a dark page. In an SVG the marks glow, and faint black lines cross the chart every three pixels. Text and tooltips sit above the lines.
+
+![Two glowing lines for visitors and members](../../gallery/neon-line.svg)
+
+![Costs shown as a ring of four glowing slices](../../gallery/neon-pie.svg)
+
+Set `glow` and `scanlines` on any base. Both run from 0 (off) to 1 (full). Neon starts at 1 for glow and 0.16 for scanlines. Light and dark start with both off. Values outside the range stop at the nearer end. A NaN in Blood or `null` in JSON keeps the base's value.
+
+For half the glow and no scanlines, use this in Blood:
+
+<<< ../../demo/src/docs.blood#neon
+
+The same settings in JSON:
+
+```json
+{ "base": "neon", "glow": 0.5, "scanlines": 0 }
+```
+
+Changing the page or text colour mixes the greys and tooltip fill again. Neon keeps its series colours, heatmap scales and effects.
+
 ## Your own colours
 
 Give `redplot.themed` the colours of your page and your text. It mixes the grid, labels and tooltip from them, and picks the light or dark series colours and [heatmap](../charts/heatmap) scales by whether the text is brighter than the page:
@@ -18,7 +40,7 @@ To change just one layer, set its `color` option.
 
 ## A theme in Blood
 
-Start with light or dark and set only what you want to change. Here the lines are 3 pixels wide:
+Start with light, dark or neon and set only what you want to change. Here the lines are 3 pixels wide:
 
 <<< ../../demo/src/docs.blood#theme-blood
 
@@ -38,8 +60,8 @@ To read a file, add `.Fs` to the `caps` in your app's `package.blood`. This func
 
 Colours are `#rrggbb`, with six hex digits and no opacity. An empty object gives the light style. The fields of [Theme](../api/redplot#theme) work in this order, however you write them:
 
-1. `base` picks `"light"` or `"dark"`.
-2. If you set `background` or `text`, the other comes from the base unless you set both. The pair works like `themed` above. A dark `background` on the light base needs a light `text` too, or the text stays dark. The same goes for a light `background` on the dark base.
+1. `base` picks `"light"`, `"dark"` or `"neon"`.
+2. If you set `background` or `text`, the other comes from the base unless you set both. For light and dark the pair works like `themed` above. A dark `background` on the light base needs a light `text` too, or the text stays dark. The same goes for a light `background` on the dark base.
 3. `muted` replaces the colour of axis labels and legend text, and `grid` replaces the grid colour. A list of one or more colours in `series` replaces the whole set of series colours. An empty list keeps the set. A pie with more slices than colours [repeats them in its own way](../charts/pie#own-colours).
 
 `line_width` and `bar_radius` are in pixels. A width of zero or less, a negative radius or either size above 10,000,000 leaves the setting alone. `area_opacity` runs from 0 (clear) to 1 (solid). Values outside that range stop at the nearer end. A NaN in Blood leaves the setting alone.
@@ -58,7 +80,7 @@ Give `Chart.svg` a second style as `dark`, and one file follows the reader's lig
 
 <<< ../../demo/src/docs.blood#svg-auto
 
-Any two styles work. Only the colours come from the second style. The font, sizes and area opacity stay the same. This picture is such a file:
+Any two styles work. The second style supplies the dark colours. Glow and scanlines in the first style stay on in both looks. An effect set only in the second style shows only on dark pages. The font, sizes and area opacity stay the same. This picture is such a file:
 
 ![Bars of monthly revenue with a line for the goal, in the colours of the reader's setting](../../gallery/bar-line-auto.svg)
 
@@ -86,4 +108,4 @@ An SVG has its own background. A live chart does not: paint the page in the styl
 
 Colour is not the only difference between series. Lines and range bands also get their own dash, and scatter and bubble layers their own marker. Bars in a [group or stack](../charts/bar#groups-and-stacks) have the name of their series written on them where it fits, [heatmaps](../charts/heatmap) write values into cells where they fit and show six significant digits (or more when the range is narrow) in the tooltip, and [pies and donuts](../charts/pie) write names on slices where they fit and list shares in the legend where they fit. The exceptions are bars and histograms that overlap, and slices and heatmap cells too small for their text: see [Known limits](../known-limits#look).
 
-Heatmaps use two colour-blind-safe scales: a one-way violet scale when all values are on one side of zero, and a two-way orange-to-blue scale meeting at neutral zero when values lie on both sides. Both scales invert in dark styles so larger values always stand out from the page.
+Light and dark heatmaps use two colour-blind-safe scales: a one-way violet scale when all values are on one side of zero, and a two-way orange-to-blue scale meeting at neutral zero when values lie on both sides. Both scales invert in the dark style so larger values always stand out from the page. Neon uses pink for the one-way scale and amber to cyan for the two-way scale.

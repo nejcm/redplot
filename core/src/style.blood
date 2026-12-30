@@ -21,7 +21,7 @@ impl std.Json for redplot.Rgba {
 
 @derive(Copy, Eq, Show, std.Json)
 @std.Json(rename_all: "lowercase")
-pub enum ThemeBase { Light, Dark }
+pub enum ThemeBase { Light, Dark, Neon }
 
 /// Settings for a chart, also readable from JSON.
 @derive(std.Json)
@@ -38,13 +38,16 @@ pub struct Theme {
     /// The most a corner is rounded. Small bars get less.
     bar_radius: Option<f64> = .None
     area_opacity: Option<f64> = .None
+    glow: Option<f64> = .None
+    scanlines: Option<f64> = .None
 }
 
 /// Setting the background or text mixes the colours again before applying the other settings.
 pub fn Theme.style(t: redplot.Theme) -> redplot.Style {
-    let s = match t.base { .Light => light(), .Dark => dark() }
+    let s = match t.base { .Light => light(), .Dark => dark(), .Neon => neon() }
     if t.background.is_some() || t.text.is_some() {
-        s = themed(t.background ?? s.background, t.text ?? s.text)
+        let mixed = themed(t.background ?? s.background, t.text ?? s.text)
+        s = if t.base is .Neon { glowing(mixed, mix(mixed.text, 0.045, mixed.background)) } else { move mixed }
     }
     if t.muted is .Some(c) { s.muted = Rgba { a: 1.0, ..c } }
     if t.grid is .Some(c) { s.grid = Rgba { a: 1.0, ..c } }
@@ -53,10 +56,12 @@ pub fn Theme.style(t: redplot.Theme) -> redplot.Style {
     if t.line_width is .Some(w) && w > 0.0 && w <= FAR { s.line_width = w }
     if t.bar_radius is .Some(r) && r >= 0.0 && r <= FAR { s.bar_radius = r }
     if t.area_opacity is .Some(a) && !std.f64.is_nan(a) { s.area_opacity = std.f64.max(0.0, std.f64.min(a, 1.0)).to_f32() }
+    if t.glow is .Some(g) && !std.f64.is_nan(g) { s.glow = std.f64.max(0.0, std.f64.min(g, 1.0)) }
+    if t.scanlines is .Some(a) && !std.f64.is_nan(a) { s.scanlines = std.f64.max(0.0, std.f64.min(a, 1.0)) }
     s
 }
 
-/// Every look decision, in pixels, points and colours. Get one from `light`, `dark`, `themed` or `Theme.style`.
+/// Every look decision, in pixels, points and colours. Get one from `light`, `dark`, `neon`, `themed` or `Theme.style`.
 pub struct Style {
     priv palette: Vec<redplot.Rgba>
     priv one_way: [redplot.Rgba; 5]
@@ -113,6 +118,15 @@ pub struct Style {
     priv faded: f64
     priv dimmed: f64
     priv area_opacity: f32
+    priv glow: f64
+    priv glow_blurs: [f64; 2]
+    priv glow_shares: [f64; 2]
+    priv glow_reach: f64
+    priv glow_edge: f64
+    priv scanlines: f64
+    priv scanline: f64
+    priv scanline_gap: f64
+    priv glow_softness: f64
     priv line_width: f64
     priv line_join: str
     priv halo: f64
@@ -172,6 +186,18 @@ priv fn mix_byte(ink: u8, share: f64, back: u8) -> u8 { std.f64.round(ink.to_f64
 pub fn light() -> redplot.Style { exact(srgb(0xffffff, 1.0), srgb(0x111113, 1.0), srgb(0x76747a, 1.0), srgb(0xeeeeee, 1.0), srgb(0xa8a6ad, 1.0)) }
 pub fn dark() -> redplot.Style { exact(srgb(0x22201f, 1.0), srgb(0xffffff, 1.0), srgb(0x98948f, 1.0), srgb(0x32302e, 1.0), srgb(0x66646a, 1.0)) }
 
+/// A dark look whose marks glow, with faint scanlines.
+pub fn neon() -> redplot.Style { glowing(exact(srgb(0x0b0710, 1.0), srgb(0xffeec9, 1.0), srgb(0xa8947a, 1.0), srgb(0x23161f, 1.0), srgb(0xa8947a, 1.0)), srgb(0x150d18, 1.0)) }
+
+priv fn glowing(s: redplot.Style, tip_fill: redplot.Rgba) -> redplot.Style {
+    Style {
+        palette: [srgb(0xffae0c, 1.0), srgb(0xff1770, 1.0), srgb(0x22e5ff, 1.0), srgb(0xa855f7, 1.0), srgb(0x39ff88, 1.0), srgb(0xff1918, 1.0)]
+        one_way: [srgb(0x3a1230, 1.0), srgb(0x7a1450, 1.0), srgb(0xc9156a, 1.0), srgb(0xff5c9a, 1.0), srgb(0xffd3e4, 1.0)]
+        two_ways: [srgb(0xffd08a, 1.0), srgb(0xc77a00, 1.0), srgb(0x3a2c3a, 1.0), srgb(0x128ea3, 1.0), srgb(0x9af3ff, 1.0)]
+        tip_fill, tip_border: srgb(0xff1770, 1.0), tip_text: s.text, tip_muted: s.muted, dimmed: 0.74, glow: 1.0, scanlines: 0.16, ..s.clone()
+    }
+}
+
 priv fn exact(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba, grid: redplot.Rgba, tip_muted: redplot.Rgba) -> redplot.Style { Style { grid, tip_muted, ..styled(background, text, muted) } }
 
 /// A style for a page with these two colours. Everything but the series colours is mixed from them. Both count as opaque.
@@ -185,7 +211,8 @@ pub fn Style.background(s: redplot.Style) -> redplot.Rgba { s.background }
 priv fn recolored(day: redplot.Style, night: redplot.Style) -> redplot.Style {
     Style {
         palette: night.palette.clone(), one_way: night.one_way, two_ways: night.two_ways, background: night.background, text: night.text, muted: night.muted,
-        grid: night.grid, band: night.band, rule: night.rule, tip_fill: night.tip_fill, tip_border: night.tip_border, tip_text: night.tip_text, tip_muted: night.tip_muted, faded: night.faded, dimmed: night.dimmed, ..day.clone()
+        grid: night.grid, band: night.band, rule: night.rule, tip_fill: night.tip_fill, tip_border: night.tip_border, tip_text: night.tip_text, tip_muted: night.tip_muted, faded: night.faded, dimmed: night.dimmed,
+        glow: if day.glow > 0.0 { day.glow } else { night.glow }, scanlines: if day.scanlines > 0.0 { day.scanlines } else { night.scanlines }, ..day.clone()
     }
 }
 
@@ -300,6 +327,15 @@ priv fn styled(background: redplot.Rgba, text: redplot.Rgba, muted: redplot.Rgba
         // Bars beside the picked one.
         dimmed: 0.45
         area_opacity: 0.28
+        glow: 0.0
+        glow_blurs: [2.5, 6.0]
+        glow_shares: [0.66, 0.36]
+        glow_reach: 9.0
+        glow_edge: 0.55
+        scanlines: 0.0
+        scanline: 1.0
+        scanline_gap: 2.0
+        glow_softness: 4.0
         line_width: 2.0
         line_join: "round"
         // The page's colour on each side of a line or dot over bars, where both can be equally bright.

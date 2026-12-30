@@ -559,11 +559,29 @@ fn changes(rows: [SalesWeek]) -> redplot.Chart {
 // #endregion spark-change
 
 /// Prints the charts, hover tables and adaptive SVGs for `scripts/snapshots.sh`.
+fn neon_charts() -> Vec<(str, redplot.Chart)> {
+    [
+        ("line", line()), ("area", area()), ("bar", bar_stacked()), ("histogram", histogram()), ("scatter", scatter()),
+        ("bubble", bubble()), ("range-band", range_band()), ("box-plot", box_plot()), ("heatmap", heatmap()), ("pie", donut()),
+    ]
+}
+
+test "neon adds no warnings to the gallery" {
+    for (_, chart) in charts() {
+        let day = chart.scene(WIDTH, HEIGHT, redplot.light(), redplot.estimate)
+        let night = chart.scene(WIDTH, HEIGHT, redplot.neon(), redplot.estimate)
+        assert night.warnings == day.warnings
+    }
+}
+
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     for (name, s) in demo.hover.scenes() {
         std.sys.Stdio.write_out("==> $name.svg\n${s.svg()}==> $name.json\n${demo.hover.table_json(s)}")?
     }
     std.sys.Stdio.write_out("==> bar-line-auto.svg\n${bar_line().svg(WIDTH, HEIGHT, redplot.light(), dark: .Some(redplot.dark()))}")?
+    for (name, chart) in neon_charts() {
+        std.sys.Stdio.write_out("==> neon-$name.svg\n${chart.svg(WIDTH, HEIGHT, redplot.neon())}")?
+    }
     let south = weeks([57.0, 54.0, 56.0, 52.0, 47.0, 49.0, 43.0, 45.0, 41.0, 36.0, 38.0, 34.0])
     let west = weeks([49.0, 45.0, 40.0, 34.0, 32.0, 33.0, 36.0, 39.0, 44.0, 46.0, 49.0, 52.0])
     for (name, rows) in [("north", north()), ("south", move south), ("west", move west)] {

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Waiting time by day</title>
+<desc>Box plot. Series: Wait (24 rows). x axis: Mon to Thu, y axis: 10 min to 70 min.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#0b0710"/>
+<rect x="56.3" y="289" width="571.7" height="1" fill="#23161f"/>
+<rect x="56.3" y="247" width="571.7" height="1" fill="#23161f"/>
+<rect x="56.3" y="206" width="571.7" height="1" fill="#23161f"/>
+<rect x="56.3" y="165" width="571.7" height="1" fill="#23161f"/>
+<rect x="56.3" y="124" width="571.7" height="1" fill="#23161f"/>
+<rect x="56.3" y="83" width="571.7" height="1" fill="#23161f"/>
+<rect x="56.3" y="42" width="571.7" height="1" fill="#23161f"/>
+<filter id="redplot-glow-0_66-0_36-640-320" filterUnits="userSpaceOnUse" x="0" y="0" width="640" height="320" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5"/><feComponentTransfer result="0"><feFuncA type="linear" slope="0.66"/></feComponentTransfer><feGaussianBlur in="SourceGraphic" stdDeviation="6"/><feComponentTransfer result="1"><feFuncA type="linear" slope="0.36"/></feComponentTransfer><feMerge><feMergeNode in="1"/><feMergeNode in="0"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g filter="url(#redplot-glow-0_66-0_36-640-320)">
+<rect x="103.76" y="231.37" width="48" height="33.96" rx="4.5" fill="#48310f" stroke="#ffae0c" stroke-width="1"/>
+<rect x="246.69" y="215.93" width="48" height="32.93" rx="4.5" fill="#48310f" stroke="#ffae0c" stroke-width="1"/>
+<rect x="389.61" y="204.61" width="48" height="40.14" rx="4.5" fill="#48310f" stroke="#ffae0c" stroke-width="1"/>
+<rect x="532.54" y="235.48" width="48" height="33.96" rx="4.5" fill="#48310f" stroke="#ffae0c" stroke-width="1"/>
+<path d="M127.76 280.77L127.76 265.33" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M127.76 231.37L127.76 202.55" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M103.76 249.89L151.76 249.89" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="2.5"/>
+<path d="M270.69 272.53L270.69 248.86" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M270.69 215.93L270.69 181.97" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M246.69 235.48L294.69 235.48" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="2.5"/>
+<path d="M413.61 264.3L413.61 244.75" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M413.61 204.61L413.61 198.43" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M389.61 229.31L437.61 229.31" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="2.5"/>
+<path d="M556.54 289L556.54 269.45" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M556.54 235.48L556.54 214.9" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="1"/>
+<path d="M532.54 254.01L580.54 254.01" fill="none" stroke-linejoin="round" stroke="#ffae0c" stroke-width="2.5"/>
+<rect x="411.11" y="76.55" width="5" height="5" rx="2.5" fill="#ffae0c"/>
+</g>
+<path d="M320 0L320 320" fill="none" stroke-linejoin="round" stroke="#000000" stroke-opacity="0.16" stroke-width="640" stroke-dasharray="1 2"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffeec9">Waiting time by day</text>
+<text x="48.3" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">10 min</text>
+<text x="48.3" y="251.68" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">20 min</text>
+<text x="48.3" y="210.52" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">30 min</text>
+<text x="48.3" y="169.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">40 min</text>
+<text x="48.3" y="128.18" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">50 min</text>
+<text x="48.3" y="87.02" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">60 min</text>
+<text x="48.3" y="45.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#a8947a">70 min</text>
+<text x="127.76" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">Mon</text>
+<text x="270.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">Tue</text>
+<text x="413.61" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">Wed</text>
+<text x="556.54" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#a8947a">Thu</text>
+</svg>

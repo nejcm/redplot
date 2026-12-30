@@ -454,7 +454,7 @@ pub struct SvgOpts {
 The options of `Chart.svg`.
 
 - `resize`: with `true`, writes `width="100%"` with no `height` and keeps the `viewBox`, so the picture fills its container and its text grows and shrinks with it.
-- `dark`: a second style for readers who prefer a dark page. Only its colours are used. The file then holds [both looks](../guides/themes#one-svg-for-light-and-dark).
+- `dark`: a second style for readers who prefer a dark page. It supplies colours and any effects missing from the first style. The file then holds [both looks](../guides/themes#one-svg-for-light-and-dark).
 
 ### SceneSvgOpts
 
@@ -474,7 +474,7 @@ The options of `Scene.svg`. `resize` does the same as in `SvgOpts`. There is no 
 pub struct Style { priv ... }
 ```
 
-The look of a chart. Get one from `light`, `dark`, `themed` or `Theme.style`.
+The look of a chart. Get one from `light`, `dark`, `neon`, `themed` or `Theme.style`.
 
 ### light
 
@@ -490,7 +490,15 @@ Gives dark text on a white page.
 pub fn dark() -> redplot.Style
 ```
 
-Gives light text on a dark blue page.
+Gives white text on a dark grey page.
+
+### neon
+
+```blood
+pub fn neon() -> redplot.Style
+```
+
+A dark look with glowing marks and faint scanlines. See [Neon](../guides/themes#neon).
 
 ### themed
 
@@ -503,10 +511,10 @@ Makes a style for a page with these two colours. Both count as opaque. See [Them
 ### ThemeBase
 
 ```blood
-pub enum ThemeBase { Light, Dark }
+pub enum ThemeBase { Light, Dark, Neon }
 ```
 
-The starting style. In JSON use `"light"` or `"dark"`.
+The starting style. In JSON use `"light"`, `"dark"` or `"neon"`.
 
 ### Theme
 
@@ -522,6 +530,8 @@ pub struct Theme {
     line_width: Option<f64> = .None
     bar_radius: Option<f64> = .None
     area_opacity: Option<f64> = .None
+    glow: Option<f64> = .None
+    scanlines: Option<f64> = .None
 }
 ```
 
@@ -534,6 +544,7 @@ Settings in Blood or JSON. See [Themes](../guides/themes#a-theme-in-json) for bo
 - `font` sets the SVG font family. An empty string keeps the default.
 - `line_width`, `bar_radius` set the line width and the most that corners are rounded, in pixels. Small bars get smaller corners. Width must be positive and radius at least zero. Both are limited to 10,000,000 pixels.
 - `area_opacity` sets the fill of areas and range bands, limited to 0 through 1. A plain area fades from it to clear at zero.
+- `glow` sets the strength of the glow and `scanlines` the opacity of the black lines, both from 0 to 1.
 
 ### Theme.style
 
@@ -605,6 +616,22 @@ A chart laid out in pixels.
 - `w`, `h`: its size.
 - `shapes`: everything to draw, from back to front. Experimental until 1.0.
 - `warnings`: what was skipped or ignored. See [Warnings](../guides/missing-data#warnings).
+
+### Glow
+
+```blood
+pub struct Glow { opacity: f64, reach: f64 }
+```
+
+The opacity of the glow at the edge of a mark and the distance in pixels where it becomes clear. Experimental until 1.0.
+
+### Scene.glow
+
+```blood
+pub fn Scene.glow(s: redplot.Scene, i: u64) -> Option<redplot.Glow>
+```
+
+Gives the glow to draw behind `shapes[i]`, or `.None` if the shape has no glow or the index is outside the scene. Experimental until 1.0.
 
 ### Scene.description
 

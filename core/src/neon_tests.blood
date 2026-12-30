@@ -1,0 +1,63 @@
+namespace redplot
+
+test "neon lights the marks in proportion to their size and leaves the grid, legend, text and fade alone" {
+    let rows: Vec<Goal> = [Goal { label: "A", value: 100.0 }, Goal { label: "B", value: 1.0 }, Goal { label: "C", value: 50.0 }, Goal { label: "D", value: -20.0 }]
+    let chart = redplot.new().bar(rows, { r => r.label.clone() }, { r => r.value })
+    let s = chart.scene(452.0, 243.0, neon()) { (_t: str, _size: f64, _bold: bool) -> f64 => 20.0 }
+    let amber = Rgba { r: 255, g: 174, b: 12 }
+    let grid = Rgba { r: 35, g: 22, b: 31 }
+    assert s.shapes.any({ shape => shape is .Rect { fill, .. } && fill == grid })
+    let strengths: Vec<f64> = []
+    for i in 0..s.shapes.len() {
+        if s.shapes[i] is .Rect { fill, .. } && fill == amber {
+            let .Some(g) = s.glow(i) else { assert false; return }
+            assert g.reach == 9.0
+            strengths.push(std.f64.round(g.opacity * 1000.0) / 1000.0)
+        } else { assert s.glow(i).is_none() }
+    }
+    assert strengths == [0.511, 0.154, 0.499, 0.467]
+
+    let a = redplot.new().area(rows, { r => r.label.clone() }, { r => r.value }, name: "Sales").legend(true).scene(452.0, 243.0, neon(), estimate)
+    assert a.shapes.any({ shape => shape is .Area { .. } })
+    let lit_lines: u64 = 0
+    for i in 0..a.shapes.len() {
+        if a.glow(i) is .Some(g) {
+            assert a.shapes[i] is .Path { width, .. } && width == 2.0
+            assert std.f64.round(g.opacity * 1000.0) == 183.0
+            lit_lines += 1
+        }
+    }
+    assert lit_lines == 1
+
+    let bubbles = towns([town(1.0, 1.0, 100.0)]).scene(640.0, 320.0, neon(), estimate)
+    let .Some(b) = bubbles.shapes.find_index({ shape => shape is .Rect { w, border, .. } && w == 48.0 && border == 1.0 }) else { assert false; return }
+    assert bubbles.glow(b) is .Some(g) && std.f64.round(g.opacity * 1000.0) == 469.0
+}
+
+test "scanlines sit just under the texts and a pick still changes the other bar and the picked label" {
+    let mixed = sales_and_goals().scatter(sales(), { r => r.month.clone() }, { r => r.revenue }, marker: .Ring).scene(640.0, 320.0, neon(), estimate)
+    let page = neon().background()
+    let .Some(halo) = mixed.shapes.find_index({ shape => shape is .Path { ink, .. } && ink == page }) else { assert false; return }
+    assert mixed.glow(halo).is_none()
+    let .Some(dot) = mixed.shapes.find_index({ shape => shape is .Rect { fill, border_ink, .. } && fill == page && border_ink == page }) else { assert false; return }
+    assert mixed.glow(dot).is_none() && mixed.glow(dot + 1).is_some()
+    mixed.shapes[halo] = Shape.path([], Rgba { r: 255, g: 174, b: 12, a: 0.5 }, 2.0)
+    assert mixed.glow(halo).is_none()
+
+    let s = two_bars().title("Sales").scene(452.0, 243.0, neon(), estimate)
+    let .Some(first) = s.shapes.find_index({ shape => shape is .Text { .. } }) else { assert false; return }
+    assert first > 0
+    assert s.shapes[first - 1] is .Path { dash, ink, width, .. } && dash == [1.0, 2.0] && width == 452.0 && ink == Rgba { r: 0, g: 0, b: 0, a: 0.16 }
+    for i in first..s.shapes.len() { assert s.shapes[i] is .Text { .. } }
+    let .Some(h) = s.hover(Selection { layer: 0, target: 0 }) else { assert false; return }
+    assert h.changed.len() == 2
+    for (i, shape) in h.changed {
+        if shape is .Rect { fill, .. } {
+            assert s.shapes[i] is .Rect { x, .. } && x > 226.0
+            assert fill == Rgba { r: 192, g: 131, b: 13 }
+        } else {
+            assert s.shapes[i] is .Text { text, bold, .. } && text == "Jan" && !bold
+            assert shape is .Text { bold, .. } && bold
+        }
+    }
+}

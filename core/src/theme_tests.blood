@@ -86,3 +86,19 @@ test "one series colour paints every slice of a pie" {
     let s = std.json.decode<redplot.Theme>(r##"{"series":["#123abc"]}"##)?.style()
     assert c.svg(400.0, 200.0, s).split("Z\" fill=\"#123abc\"").len() == 4
 }
+
+test "neon effects can be turned off, clamped or added to another base" {
+    let c = two_bars()
+    let full = c.svg(400.0, 200.0, neon())
+    assert c.svg(400.0, 200.0, std.json.decode<redplot.Theme>(r#"{"base":"neon"}"#)?.style()) == full
+    assert c.svg(400.0, 200.0, Theme { base: .Neon, glow: .Some(std.f64.NAN), scanlines: .Some(std.f64.NAN) }.style()) == full
+    let off = c.svg(400.0, 200.0, std.json.decode<redplot.Theme>(r#"{"base":"neon","glow":0,"scanlines":0}"#)?.style())
+    assert !off.contains("<filter") && !off.contains("stroke-dasharray")
+    let half = c.svg(400.0, 200.0, std.json.decode<redplot.Theme>(r#"{"base":"dark","glow":0.5}"#)?.style())
+    assert half.contains("<filter") && half.contains("slope=\"0.33\"") && half.contains("slope=\"0.18\"")
+    let black_page = std.json.decode<redplot.Theme>(r##"{"base":"neon","background":"#000000","glow":5}"##)?
+    let svg = c.svg(400.0, 200.0, black_page.style())
+    assert svg.contains("fill=\"#ffae0c\"") && svg.contains("stroke-dasharray=\"1 2\"")
+    black_page.glow = .Some(1.0)
+    assert c.svg(400.0, 200.0, black_page.style()) == svg
+}

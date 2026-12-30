@@ -445,4 +445,9 @@ fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoE
     std.sys.Stdio.write_out("==> $name-dark.svg\n${c.svg(width, height, redplot.dark())}")?
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { for (name, chart) in charts() { show(name, chart)? } }
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for (name, chart) in charts() { show(name, chart)? }
+    for (name, chart) in demo.gallery.neon_charts() {
+        std.sys.Stdio.write_out("==> neon-$name.svg\n${chart.svg(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.neon())}")?
+    }
+}

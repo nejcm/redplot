@@ -3,13 +3,16 @@ namespace redplot
 // Larger sizes and coordinates only print long numbers that renderers cannot use.
 priv const FAR: f64 = 1e7
 
-/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it. `dark` adds its colours, and nothing else of it, for readers who prefer a dark page.
+/// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it. `dark` adds its colours and effects for readers who prefer a dark page.
 pub struct SvgOpts { resize: bool = false, dark: Option<redplot.Style> = .None }
 
 /// `Chart.scene` with estimated text widths, as SVG text.
 pub fn Chart.svg(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, o: redplot.SvgOpts = .{}) -> str {
-    let night: Option<redplot.Scene> = if o.dark is .Some(dark) { .Some(c.scene(w, h, recolored(style, dark), redplot.estimate)) } else { .None }
-    document(c.scene(w, h, style, redplot.estimate), o.resize, night)
+    let .Some(dark) = o.dark else { return document(c.scene(w, h, style, redplot.estimate), o.resize, .None) }
+    let night = recolored(style, dark)
+    // Both need the same shapes, so an effect of the dark look alone is there by day too, but hidden.
+    let day = Style { glow: night.glow, scanlines: night.scanlines, ..style.clone() }
+    document(c.scene(w, h, day, redplot.estimate), o.resize, .Some(c.scene(w, h, night, redplot.estimate)), glow: style.glow > 0.0, scanlines: style.scanlines > 0.0)
 }
 
 /// With `resize`, the picture is as wide as its place on a page, and its text grows and shrinks with it.
@@ -18,7 +21,9 @@ pub struct SceneSvgOpts { resize: bool = false }
 /// The scene as a complete SVG document. A shape with a NaN or infinite number is left out, and a path is broken at such a point.
 pub fn Scene.svg(s: redplot.Scene, o: redplot.SceneSvgOpts = .{}) -> str { document(s, o.resize, .None) }
 
-priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -> str {
+priv struct ByDay { glow: bool = true, scanlines: bool = true }
+
+priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>, o: ByDay = .{}) -> str {
     let (w, h) = (side(s.w), side(s.h))
     let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\""
     if resize { out.push(" width=\"100%\"") } else {
@@ -35,13 +40,21 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -
     push_escaped(mut out, s.description)
     out.push("</desc>\n")
     let page = page_of(s)
-    let fades: Set<str> = Set.new()
+    let defs: Set<str> = Set.new()
     // `Chart.svg` lays both out with the same sizes, so they have the same shapes in the same order.
     if night is .Some(dark) && dark.shapes.len() == s.shapes.len() {
         let rules: Set<str> = Set.new()
         let body: str = ""
-        add_shape(mut body, page, s.style, mut fades, class_of(page, page_of(dark), mut rules))
-        for i in 0..s.shapes.len() { add_shape(mut body, s.shapes[i], s.style, mut fades, class_of(s.shapes[i], dark.shapes[i], mut rules)) }
+        add_shape(mut body, page, s.style, mut defs, class_of(page, page_of(dark), mut rules))
+        if s.style.glow > 0.0 && !o.glow { rules.insert(".${glow_id(s)}{filter:url(#${glow_id(s)})}") }
+        let hidden = s.style.scanlines > 0.0 && !o.scanlines
+        if hidden { rules.insert(".redplot-scanlines{display:inline}") }
+        for i in 0..s.shapes.len() {
+            add_glow(mut body, s, i, o.glow, mut defs)
+            let scan = hidden && s.shapes[i] is .Path { width, dash, .. } && width == s.w && dash == [s.style.scanline, s.style.scanline_gap]
+            add_shape(mut body, s.shapes[i], s.style, mut defs, class_of(s.shapes[i], dark.shapes[i], mut rules), scan)
+        }
+        add_glow(mut body, s, s.shapes.len(), o.glow, mut defs)
         if rules.len() > 0 {
             out.push("<style>@media (prefers-color-scheme:dark){")
             for rule in rules.items_view() { out.push(rule) }
@@ -49,11 +62,44 @@ priv fn document(s: redplot.Scene, resize: bool, night: Option<redplot.Scene>) -
         }
         out.push(body)
     } else {
-        add_shape(mut out, page, s.style, mut fades, "")
-        for shape in s.shapes { add_shape(mut out, shape, s.style, mut fades, "") }
+        add_shape(mut out, page, s.style, mut defs, "")
+        for i in 0..s.shapes.len() {
+            add_glow(mut out, s, i, true, mut defs)
+            add_shape(mut out, s.shapes[i], s.style, mut defs, "")
+        }
+        add_glow(mut out, s, s.shapes.len(), true, mut defs)
     }
     out.push("</svg>\n")
     out
+}
+
+priv fn glow_id(s: redplot.Scene) -> str {
+    let id: str = "redplot-glow"
+    for v in [s.style.glow_shares[0] * s.style.glow, s.style.glow_shares[1] * s.style.glow, side(s.w), side(s.h)] { id.push("-"); push_number(mut id, v) }
+    id.replace(".", "_")
+}
+
+priv fn add_glow(mut out: str, s: redplot.Scene, i: u64, shown: bool, mut defs: Set<str>) {
+    if s.style.glow <= 0.0 { return }
+    let (before, now) = (i > 0 && s.glow(i - 1).is_some(), i < s.shapes.len() && s.glow(i).is_some())
+    if before && !now { out.push("</g>\n") }
+    if before || !now { return }
+    let id = glow_id(s)
+    if defs.insert(id.clone()) {
+        out.push("<filter id=\"$id\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\"")
+        add_number(mut out, "width", side(s.w))
+        add_number(mut out, "height", side(s.h))
+        out.push(" color-interpolation-filters=\"sRGB\">")
+        for k in 0..2 {
+            out.push("<feGaussianBlur in=\"SourceGraphic\"")
+            add_number(mut out, "stdDeviation", s.style.glow_blurs[k])
+            out.push("/><feComponentTransfer result=\"$k\"><feFuncA type=\"linear\"")
+            add_number(mut out, "slope", s.style.glow_shares[k] * s.style.glow)
+            out.push("/></feComponentTransfer>")
+        }
+        out.push("<feMerge><feMergeNode in=\"1\"/><feMergeNode in=\"0\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter>\n")
+    }
+    out.push(if shown { "<g filter=\"url(#$id)\">\n" } else { "<g class=\"$id\">\n" })
 }
 
 priv fn page_of(s: redplot.Scene) -> redplot.Shape { Shape.rect(0.0, 0.0, side(s.w), side(s.h), s.style.background) }
@@ -92,8 +138,8 @@ priv fn hex(c: redplot.Rgba) -> str {
 
 priv fn side(v: f64) -> f64 { if std.f64.is_finite(v) { std.f64.max(v, 1.0) } else { 1.0 } }
 
-priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, mut fades: Set<str>, names: str) {
-    let class = if names == "" { "" } else { " class=\"$names\"" }
+priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, mut defs: Set<str>, names: str, hidden: bool = false) {
+    let class = if hidden { r#" class="redplot-scanlines" display="none""# } else if names == "" { "" } else { " class=\"$names\"" }
     match shape {
         .Rect { x, y, w, h, fill, radius, border, border_ink } => {
             if !std.f64.is_finite(x + y + w + h + radius + border) || w <= 0.0 || h <= 0.0 { return }
@@ -161,7 +207,7 @@ priv fn add_shape(mut out: str, shape: redplot.Shape, style: redplot.Style, mut 
                     id.push("-")
                     push_number(mut id, v)
                 }
-                if fades.insert(id.clone()) {
+                if defs.insert(id.clone()) {
                     out.push("<linearGradient id=\"$id\" gradientUnits=\"userSpaceOnUse\"")
                     for (name, v) in [("x1", clear.x), ("y1", clear.y), ("x2", full.x), ("y2", full.y)] { add_number(mut out, name, v) }
                     out.push(" spreadMethod=\"reflect\"><stop$class stop-color=\"#${hex(fill)}\" stop-opacity=\"0\"/><stop$class offset=\"1\" stop-color=\"#${hex(fill)}\"")

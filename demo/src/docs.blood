@@ -184,6 +184,14 @@ fn wider_lines(chart: redplot.Chart) -> str {
     svg
 }
 
+fn neon_svg(chart: redplot.Chart) -> str {
+    // #region neon
+    let style = redplot.Theme { base: .Neon, glow: .Some(0.5), scanlines: .Some(0.0) }.style()
+    let svg = chart.svg(640.0, 320.0, style)
+    // #endregion neon
+    svg
+}
+
 fn theme_from_json(chart: redplot.Chart) -> str fails { std.json.Bad } {
     // #region theme-json
     let text = r##"{

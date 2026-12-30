@@ -33,6 +33,7 @@
 
 ## Look
 
+- An SVG with glow takes longer to draw. Older programs that do not support SVG filters show the marks without their glow.
 - [Highlighting](./guides/tooltips-and-clicks#highlight-a-series) works only in live charts. Pointing at a legend entry does nothing. The charts on this site do not fade series.
 - [Sparklines](./guides/sparklines) have no tooltip box. Bars and slices still turn paler beside the picked one. Show the picked value beside the chart.
 - Bars and histograms that overlap differ only by colour.

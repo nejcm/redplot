@@ -135,3 +135,22 @@ test "areas that fade alike share one gradient, and its stops change colour on a
     assert both.contains(".redplot-stop-color-ee6c4d-e8674a{stop-color:#e8674a}")
     assert both.split("<stop class=\"redplot-stop-color-ee6c4d-e8674a\" ").len() == 3
 }
+
+test "only the dark media rule switches on the second style's neon effects" {
+    let c = two_bars()
+    let plain = c.svg(400.0, 200.0, light(), dark: .Some(dark()))
+    assert !plain.contains("redplot-glow") && !plain.contains("redplot-scanlines")
+    let auto = c.svg(400.0, 200.0, light(), dark: .Some(neon()))
+    assert auto.contains("class=\"redplot-scanlines\" display=\"none\"")
+    assert auto.contains("@media (prefers-color-scheme:dark)") && auto.contains(".redplot-scanlines{display:inline}")
+    assert !auto.contains("<g filter=")
+    assert auto.contains("<filter id=")
+    let id = auto.split("<filter id=\"")[1].split("\"")[0].clone()
+    assert auto.contains(".$id{filter:url(#$id)}") && auto.contains("<g class=\"$id\">")
+    assert auto.contains("filterUnits=\"userSpaceOnUse\"") && auto.contains("stdDeviation=\"2.5\"") && auto.contains("stdDeviation=\"6\"")
+    assert auto.contains("slope=\"0.66\"") && auto.contains("slope=\"0.36\"")
+    assert sales_and_goals().svg(400.0, 200.0, neon()).contains("<filter id=\"$id\"")
+    assert !c.svg(401.0, 200.0, neon()).contains("<filter id=\"$id\"")
+    let both = c.svg(400.0, 200.0, neon(), dark: .Some(dark()))
+    assert both.contains("<g filter=\"url(#$id)\"") && !both.contains("display=\"none\"")
+}
