@@ -1,5 +1,7 @@
 namespace redplot
 
+priv const MIN_AXIS_WIDTH: u64 = 230
+
 @derive(Copy, Eq, Show) pub struct Rgba { r: u8, g: u8, b: u8, a: f32 = 1.0 }
 
 impl std.Json for redplot.Rgba {

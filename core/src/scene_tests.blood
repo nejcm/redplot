@@ -7,6 +7,7 @@ struct ShopSale { month: str, shop: str, revenue: f64 }
 struct Visit { day: str, week: i64, count: u64, score: Option<f64> }
 
 const BLUE: redplot.Rgba = Rgba { r: 143, g: 97, b: 240, a: 1.0 }
+const NARROW_WARNING: str = "charts with axes need at least 230 px of width"
 const LONG: str = "A name that is far wider than the 452 pixels of a prepared chart, whatever its font"
 
 fn sales() -> Vec<Sale> {
@@ -343,6 +344,16 @@ test "outer labels stay inside the chart when their ticks are away from the plot
         for shape in s.shapes { if shape is .Text { x, align, .. } && align == .Center { found.push(std.f64.round(x * 100.0) / 100.0) } }
         assert found == centres
     }
+}
+
+test "only charts with axes warn below the minimum width" {
+    let c = sales_and_goals()
+    let small = c.scene(229.0, 200.0, redplot.light(), redplot.estimate)
+    assert small.w == 229.0 && small.h == 200.0
+    assert small.warnings == [NARROW_WARNING]
+    assert c.scene(230.0, 200.0, redplot.light(), redplot.estimate).warnings == []
+    assert c.sparkline().scene(100.0, 24.0, redplot.light(), redplot.estimate).warnings == []
+    assert pie_of(parts([("A", 3.0), ("B", 1.0)])).scene(180.0, 200.0, redplot.light(), redplot.estimate).warnings == []
 }
 
 test "the left margin follows the measure function" {

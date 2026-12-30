@@ -257,14 +257,14 @@ test "neighbouring bin values need four pixels between them only at the same hei
     let rows = [0.0f64, 1.0]
     // After the 52 px margins, two 24 px bins leave 4 px between 20 px labels.
     let fits = bin_labels(rows, 100.0, true)
-    assert fits.warnings.len() == 0
+    assert fits.warnings == [NARROW_WARNING]
     assert fits.shapes.len() == bin_labels(rows, 100.0, false).shapes.len() + 2
     for width in [99.0f64, 91.0] {
         let tight = bin_labels(rows, width, true)
-        assert tight.warnings == ["bar values: left out, because there is no room for them"]
+        assert tight.warnings == [NARROW_WARNING, "bar values: left out, because there is no room for them"]
         assert tight.svg() == bin_labels(rows, width, false).svg()
     }
-    assert bin_labels([0.0f64, 1.0, 1.0], 99.0, true).warnings.len() == 0
+    assert bin_labels([0.0f64, 1.0, 1.0], 99.0, true).warnings == [NARROW_WARNING]
 }
 
 test "an all-zero stack has one total on the positive side" {

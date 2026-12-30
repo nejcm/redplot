@@ -46,6 +46,7 @@
 - Pie slices too small for a name can only be told apart without colour by hovering, or by their order: clockwise from the top, as in the legend.
 - A pie cannot share its chart with any other chart type.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
+- A chart with axes needs at least 230 px of width. A narrower one is still drawn, with a [warning](./guides/missing-data#warnings), but its labels may be cut off.
 - A title wider than the chart is cut off in an SVG. A live chart ends it with `…`.
 - SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. A live chart measures its text. A series name may fit in one picture and not the other, and the two can differ on whether any bar values fit at all. In live charts, emoji get a little too little space.
 - Translucent areas over other shapes look different in SVG and in live charts.

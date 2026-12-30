@@ -75,6 +75,8 @@ If you change a chart outside `on`, also call `invalidate()` on the `ui.Scene`. 
 
 ## Size
 
+A chart with axes needs at least 230 px of width. A narrower one is still drawn at the size you ask for, with a text in `live.scene().warnings`. [Sparklines](./sparklines) can be smaller.
+
 `redplot.ui.show` draws at the size you pass as `w` and `h`, or at the prepared size without them. When they differ, the next pointer or key input on the chart sends `.Resized`, unless it already sends a hover change or a click. Answer with `resize`. Until then the chart works, but is laid out again in every frame.
 
 `v.width()` is the width of the window. If the chart shares the window with something else, pass the size of its own place.
