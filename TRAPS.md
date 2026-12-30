@@ -42,6 +42,6 @@ Things that went wrong in this repository and that neither the compiler nor the 
 
 ## Live charts
 
-- `Hover.over` may hold only rectangles and texts. A `Path` or an `Area` there is not drawn above the tooltip's box.
+- `Hover.over` may hold only rectangles and texts. Live charts do not draw a `Path` or an `Area` there at all.
 - Blood UI blends in linear light, SVG does not. Pass a translucent colour through `tint` with the colour behind it, and mix a pale colour in a tooltip with `tip_fill`. Black is the exception: it darkens everything alike.
 - macOS smooths the edges of triangles, Linux does not. Anything drawn from triangles needs a soft rim of its own, and a look on Linux.

@@ -754,6 +754,20 @@ test "a sloping band fades to clear outside both edges without painting over its
     assert tris.len() == 2 * (dense.len() - 1)
 }
 
+test "stacked bands that run down the page find the colour across a shared edge" {
+    let (a, b) = (redplot.Pt { x: 10.0, y: 0.0 }, redplot.Pt { x: 20.0, y: 40.0 })
+    let (c, d) = (redplot.Pt { x: 30.0, y: 0.0 }, redplot.Pt { x: 50.0, y: 40.0 })
+    let (first, second) = (redplot.Rgba { r: 80, g: 40, b: 160, a: 1.0 }, redplot.Rgba { r: 240, g: 80, b: 40, a: 1.0 })
+    let stack = [
+        redplot.Shape.area([a, b], [redplot.Pt { x: 0.0, y: 0.0 }, redplot.Pt { x: 0.0, y: 40.0 }], first),
+        redplot.Shape.area([c, d], [a, b], second),
+    ]
+    let page = redplot.light().background()
+    assert adjacent(stack, 0, 1, a, b, true, page) == .Some(tint(second, page))
+    assert adjacent(stack, 1, 1, a, b, false, page) == .Some(tint(first, page))
+    assert adjacent(stack, 1, 1, c, d, true, page) is .None
+}
+
 test "a band that turns back cannot borrow a stack colour from a later run" {
     let (a, b) = (redplot.Pt { x: 0.0, y: 10.0 }, redplot.Pt { x: 40.0, y: 20.0 })
     let (c, d) = (redplot.Pt { x: 0.0, y: 0.0 }, redplot.Pt { x: 40.0, y: 5.0 })
