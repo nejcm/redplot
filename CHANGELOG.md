@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.10.0 (2026-12-30)
+
+### Added
+
+- Warn when a chart with axes is narrower than 230 px.
+
+### Changed
+
+- Require Blood 0.0.27.
+
+### Fixed
+
+- Make labels on neon bars, slices and heatmap cells easier to read.
+- Bring thin rings and box plot glow in live charts closer to the SVG.
+- Draw dots, bubbles and left-out bars of custom box layers correctly.
+
 ## 0.9.0 (2026-12-30)
 
 ### Changed
