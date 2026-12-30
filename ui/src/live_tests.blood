@@ -581,3 +581,78 @@ test "a live area fades from its colour at the top to the page at its level edge
     // The first piece rises from the edge to the top. 28 % of the violet over the page is 65, 50, 90.
     assert on_dark(d.tris[0].ink_a) == [34u8, 32, 31] && on_dark(d.tris[0].ink_b) == [65u8, 50, 90] && on_dark(d.tris[0].ink_c) == [34u8, 32, 31]
 }
+
+fn neon_bars() -> App {
+    let rows = [Sale { month: m.clone(), revenue: 50.0 } for m in ["Jan", "Feb", "Mar", "Apr"]]
+    let app = opened(revenue(rows).y_axis(min: .Some(0.0), max: .Some(100.0)), 500.0, 243.0)
+    app.state.live.restyle(redplot.neon())
+    app.scene.invalidate()
+    app.frame()
+    app
+}
+
+fn on_neon(ink: simd<f16, 4>) -> Vec<u8> {
+    let c = std.simd.f16x4.to_array(ink)
+    let page = ui.Color.srgb(11, 7, 16, 1.0)
+    [ui.linear_to_srgb_u8(c[i].to_f32() + [page.r, page.g, page.b][i] * (1.0 - c[3].to_f32())) for i in 0u64..3]
+}
+
+test "four neon bars glow in their own stack from the edge to clear nine pixels away" {
+    let app = neon_bars()
+    let glow = ui.key("chart").child("glow")
+    assert app.scene.rect_of(glow).is_some() && app.scene.rect_of(glow.child("text")).is_none()
+    let tris = app.state.live.drawing.glow
+    for x in [56.0f32, 156.0, 256.0, 356.0] {
+        assert tris.any({ t => pt2(t.a) == (x, 112.0) && on_neon(t.ink_a) == [93u8, 63, 15] })
+        assert tris.any({ t => pt2(t.c).1 == 103.0 && pt2(t.c).0 >= x - 2.0 && pt2(t.c).0 <= x && std.simd.f16x4.to_array(t.ink_c)[3].to_f32() == 0.0 })
+    }
+}
+
+test "a line glows around a reversal but loses its glow when the strips cover too much of the chart" {
+    let path = redplot.Mark.path([spot(0.0, 0.0), spot(1.0, 0.0), spot(0.0, 0.0)])
+    let turn = redplot.new().add(redplot.layer("Turn", .SharedX, [move path], [])).margins(right: .Some(40.0)).x_axis(min: .Some(0.0), max: .Some(1.0))
+    let live = redplot.ui.prepare(move turn, 400.0, 200.0, redplot.neon(), redplot.ui.estimated())
+    assert live.drawing.glow.any({ t => pt2(t.c).0 >= 369.0 })
+
+    for n in [200u64, 10000] {
+        let rows = [Dot { x: i.to_f64(), y: ((i * 47) % 101).to_f64() } for i in 0..n]
+        let chart = redplot.new().line(rows, { r => r.x }, { r => r.y }).y_axis(min: .Some(0.0), max: .Some(200.0))
+        let app = opened(move chart, 1000.0, 300.0)
+        app.state.live.restyle(redplot.neon())
+        assert app.state.live.drawing.glow.is_empty() == (n == 10000)
+    }
+}
+
+test "the other bars' glow dims on hover and returns on leave" {
+    let app = neon_bars()
+    for (x, red, green) in [(190.0f32, 72u8, 49u8), (510.0, 93, 63)] {
+        let _ = app.send([.Move { x, y: 150.0 }])
+        let tris = app.shell.core.fb.tris
+        assert tris.any({ t => pt2(t.a) == (156.0, 112.0) && on_neon(t.ink_a) == [93u8, 63, 15] })
+        for left in [56.0f32, 256.0, 356.0] {
+            assert tris.any({ t => pt2(t.a) == (left, 112.0) && on_neon(t.ink_a) == [red, green, 15] })
+        }
+    }
+}
+
+test "a light chart has no glow stack" {
+    let app = opened(quarter(), 400.0, 200.0)
+    assert app.scene.rect_of(ui.key("chart").child("glow")).is_none()
+}
+
+test "glow leaves room for the markers above a line over bars with errors" {
+    for n in [16u64, 35] {
+        let rows = [Sale { month: "$i", revenue: 50.0 } for i in 0..n]
+        let chart = redplot.new().bar(rows, { r => r.month.clone() }, { r => r.revenue }, error_bar: { _ => .Some((45.0, 55.0)) })
+            .line(rows, { r => r.month.clone() }, { _ => 60.0f64 })
+            .scatter(rows, { r => r.month.clone() }, { _ => 60.0f64 }, marker: .Circle)
+        for style in [redplot.light(), redplot.neon()] {
+            let d = redplot.ui.prepare(chart.clone(), 1000.0, 320.0, style, redplot.ui.estimated()).drawing
+            let .Some(line) = d.scene.shapes.find_index({ s => s is .Path { pts, width, .. } && pts.len() == n && width == 2.0 }) else { return assert false }
+            assert d.scene.shapes[line + 1] is .Rect { .. }
+            assert d.groups.any({ g => g.0 == line + 1 })
+            assert d.groups.len() + d.glow_at.len() <= 32
+            if style.background() == redplot.neon().background() { assert d.glow_at.len() == 1 }
+        }
+    }
+}

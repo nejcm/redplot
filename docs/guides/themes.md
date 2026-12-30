@@ -10,7 +10,9 @@ A style holds the colours and sizes of a chart. You pick one when you make the S
 
 ## Neon
 
-Use `redplot.neon()` for bright marks on a dark page. In an SVG the marks glow, and faint black lines cross the chart every three pixels. Text and tooltips sit above the lines.
+Use `redplot.neon()` for bright marks on a dark page. The marks glow, and faint black lines cross the chart every three pixels. Text and tooltips sit above the lines.
+
+Live charts have the same look, with a slightly harder edge to the glow. A line that zigzags a lot can turn off the glow for the whole live chart. Even 200 points can do it if the line crosses most of the plot with each step.
 
 ![Two glowing lines for visitors and members](../../gallery/neon-line.svg)
 

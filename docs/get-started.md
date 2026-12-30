@@ -4,7 +4,7 @@ This page takes you from an empty app to a chart saved as SVG, and then to a liv
 
 ## Install
 
-redplot 0.6 needs [Blood](https://github.com/anomalyco/blood#get-started) **0.0.25**. Make an app:
+redplot 0.7 needs [Blood](https://github.com/anomalyco/blood#get-started) **0.0.25**. Make an app:
 
 ```sh
 blood new charts
@@ -22,7 +22,7 @@ blood pkg lock
 ```
 
 ::: warning Before the first release
-You need access to the repository until it is public. There is no `v0.6.0` tag yet: until then, use `rev: "<full commit id>"` in place of `tag: "v0.6.0"`.
+You need access to the repository until it is public. There is no `v0.7.0` tag yet: until then, use `rev: "<full commit id>"` in place of `tag: "v0.7.0"`.
 :::
 
 If your app has a `workspace.blood`, put the `toolchain` line there instead.
@@ -38,7 +38,7 @@ Open `chart.svg` in a browser. What the parts do:
 - `.bar(...)` and `.line(...)` take your records, a function that gives the x value and one that gives the y value.
 - Text needs `.clone()`, because Blood does not let these functions return borrowed text. Numbers do not.
 - The x value is text here, so the axis has categories. A number or a date gives [another kind of axis](./guides/axes).
-- `redplot.light()` is the look. There is also `redplot.dark()`, and [your own colours](./guides/themes). One file can also [follow the reader's light or dark setting](./guides/themes#one-svg-for-light-and-dark).
+- `redplot.light()` is the look. There are also `redplot.dark()`, `redplot.neon()` and [your own colours](./guides/themes). One file can also [follow the reader's light or dark setting](./guides/themes#one-svg-for-light-and-dark).
 
 ### SVGs that resize with the page
 

@@ -4,7 +4,7 @@
 
 ### New
 
-- `redplot.neon()` gives SVG charts bright marks on a dark page. Set `glow` and `scanlines` on any `Theme`. Custom renderers can ask `Scene.glow` which marks glow.
+- `redplot.neon()` gives SVG and live charts bright marks on a dark page. Set `glow` and `scanlines` on any `Theme`. In live charts, very dense lines turn off the glow. Custom renderers can ask `Scene.glow` which marks glow.
 - Set chart colours, line width, bar corner radius, area opacity and the SVG font with `redplot.Theme` in Blood or JSON. Call `.style()` to use it in an SVG or a live chart.
 - `Hover.changed` lists the shapes of the chart that look different while something is picked. If you draw a `Scene` yourself, draw these in their place. Existing code compiles as before.
 - `Shape.Area` has a `fade` between two points. Existing code compiles as before.

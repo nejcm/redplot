@@ -19,12 +19,12 @@ A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart 
 - In a live chart, highlight a series with the pointer or arrow keys using `highlight: true`.
 - Reference lines and shaded bands with labels, and SVGs that resize with the page.
 - Number, category and time axes, chosen by the type of your x values, with formats for dates and numbers and a logarithmic scale.
-- Light, dark, or matched to your app's theme.
+- Light, dark, neon, or matched to your app's theme, and changed with a few settings or a JSON file.
 - The core package has no dependencies and no access to files, network or anything else outside.
 
 ## Install
 
-redplot 0.6 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
+redplot 0.7 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
 
 <!-- #region package -->
 <!-- install-check: package.blood -->
@@ -34,9 +34,9 @@ Package {
     entry: "charts.main"
     toolchain: "0.0.25"
     deps: [
-        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.6.0", path: "core" } }
+        Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.7.0", path: "core" } }
         // Only for live charts:
-        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.6.0", path: "ui" }, allow_ffi: true }
+        Dep { name: "redplot.ui", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.7.0", path: "ui" }, allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }

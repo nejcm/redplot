@@ -386,7 +386,8 @@ fn tooltip_keys() -> redplot.Chart {
         .line(months(), { r => r.name.clone() }, { r => r.goal + 120.0 }, name: "Ring", marker: .Ring)
 }
 
-fn charts() -> Vec<(str, redplot.Chart)> {
+fn charts(neon: bool = false) -> Vec<(str, redplot.Chart)> {
+    if neon { return demo.gallery.neon_charts() }
     let all = demo.gallery.charts()
     all.push(("overlapping-bars", overlapping_bars()))
     all.push(("five-lines", five_lines()))
@@ -447,7 +448,7 @@ fn show(name: str, c: redplot.Chart) needs { std.sys.Stdio } fails { std.sys.IoE
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     for (name, chart) in charts() { show(name, chart)? }
-    for (name, chart) in demo.gallery.neon_charts() {
+    for (name, chart) in charts(true) {
         std.sys.Stdio.write_out("==> neon-$name.svg\n${chart.svg(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.neon())}")?
     }
 }

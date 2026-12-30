@@ -8,7 +8,7 @@ fn post_at(sh: ui.Window, kind: u32, words: [str]) needs { ui.WindowHost } fails
 }
 
 /// Runs the demo in memory, never in a window, and prints clicks to stderr. The first line of input is `open <width> <height> <scale, 1 or 2> [chart name]`, without a name for the whole gallery, and the others are
-/// `move <x> <y>`, `click <x> <y>`, `key <code>`, `size <width> <height>`, `theme <dark or light>` for the look that follows Blood's theme, `style <dark or light>` for redplot's own, `highlight` to fade other series and `shot <png path>`. A key's code is its macOS character: Tab 9, Enter 13, Escape 27, Up, Down, Left and Right 63232 to 63235.
+/// `move <x> <y>`, `click <x> <y>`, `key <code>`, `size <width> <height>`, `theme <dark or light>` for the look that follows Blood's theme, `style <light, dark or neon>` for redplot's own, `highlight` to fade other series and `shot <png path>`. A key's code is its macOS character: Tab 9, Enter 13, Escape 27, Up, Down, Left and Right 63232 to 63235.
 pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
     let script = std.sys.Stdio.read_all_bytes(65536)?.to_str()?
     let lines = [[w.clone() for w in line.split(" ")] for line in script.split("\n") if line != ""]
@@ -24,7 +24,8 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malform
         scene.prefer(.Instant)
         let charts: Vec<(str, redplot.Chart)> = []
         if lines[0].len() > 4 {
-            for (name, chart) in move demo.look.charts() { if name == lines[0][4] { charts.push((move name, move chart)) } }
+            let wanted = lines[0][4]
+            for (name, chart) in move demo.look.charts(wanted.starts_with("neon-")) { if name == (wanted.strip_prefix("neon-") ?? wanted) { charts.push((move name, move chart)) } }
         } else { charts = demo.gallery.charts() }
         if charts.len() == 0 {
             std.sys.Stdio.eprintln("shots: no chart is named ${lines[0][4]}")
@@ -45,7 +46,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malform
                     scene.invalidate()
                 }
                 "style" => {
-                    state.restyle(if line[1] == "dark" { redplot.dark() } else { redplot.light() })
+                    state.restyle(if line[1] == "neon" { redplot.neon() } else if line[1] == "dark" { redplot.dark() } else { redplot.light() })
                     scene.invalidate()
                 }
                 "highlight" => { state.highlight = true; scene.invalidate() }

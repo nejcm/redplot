@@ -51,7 +51,7 @@ priv fn rgba(c: ui.Color) -> redplot.Rgba {
 pub struct Live { priv chart: redplot.Chart, priv style: redplot.Style, priv fonts: redplot.ui.Fonts, priv drawing: Drawing }
 
 // `groups` holds the end of each group's shapes and of its triangles.
-priv struct Drawing { scene: redplot.Scene, tris: Vec<ui.engine.TriInst>, groups: Vec<(u64, u64)>, page: redplot.Rgba }
+priv struct Drawing { scene: redplot.Scene, tris: Vec<ui.engine.TriInst>, groups: Vec<(u64, u64)>, page: redplot.Rgba, glow: Vec<ui.engine.TriInst>, glow_at: Vec<(u64, u64)> }
 
 /// Lays the chart out for a size. It needs no window, so `on` can call it too.
 pub fn prepare(move c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot.ui.Fonts) -> redplot.ui.Live {
@@ -86,22 +86,177 @@ priv fn drawn(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot
     let scene = c.scene(wanted(w, 0.0), wanted(h, 0.0), style, { (text: str, size: f64, bold: bool) -> f64 => width(f, text, size, bold) }, highlight: highlight)
     let tris: Vec<ui.engine.TriInst> = []
     let groups: Vec<(u64, u64)> = []
+    let (glow, glow_at) = glow_of(scene, scene.shapes, style.background())
+    let splits: Vec<(u64, u64)> = []
     let top: u64 = 0
     for i in 0..scene.shapes.len() {
         // Within a group, Drawing.show paints text after triangles in a nested stack; a lower-rank shape starts a new group.
         let rank: u64 = match scene.shapes[i] { .Rect { .. } => 0, .Path { .. } | .Area { .. } => 1, .Text { .. } => 2 }
         if rank < top && groups.len() + 1 < MOST_GROUPS { groups.push((i, tris.len())) }
+        else if i > 0 && glow_at.any({ start => start.0 == i }) { splits.push((i, tris.len())) }
         top = rank
         add_tris(mut tris, scene.shapes[i], style.background())
     }
     groups.push((scene.shapes.len(), tris.len()))
-    Drawing { scene: move scene, tris: move tris, groups: move groups, page: style.background() }
+    // Keep the marks in order. If separate halos would exhaust the bands, put all the light behind the marks.
+    if groups.len() + splits.len() + glow_at.len() > MOST_GROUPS {
+        glow_at.truncate(1)
+        if !splits.is_empty() && splits[0].0 == glow_at[0].0 { splits.truncate(1) } else { splits.clear() }
+        if groups.len() + splits.len() + 1 > MOST_GROUPS { glow.clear(); glow_at.clear(); splits.clear() }
+    }
+    if !splits.is_empty() {
+        groups.append_move(move splits)
+        groups.sort_by_key { g => g.0 }
+    }
+    Drawing { scene: move scene, tris: move tris, groups: move groups, page: style.background(), glow: move glow, glow_at: move glow_at }
 }
+
+// The most of its picture that glow may cover, counted once for each mark. Beyond that it is a fog, and costs the frame its time.
+priv const MOST_GLOW: f64 = 1.5
+
+priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -> (Vec<ui.engine.TriInst>, Vec<(u64, u64)>) {
+    let starts: Vec<(u64, u64)> = []
+    let out: Vec<ui.engine.TriInst> = []
+    let covered: f64 = 0.0
+    for i in 0..shapes.len {
+        let .Some(g) = s.glow(i) else { continue }
+        // A line over bars needs its light above the page-coloured halo that separates them.
+        if starts.is_empty() || (i > 0 && shapes[i - 1] is .Path { ink, .. } && ink == page && shapes[i] is .Path { .. } && starts.len() < MOST_GROUPS) {
+            starts.push((i, out.len()))
+        }
+        let lit_box_border = false
+        let (pts, ink, half, closed): (Vec<redplot.Pt>, redplot.Rgba, f64, bool) = match shapes[i] {
+            .Path { pts, ink, width, .. } => (pts.clone(), ink, width / 2.0, false)
+            .Rect { x, y, w, h, fill, radius, border, border_ink } => {
+                // A page-coloured border hides the first part of the fill's glow.
+                let inset = if border_ink == page { std.f64.min(border, std.f64.min(w, h) / 2.0) } else { 0.0 }
+                let lit_border = border > 0.0 && border_ink != page && border_ink.a >= 1.0
+                lit_box_border = lit_border && fill != page
+                let ink = if lit_border { border_ink } else { fill }
+                (outline(x + inset, y + inset, w - 2.0 * inset, h - 2.0 * inset, radius - inset), ink, 0.0, true)
+            }
+            .Area { upper, lower, fill, .. } => {
+                let ring = upper.clone()
+                for k in 0..lower.len() { ring.push(lower[lower.len() - 1 - k]) }
+                (move ring, fill, 0.0, true)
+            }
+            .Text { .. } => continue
+        }
+        // In linear light the strip around a fill looks brighter than the SVG blur.
+        let opacity = if closed && !lit_box_border { g.opacity * 0.67 } else { g.opacity }
+        let near = tint(redplot.Rgba { a: opacity.to_f32(), ..ink }, page)
+        for k in 0..pts.len() {
+            if k == 0 && !closed { continue }
+            let prev = if k == 0 { pts.len() - 1 } else { k - 1 }
+            covered += std.f64.hypot(pts[k].x - pts[prev].x, pts[k].y - pts[prev].y) * g.reach * (if closed { 1.0 } else { 2.0 })
+        }
+        if covered > MOST_GLOW * s.w * s.h { return ([], []) }
+        add_strip(mut out, pts, closed, half, g.reach, near)
+    }
+    (move out, move starts)
+}
+
+// Clockwise on the screen, from the top left.
+priv fn outline(x: f64, y: f64, w: f64, h: f64, radius: f64) -> Vec<redplot.Pt> {
+    let r = std.f64.min(radius, std.f64.min(w, h) / 2.0)
+    if r <= 0.0 { return [redplot.Pt { x, y }, redplot.Pt { x: x + w, y }, redplot.Pt { x: x + w, y: y + h }, redplot.Pt { x, y: y + h }] }
+    let out: Vec<redplot.Pt> = []
+    for (cx, cy, from) in [(x + r, y + r, 180.0f64), (x + w - r, y + r, 270.0), (x + w - r, y + h - r, 0.0), (x + r, y + h - r, 90.0)] {
+        let steps: u64 = if r > 6.0 { 8 } else { 3 }
+        for k in 0..=steps {
+            let a = (from + 90.0 * k.to_f64() / steps.to_f64()) * std.f64.PI / 180.0
+            out.push(redplot.Pt { x: cx + r * std.f64.cos(a), y: cy + r * std.f64.sin(a) })
+        }
+    }
+    out
+}
+
+priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: bool, half: f64, reach: f64, near: ui.Color) {
+    let pts: Vec<redplot.Pt> = []
+    // Two arcs of a circle can meet a rounding error apart, with a spurious normal between them.
+    for p in line {
+        if !pts.is_empty() {
+            let last = pts[pts.len() - 1]
+            if std.f64.hypot(last.x - p.x, last.y - p.y) < 0.000001 { continue }
+        }
+        pts.push(p)
+    }
+    if closed && pts.len() > 1 {
+        let last = pts[pts.len() - 1]
+        if std.f64.hypot(last.x - pts[0].x, last.y - pts[0].y) < 0.000001 { pts.truncate(pts.len() - 1) }
+    }
+    let n = pts.len()
+    if n < 2 { return }
+    // Blood UI blends in linear light, where an even fall looks like a hard edge at its far end.
+    let (dim, clear) = (ui.Color { a: near.a * 0.08, ..near }, ui.Color { a: 0.0, ..near })
+    let sides = if closed { n } else { n - 1 }
+    let normals: Vec<redplot.Pt> = []
+    let turning: f64 = 0.0
+    for i in 0..sides {
+        let (a, b) = (pts[i], pts[(i + 1) % n])
+        let length = std.f64.hypot(b.x - a.x, b.y - a.y)
+        normals.push(redplot.Pt { x: (b.y - a.y) / length, y: (a.x - b.x) / length })
+        turning += a.x * b.y - b.x * a.y
+    }
+    let ways: Vec<f64> = if !closed { [1.0, -1.0] } else if turning > 0.0 { [1.0] } else { [-1.0] }
+    for way in ways {
+        // Where each side's strip starts and ends, as directions from its two points.
+        let (starts, ends): (Vec<redplot.Pt>, Vec<redplot.Pt>) = (normals.clone(), normals.clone())
+        for i in 0..sides {
+            if !closed && i + 1 == sides { break }
+            let next = (i + 1) % sides
+            let (a, b) = (normals[i], normals[next])
+            let dot = a.x * b.x + a.y * b.y
+            let turn = (a.x * b.y - a.y * b.x) * way
+            let reversal = !closed && turn == 0.0 && dot < 0.0
+            // Both sides meet at a reversal. Only one draws the semicircle.
+            if reversal && way < 0.0 { continue }
+            if dot < 0.5 && (turn > 0.0 || reversal) {
+                // Around a sharp corner the light turns, in two steps.
+                let (mx, my) = (a.x + b.x, a.y + b.y)
+                let l = std.f64.hypot(mx, my)
+                let m = if l < 0.01 { redplot.Pt { x: -a.y * way, y: a.x * way } } else { redplot.Pt { x: mx / l, y: my / l } }
+                for (p, q) in [(a, m), (m, b)] { add_corner(mut out, pts[(i + 1) % n], p, q, way, half, reach, near) }
+                continue
+            }
+            let share = 1.0 / std.f64.max(1.0 + dot, 0.7)
+            let m = redplot.Pt { x: (a.x + b.x) * share, y: (a.y + b.y) * share }
+            ends[i] = m
+            starts[next] = m
+        }
+        if !closed {
+            for (at, normal, end) in [(pts[0], normals[0], -1.0f64), (pts[n - 1], normals[sides - 1], 1.0)] {
+                let (x, y) = (-normal.y * end * way, normal.x * end * way)
+                let m = redplot.Pt { x: (normal.x + x) * 0.7071, y: (normal.y + y) * 0.7071 }
+                for (p, q) in [(normal, m), (m, redplot.Pt { x, y })] { add_corner(mut out, at, p, q, way, half, reach, near) }
+            }
+        }
+        for i in 0..sides {
+            let (a, b) = (pts[i], pts[(i + 1) % n])
+            let (from, mid, to) = (way * std.f64.max(half - 0.5, 0.0), way * (half + reach / 2.0), way * (half + reach))
+            add_quad(mut out, [off(a, starts[i], from), off(b, ends[i], from), off(b, ends[i], mid), off(a, starts[i], mid)], near, dim, true)
+            add_quad(mut out, [off(a, starts[i], mid), off(b, ends[i], mid), off(b, ends[i], to), off(a, starts[i], to)], dim, clear, true)
+        }
+    }
+}
+
+priv fn add_corner(mut out: Vec<ui.engine.TriInst>, at: redplot.Pt, p: redplot.Pt, q: redplot.Pt, way: f64, half: f64, reach: f64, near: ui.Color) {
+    let (dim, clear) = (ui.Color { a: near.a * 0.08, ..near }, ui.Color { a: 0.0, ..near })
+    let (mid, far) = (way * (half + reach / 2.0), way * (half + reach))
+    out.push(tri(at, off(at, p, mid), off(at, q, mid), near, dim, dim, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA))
+    add_quad(mut out, [off(at, p, mid), off(at, q, mid), off(at, q, far), off(at, p, far)], dim, clear, true)
+}
+
+priv fn off(p: redplot.Pt, way: redplot.Pt, by: f64) -> redplot.Pt { redplot.Pt { x: p.x + way.x * by, y: p.y + way.y * by } }
 
 priv fn add_tris(mut out: Vec<ui.engine.TriInst>, s: redplot.Shape, page: redplot.Rgba) {
     match s {
         .Path { pts, ink, width, dash } => {
-            let (own, dense) = (color(ink), crowded(pts))
+            // Black scanlines darken the marks beneath them independently of the page.
+            let own = if ink.a < 1.0 && ink.r == 0 && ink.g == 0 && ink.b == 0 {
+                ui.Color { a: (1.0 - std.f64.pow(1.0 - ink.a.to_f64(), 2.2)).to_f32(), ..color(ink) }
+            } else { color(ink) }
+            let dense = crowded(pts)
             // Blood UI blends in linear light, where the soft edge of a line brighter than the page weighs more than in an SVG, and that of a darker one less.
             let inner = if luminance(own) > luminance(color(page)) { 0.4 } else { 0.2 }
             if dash.len() == 0 { add_path(mut out, pts, own, width, inner, dense) }
@@ -180,8 +335,22 @@ priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Opti
     let picked: Option<redplot.Hover> = if hover is .Some(sel) { s.hover(sel) } else { .None }
     v.stack(key, ui.Box { w: ui.Sizing.fixed(s.w.to_f32()), h: ui.Sizing.fixed(s.h.to_f32()) }) { mut v =>
         if picked is .Some(p) { paint(mut v, p.under, s.w, false, d.page) }
+        let changed: Vec<ui.engine.TriInst> = []
+        if !d.glow.is_empty() && picked is .Some(p) && p.changed.any({ pair => s.glow(pair.0).is_some() }) {
+            let shapes = s.shapes.clone()
+            for (at, next) in p.changed { shapes[at] = next.clone() }
+            changed = glow_of(s, shapes, d.page).0
+        }
+        let lit = if changed.is_empty() { d.glow.view_of() } else { changed.view_of() }
+        let run: u64 = 0
         let (shape, tri): (u64, u64) = (0, 0)
         for i in 0..d.groups.len() {
+            if run < d.glow_at.len() && shape == d.glow_at[run].0 {
+                let from = d.glow_at[run].1
+                run += 1
+                let to = if run < d.glow_at.len() { d.glow_at[run].1 } else { lit.len }
+                v.stack(if run == 1 { "glow" } else { "glow $run" }, ui.Box { h: .Fill, style: v.style(ui.Style { clip_children: true }) }) { mut v => v.tris(lit[from..to]) }
+            }
             let (shapes, tris) = d.groups[i]
             let own: Vec<redplot.Shape> = []
             let bent = false

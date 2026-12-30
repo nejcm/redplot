@@ -51,6 +51,7 @@
 
 ## Live charts
 
+- The [neon glow](./guides/themes#neon) has a slightly harder edge than in an SVG. A line that zigzags a lot can turn off the glow for the whole chart, even with just 200 points.
 - In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
 - In a sparse heatmap, a cell with no other cell in its row or column cannot be reached with the arrow keys from the rest of the grid.
 - A Blood UI node that you put over a chart also covers its tooltip. If you place it with `live.scene()`, it uses the old size until you answer `.Resized`.

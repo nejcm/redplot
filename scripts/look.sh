@@ -52,7 +52,16 @@ shoot() {
   } | build/shots
 }
 highlights="five-lines overlapping-bars error-grouped see-through"
+families="line area bar histogram scatter bubble range-band box-plot heatmap pie"
 jobs=
+for name in $families; do
+  case $name in pie) at="390 150" ;; scatter) at="300 191" ;; bubble) at="230 144" ;; *) at="300 150" ;; esac
+  for scale in 1 2; do
+    f=$out/neon-$name-$scale
+    printf '%s\n' "open 640 320 $scale neon-$name" "style neon" "shot $f.png" "move $at" "shot $f-hover.png" | build/shots &
+    jobs="$jobs $!"
+  done
+done
 for name in $all; do shoot "$name" 2 & jobs="$jobs $!"; done
 shoot line 1 & jobs="$jobs $!"
 for job in $jobs; do wait "$job" || fail "a live chart could not be drawn"; done
@@ -204,9 +213,14 @@ for name in $all; do
   fi
   echo "</div>"
 done
-echo "<h2 id=neon>Neon</h2><div class=row>"
-for name in line area bar histogram scatter bubble range-band box-plot heatmap pie; do
+echo "<h2 id=neon>Neon</h2><p>The live glow has a slightly harder edge than the SVG blur. Dense lines lose their glow.</p><div class=row>"
+for name in $families; do
   pic neon "neon-$name.svg" "SVG, $name"
+  pic neon "neon-$name-2.png" "Live, $name"
+  pic neon "neon-$name-1.png" "Live, $name, ordinary screen"
+  pic neon "neon-$name-1-hover.png" "With the pointer, ordinary screen"
+  pic neon "neon-$name-2-hover.png" "With the pointer, high resolution"
+  echo "</div><div class=row>"
 done
 echo "</div><div class='row swatches' style='margin-top:12px'>"
 set -- $neon
