@@ -38,9 +38,24 @@
 
 The [documentation](https://nejcm.github.io/redplot/) has every chart with its code, guides, the API and the known limits.
 
-- **Charts** · Bars, stacks and waterfalls, lines and steps, areas, scatter and bubbles, histograms, box plots, heatmaps, pies and donuts, and range bars and bands.
-- **Options** · Mix layers and add error bars, sparklines or labelled reference lines and bands. Choose number, category, time or log axes and custom formats.
-- **Output** · Save a responsive SVG or show live tooltips, clicks, arrow keys and series highlighting. Set themes in Blood or JSON. The SVG package has no dependencies and needs no system access.
+### Charts
+
+- **[Bars](https://nejcm.github.io/redplot/charts/bar)** · Vertical, horizontal, grouped, stacked and 100% stacked. [Range bars](https://nejcm.github.io/redplot/charts/range-bar) and waterfalls too.
+- **[Lines](https://nejcm.github.io/redplot/charts/line) and [areas](https://nejcm.github.io/redplot/charts/area)** · Steps, stacked and 100% areas, and [range bands](https://nejcm.github.io/redplot/charts/range-band).
+- **[Scatter](https://nejcm.github.io/redplot/charts/scatter) and [bubble](https://nejcm.github.io/redplot/charts/bubble)** · One dot per row, or a third value shown by circle area.
+- **[Histograms](https://nejcm.github.io/redplot/charts/histogram) and [box plots](https://nejcm.github.io/redplot/charts/box-plot)** · The spread of values, or quartiles, whiskers and outliers.
+- **[Heatmaps](https://nejcm.github.io/redplot/charts/heatmap)** · Coloured cells over two categories or dates.
+- **[Pies and donuts](https://nejcm.github.io/redplot/charts/pie)** · Parts of one whole.
+- **[Candlesticks](https://nejcm.github.io/redplot/guides/custom-layers)** · An example custom layer built from the public marks.
+
+Layers share a chart, so bars and a line can use the same records and axes.
+
+### What you can change
+
+- **Axes** · Number, category, time or log scales follow the type your x returns. Set titles, ends, tick counts, date patterns, formats, prefixes, suffixes and decimal places.
+- **Style** · Start from `light()`, `dark()` or `neon()`, or make a theme from your background and text. Change colours, font, line width, bar corners, area opacity, glow and scanlines in Blood or JSON. Each layer can set its own colour, dash or marker.
+- **Details** · Add a title, an accessible description, a legend, value labels, error bars, reference lines and bands, or number marks such as `1.234,5`. Turn any chart into a sparkline.
+- **Output** · Save a responsive SVG with no dependencies or system access, publish an HTML fragment with tooltips for a web page, or show it live with clicks back to your rows, arrow keys and series highlighting.
 
 ## Install
 
