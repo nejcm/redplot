@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- Live charts look closer to the SVG: rings thinner than a pixel are no longer too heavy, and the neon glow of box plots, thin rings and narrow slices matches better.
 - With scanlines on, bar labels, slice labels and heatmap numbers are heavier and easier to read.
 
 ## 0.9.0 (2026-12-30)

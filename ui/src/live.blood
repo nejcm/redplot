@@ -125,20 +125,29 @@ priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -
             starts.push((i, out.len()))
         }
         let hole: u64 = 0
-        let lit_box_border = false
+        let (strength, reach): (f64, f64) = (0.67, g.reach)
         let (pts, ink, half, closed): (Vec<redplot.Pt>, redplot.Rgba, f64, bool) = match shapes[i] {
             .Path { pts, ink, width, .. } => (pts.clone(), ink, width / 2.0, false)
             .Rect { x, y, w, h, fill, radius, border, border_ink } => {
                 // A bubble's rim is closer to the page than its fill. A box or hollow dot is the other way round.
                 let lit_border = border > 0.0 && border_ink.a >= 1.0 && contrast(border_ink, page) > contrast(fill, page)
                 let inset = if lit_border { 0.0 } else { std.f64.min(border, std.f64.min(w, h) / 2.0) }
-                lit_box_border = lit_border && fill != page
+                // The SVG blurs a box with its fill, so its light spreads further than a line's.
+                if lit_border && fill != page {
+                    strength = 1.0
+                    reach *= 1.5
+                }
                 let ink = if lit_border { border_ink } else { fill }
                 (outline(x + inset, y + inset, w - 2.0 * inset, h - 2.0 * inset, radius - inset), ink, 0.0, true)
             }
             .Area { upper, lower, fill, .. } => {
                 // A whole pie has no radial sides to light.
                 if upper.len() > 2 && upper[0] == upper[upper.len() - 1] && lower.len() == upper.len() && lower[0] == lower[lower.len() - 1] { hole = upper.len() }
+                if is_slice(upper, lower) {
+                    let mid = upper[upper.len() / 2]
+                    let span = std.f64.hypot(mid.x - upper[0].x, mid.y - upper[0].y)
+                    strength *= std.f64.min(1.0, 2.0 * std.f64.min(slice_width(upper, lower), span) / g.reach)
+                }
                 let ring = upper.clone()
                 for k in 0..lower.len() { ring.push(lower[lower.len() - 1 - k]) }
                 (move ring, fill, 0.0, true)
@@ -146,7 +155,7 @@ priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -
             .Text { .. } => continue
         }
         // In linear light the strip around a fill looks brighter than the SVG blur.
-        let opacity = if closed && !lit_box_border { g.opacity * 0.67 } else { g.opacity }
+        let opacity = if closed { g.opacity * strength } else { g.opacity }
         let near = tint(redplot.Rgba { a: opacity.to_f32(), ..ink }, page)
         for k in 0..pts.len() {
             if k == 0 && !closed { continue }
@@ -156,9 +165,9 @@ priv fn glow_of(s: redplot.Scene, shapes: [redplot.Shape], page: redplot.Rgba) -
         }
         if covered > MOST_GLOW * s.w * s.h { return ([], []) }
         if hole > 0 {
-            add_strip(mut out, pts.view_of()[0..hole], true, half, g.reach, near)
-            add_strip(mut out, pts.view_of()[hole..pts.len()], true, half, g.reach, near, true)
-        } else { add_strip(mut out, pts, closed, half, g.reach, near) }
+            add_strip(mut out, pts.view_of()[0..hole], true, half, reach, near)
+            add_strip(mut out, pts.view_of()[hole..pts.len()], true, half, reach, near, true)
+        } else { add_strip(mut out, pts, closed, half, reach, near) }
     }
     (move out, move starts)
 }
@@ -562,6 +571,19 @@ priv fn rim(pts: [redplot.Pt], i: u64, way: f64, inner: f64) -> (redplot.Pt, red
     (off(pts[i], normal, -way * inner), off(pts[i], normal, way * (0.6 - inner)))
 }
 
+// Bands pair points on the same x or y. Only slices pair them along radii.
+priv fn is_slice(upper: [redplot.Pt], lower: [redplot.Pt]) -> bool {
+    if upper.len < 2 || upper.len != lower.len { return false }
+    for i in 0..2 { if upper[i].x != lower[i].x && upper[i].y != lower[i].y { return true } }
+    false
+}
+
+// Measure away from the rounded ends.
+priv fn slice_width(upper: [redplot.Pt], lower: [redplot.Pt]) -> f64 {
+    let i = upper.len / 2
+    std.f64.hypot(upper[i].x - lower[i].x, upper[i].y - lower[i].y)
+}
+
 priv fn add_slice(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], ink: ui.Color, inner: f64) {
     let clear = ui.Color { a: 0.0, ..ink }
     // A rounded slice is narrowest at its ends.
@@ -593,7 +615,7 @@ priv fn band_rim(mut out: Vec<ui.engine.TriInst>, a: redplot.Pt, b: redplot.Pt, 
     if a.x == b.x || a.y == b.y { return (a, b) }
     let vertical = a.x == la.x && b.x == lb.x
     let length = std.f64.hypot(b.x - a.x, b.y - a.y)
-    let scale = std.f64.min(2.0, length / std.f64.abs(if vertical { b.x - a.x } else { b.y - a.y }))
+    let scale = std.f64.min(4.0, length / std.f64.abs(if vertical { b.x - a.x } else { b.y - a.y }))
     let inside = if neighbour.is_some() { 0.3 } else { inner }
     let (solid, edge) = ([a, b], [a, b])
     for i in 0u64..2 {
@@ -648,14 +670,11 @@ priv fn adjacent(shapes: [redplot.Shape], at: u64, i: u64, a: redplot.Pt, b: red
 
 priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)>, page: redplot.Rgba, shapes: [redplot.Shape], at: u64) {
     let n = std.num.min(upper.len, lower.len)
-    // Bands pair points on the same x or y. Only slices pair them along radii.
-    if n > 1 && fade is .None {
-        for i in 0..2 {
-            if upper[i].x == lower[i].x || upper[i].y == lower[i].y { continue }
-            let ink = tint(fill, page)
-            add_slice(mut out, upper[0..n], lower[0..n], ink, soft_inset(ink, page))
-            return
-        }
+    if fade is .None && is_slice(upper, lower) {
+        let share = std.f64.min(1.0, slice_width(upper, lower))
+        let ink = tint(redplot.Rgba { a: fill.a * share.to_f32(), ..fill }, page)
+        add_slice(mut out, upper, lower, ink, soft_inset(ink, page))
+        return
     }
     let covered = fade.is_some() && at + 1 < shapes.len && shapes[at + 1] is .Path { dash, pts, .. } && dash.is_empty() && pts.view_of() == upper
     if !covered && !crowded(upper) && (sloping(upper) || sloping(lower)) {

@@ -701,6 +701,22 @@ test "a box border gets full glow and a hollow dot gets two thirds" {
     }
 }
 
+test "the light of a box spreads half as far again as that of a line" {
+    let rows = [1.0f64, 2.0, 3.0, 4.0, 5.0]
+    let live = redplot.ui.prepare(redplot.new().box_plot(rows, { _ => "A" }, { x => x }), 400.0, 200.0, redplot.neon(), redplot.ui.estimated())
+    let edge: f64 = 0.0
+    for s in live.drawing.scene.shapes { if s is .Rect { x, border, .. } && border > 0.0 { edge = x } }
+    let left: f32 = 400.0
+    for t in live.drawing.glow { left = std.f32.min(left, pt2(t.c).0) }
+    assert std.f64.abs(edge - left.to_f64() - 13.5) < 0.01
+}
+
+test "the wider light of boxes does not turn the glow off sooner" {
+    let rows = [i for i in 0u64..225]
+    let chart = redplot.new().box_plot(rows, { i => "${i / 5}" }, { i => (i % 5).to_f64() })
+    assert !redplot.ui.prepare(move chart, 540.0, 320.0, redplot.neon(), redplot.ui.estimated()).drawing.glow.is_empty()
+}
+
 test "the neon glow keeps the bubble's bright fill" {
     let rows = [1.0f64]
     let chart = redplot.new().bubble(rows, { x => x }, { x => x }, { x => x })
@@ -725,6 +741,29 @@ test "a full pie or donut lights its rims without a radial strip at noon" {
         assert glow.any({ t => pt2(t.c).0 == 100.0 && std.f32.abs(pt2(t.c).1 - 65.0) < 1.0 }) == (hole > 0.0)
         assert !glow.any({ t => std.f32.abs(pt2(t.a).1 - pt2(t.b).1) > 20.0 })
     }
+}
+
+test "a half-pixel ring has half the ink and a faint halo" {
+    let rows = [Sale { month: "Only", revenue: 1.0 }]
+    let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue }, hole: 0.995)
+    let d = redplot.ui.prepare(move chart, 224.0, 224.0, redplot.neon(), redplot.ui.estimated()).drawing
+    assert d.tris.any({ t => std.simd.f16x4.to_array(t.ink_a)[3].to_f32() == 0.5 })
+    assert !d.glow.is_empty() && d.glow.all({ t => std.simd.f16x4.to_array(t.ink_a)[3].to_f32() < 0.05 })
+}
+
+test "a slice under one pixel wide casts little light even on a full pie" {
+    let rows = [Sale { month: "Tiny", revenue: 1.0 }, Sale { month: "Rest", revenue: 999.0 }]
+    let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue })
+    let glow = redplot.ui.prepare(move chart, 224.0, 224.0, redplot.neon(), redplot.ui.estimated()).drawing.glow
+    assert std.simd.f16x4.to_array(glow[0].ink_a)[3].to_f32() < 0.05
+    assert glow.any({ t => std.simd.f16x4.to_array(t.ink_a)[3].to_f32() > 0.3 })
+}
+
+test "a steep band stretches its soft edge up to fourfold" {
+    let tris: Vec<ui.engine.TriInst> = []
+    let ink = color(redplot.light().background())
+    let (a, _) = band_rim(mut tris, redplot.Pt { x: 0.0, y: 10.0 }, redplot.Pt { x: 3.0, y: 22.0 }, zero(0.0), zero(3.0), ink, ink, 0.2, .None)
+    assert a.y == 10.8
 }
 
 test "a sloping band fades to clear outside both edges without painting over its fill" {
