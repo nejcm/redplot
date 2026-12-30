@@ -17,6 +17,10 @@ Add `horizontal: true` to a bar layer. The x values then run down the left side,
 | `error_bar` | The two ends of an [error bar](./error-bars) for each row, except on stacked and 100% bars | none |
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
+A colour of your own:
+
+<<< ../../demo/src/docs.blood#horizontal-color
+
 ## Good to know
 
 - [`.bar_values()`](./bar#values-on-bars) writes positive values to the right of each bar and negative ones to the left.
@@ -30,3 +34,7 @@ Add `horizontal: true` to a bar layer. The x values then run down the left side,
 
 - The rows are [sorted](../guides/sorting-and-other#largest-first), unless the categories have an order of their own.
 - No name is cut off at the left.
+
+## Reference
+
+API: [`Chart.bar`](../api/redplot#chart-bar). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

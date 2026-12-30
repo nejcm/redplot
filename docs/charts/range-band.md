@@ -22,6 +22,10 @@ It takes three functions: x, the lower value and the upper value. When a band an
 
 Range bands always overlap, so `place` other than `.Overlaid` is ignored with a [warning](../guides/missing-data#warnings).
 
+A colour and dash of your own:
+
+<<< ../../demo/src/docs.blood#range-band-style
+
 ## Good to know
 
 - Bands and lines count their dashes apart, so a band and its line are both solid, and with `by` each pair shares its colour, dash and legend entry.
@@ -34,3 +38,7 @@ Range bands always overlap, so `place` other than `.Overlaid` is ignored with a 
 ## Check before you publish
 
 - The title or the series name says what the band means, such as a 95% confidence interval or the lowest and highest.
+
+## Reference
+
+API: [`Chart.range_band`](../api/redplot#chart-range-band). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

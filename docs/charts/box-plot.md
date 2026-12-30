@@ -54,3 +54,7 @@ Set `horizontal: true` on the first layer to turn the boxes on their side:
 
 - Each box stands for enough rows to make quartiles meaningful.
 - The reader knows what a box shows, or the text around the chart says it.
+
+## Reference
+
+API: [`Chart.box_plot`](../api/redplot#chart-box-plot). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

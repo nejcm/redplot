@@ -52,3 +52,7 @@ By default the colour scale runs from the smallest value in the data to the larg
 
 - If zero means something, the colour scale [starts there](#starting-at-zero).
 - Heatmaps that are read side by side have the same `min` and `max` in `z_axis`.
+
+## Reference
+
+API: [`Chart.heatmap`](../api/redplot#chart-heatmap). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

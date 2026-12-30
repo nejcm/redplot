@@ -46,3 +46,7 @@ Pies work best for a few parts of one whole whose shares are far apart. Prefer a
 
 - The slices are parts of one whole, so their sum means something.
 - There are no more than about five, with [the rest as "Other"](../guides/sorting-and-other#merge-small-values-into-other).
+
+## Reference
+
+API: [`Chart.pie`](../api/redplot#chart-pie). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

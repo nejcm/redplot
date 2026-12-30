@@ -20,6 +20,10 @@ It takes three functions: x, the value where the bar starts, and the value where
 
 Range bars do not stack, and have no lines or dots. So `.Stacked`, `.Percent`, `step`, `dash` and `marker` are ignored with a [warning](../guides/missing-data#warnings).
 
+A colour of your own:
+
+<<< ../../demo/src/docs.blood#range-bar-color
+
 ## Waterfall
 
 A waterfall shows how an amount grows and shrinks from step to step. Each bar starts where the one before it ended, and `by` gives rises and falls their own colour and name:
@@ -40,3 +44,7 @@ A waterfall shows how an amount grows and shrinks from step to step. Each bar st
 
 - The title or the series name says what the two ends are, such as lowest and highest.
 - In a waterfall, the first bar shows the opening amount, so the steps have something to start from.
+
+## Reference
+
+API: [`Chart.range_bar`](../api/redplot#chart-range-bar). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

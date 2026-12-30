@@ -32,3 +32,7 @@ Dots have no lines, so `step` and `dash` are ignored with a [warning](../guides/
 
 - Dots do not hide each other. If many share a spot, use a [heatmap](./heatmap) of counts.
 - Both axes have a title with the unit.
+
+## Reference
+
+API: [`Chart.scatter`](../api/redplot#chart-scatter). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

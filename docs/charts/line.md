@@ -50,3 +50,7 @@ With `step: true` a value holds until the next x, then jumps to the next value. 
 - The rows are sorted by x.
 - If how high a value is matters, and not only how it changes, the y axis starts at zero.
 - There are no more than about four lines.
+
+## Reference
+
+API: [`Chart.line`](../api/redplot#chart-line). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

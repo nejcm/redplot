@@ -100,3 +100,7 @@ A chart with only other kinds of marks warns that it has no bars. An empty chart
 - The categories are in an order that helps, such as [largest first](../guides/sorting-and-other#largest-first).
 - Layers that should be compared use `place`, so that none hides another.
 - With shares of 100%, the totals are gone. Show them elsewhere if they differ a lot.
+
+## Reference
+
+API: [`Chart.bar`](../api/redplot#chart-bar). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

@@ -68,3 +68,7 @@ In a stack, the first area decides for all of them, because they share their edg
 
 - Overlaid areas are few, two or three, so that each can still be followed.
 - In a stack, no missing value passes for a real zero.
+
+## Reference
+
+API: [`Chart.area`](../api/redplot#chart-area). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

@@ -41,6 +41,12 @@ If one column says which series a row belongs to, name it with `by`. Each name b
 
 The legend is there when at least two layers have a `name`. Call `.legend(true)` to show it for one, or `.legend(false)` to hide it. If it does not fit, it says how many names are missing, or is left out with a warning.
 
+<<< ../../demo/src/docs.blood#legend
+
 ## Check before you publish
 
 - The layers share a unit, because there is one y axis.
+
+## Reference
+
+API: [`Chart.legend`](../api/redplot#chart-legend).

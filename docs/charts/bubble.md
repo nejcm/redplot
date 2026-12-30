@@ -20,6 +20,10 @@ It takes three functions, for x, y and size. Use [`z_axis`](../guides/axes#value
 
 Bubbles have no lines and do not stack, so `place`, `step` and `dash` are ignored with a [warning](../guides/missing-data#warnings).
 
+A colour and shape of your own:
+
+<<< ../../demo/src/docs.blood#bubble-style
+
 ## Reading the sizes
 
 Above the plot, up to three hollow grey circles show what an area means, each with its value: `People ○ 50M ○ 200M ○ 1000M`. An example circle is exactly as large as a bubble of that value. The values are round numbers up to the largest size in the data.
@@ -41,3 +45,7 @@ Examples too small to tell from the smallest dot are left out, and so are those 
 
 - The reader only has to see which is much larger. Areas are hard to compare closely.
 - Charts that are read side by side have the same `z_axis(max: ...)`.
+
+## Reference
+
+API: [`Chart.bubble`](../api/redplot#chart-bubble). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).

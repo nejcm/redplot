@@ -36,3 +36,7 @@ The same option works on lines and plain areas. The interval sits at the row's x
 
 - The title or the series name says what the interval means: standard deviation, standard error, confidence interval or range.
 - Every series uses the same kind of interval.
+
+## Reference
+
+API: [`Opts`](../api/redplot#opts).

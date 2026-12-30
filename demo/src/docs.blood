@@ -29,21 +29,21 @@ fn bar_color(sales: [Sale]) -> redplot.Chart {
 fn line_dash(plan: [Point], actual: [Point]) -> redplot.Chart {
     // #region line-dash
     redplot.new()
-        .line(actual, { r => r.x }, { r => r.y }, name: "Actual", dash: .Solid)
+        .line(actual, { r => r.x }, { r => r.y }, name: "Actual", dash: .Solid, color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }))
         .line(plan, { r => r.x }, { r => r.y }, name: "Plan", dash: .Dotted)
     // #endregion line-dash
 }
 
 fn scatter_marker(points: [Point]) -> redplot.Chart {
     // #region scatter-marker
-    redplot.new().scatter(points, { r => r.x }, { r => r.y }, name: "Samples", marker: .Ring)
+    redplot.new().scatter(points, { r => r.x }, { r => r.y }, name: "Samples", marker: .Ring, color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }))
     // #endregion scatter-marker
 }
 
 fn box_horizontal(waits: [Wait]) -> redplot.Chart {
     // #region box-horizontal
     redplot.new()
-        .box_plot(waits, { r => r.day.clone() }, { r => r.minutes }, name: "Wait", horizontal: true)
+        .box_plot(waits, { r => r.day.clone() }, { r => r.minutes }, name: "Wait", horizontal: true, color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }), marker: .Ring)
         .y_axis(suffix: " min")
     // #endregion box-horizontal
 }
@@ -52,7 +52,7 @@ fn area_line(used: [Point], limit: [Point]) -> redplot.Chart {
     // #region area-line
     redplot.new()
         .area(used, { r => r.x }, { r => r.y }, name: "Used")
-        .line(limit, { r => r.x }, { r => r.y }, name: "Limit", dash: .Dashed)
+        .line(limit, { r => r.x }, { r => r.y }, name: "Limit", dash: .Dashed, color: .Some(redplot.Rgba { r: 148, g: 163, b: 184 }))
     // #endregion area-line
 }
 
@@ -110,6 +110,44 @@ fn pie_custom() -> redplot.Chart {
         .add(redplot.layer("Done", .Inside, [redplot.Mark.slice(redplot.Pos.num(40.0))], [redplot.Target.new(redplot.At.new(redplot.Pos.cat("Done", 0.0), redplot.Pos.num(40.0)), 0)]).color(green))
         .add(redplot.layer("Left", .Inside, [redplot.Mark.slice(redplot.Pos.num(60.0))], [redplot.Target.new(redplot.At.new(redplot.Pos.cat("Left", 0.0), redplot.Pos.num(60.0)), 1)]).color(grey))
     // #endregion pie-custom
+}
+
+fn horizontal_color(sales: [Sale]) -> redplot.Chart {
+    // #region horizontal-color
+    redplot.new().bar(sales, { r => r.month.clone() }, { r => r.revenue }, horizontal: true, color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }))
+    // #endregion horizontal-color
+}
+
+fn range_bar_color(points: [Point]) -> redplot.Chart {
+    // #region range-bar-color
+    redplot.new().range_bar(points, { r => r.x }, { r => r.y - 1.0 }, { r => r.y + 1.0 }, name: "Range", color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }))
+    // #endregion range-bar-color
+}
+
+fn range_band_style(points: [Point]) -> redplot.Chart {
+    // #region range-band-style
+    redplot.new().range_band(points, { r => r.x }, { r => r.y - 1.0 }, { r => r.y + 1.0 }, name: "Range", color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }), dash: .Dotted)
+    // #endregion range-band-style
+}
+
+fn bubble_style(points: [Point]) -> redplot.Chart {
+    // #region bubble-style
+    redplot.new().bubble(points, { r => r.x }, { r => r.y }, { r => r.y * 10.0 }, name: "Samples", color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }), marker: .Square)
+    // #endregion bubble-style
+}
+
+fn histogram_color(rides: [Ride]) -> redplot.Chart {
+    // #region histogram-color
+    redplot.new().histogram(rides, { r => r.km }, name: "Rides", color: .Some(redplot.Rgba { r: 22, g: 163, b: 74 }))
+    // #endregion histogram-color
+}
+
+fn legend(sales: [Sale]) -> redplot.Chart {
+    // #region legend
+    redplot.new()
+        .bar(sales, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
+        .legend(true)
+    // #endregion legend
 }
 
 fn number_formats(rides: [Ride]) -> redplot.Chart {
@@ -331,6 +369,8 @@ test "the examples draw without a warning" {
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
         number_marks(sales()),
         reference_numbers(points()), reference_dates(daily),
+        horizontal_color(sales()), range_bar_color(points()), range_band_style(points()), bubble_style(points()), legend(sales()),
+        histogram_color([Ride { km: 1.0, share: .None }, Ride { km: 2.0, share: .None }]),
     ]
     for c in charts { assert c.scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings == [] }
     assert svg_resize(bar_color(sales())).contains("width=\"100%\"")

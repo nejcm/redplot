@@ -17,6 +17,10 @@ It takes one function, which gives the value of a row. The chart does the counti
 | `color` | The colour of the layer, as `.Some(redplot.Rgba { ... })` | the next colour of the style |
 | `horizontal` | Runs the values down the left side; the first layer decides for the whole chart | `false` |
 
+A colour of your own:
+
+<<< ../../demo/src/docs.blood#histogram-color
+
 ## Bins
 
 - A bin includes its lower edge but not its upper one, so 30 belongs to `30 to 35`, not to `25 to 30`.
@@ -44,3 +48,7 @@ Values are numbers. To count the rows of each day, draw [bars](./bar) and let ev
 
 - `bin_width` is set if the chart will be compared with another, or drawn again with new data. Without it, the width can change with the data.
 - The `x_axis` title says what is measured, with its unit.
+
+## Reference
+
+API: [`Chart.histogram`](../api/redplot#chart-histogram). Colours, line width and corners for the whole chart are in [Themes](../guides/themes).
