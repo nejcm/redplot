@@ -1,6 +1,6 @@
 # API: redplot.ui
 
-Draws a `redplot.Chart` live in a [Blood UI](https://github.com/anomalyco/blood/blob/v0.0.25/pkg/ui/README.md) window. `ui.` in the signatures is Blood's own package. For the chart itself, see [redplot](./redplot).
+Draws a `redplot.Chart` live in a [Blood UI](https://github.com/anomalyco/blood/blob/v0.0.27/pkg/ui/README.md) window. `ui.` in the signatures is Blood's own package. For the chart itself, see [redplot](./redplot).
 
 ## Preparing
 

@@ -4,7 +4,7 @@ This page takes you from an empty app to a chart saved as SVG, and then to a liv
 
 ## Install
 
-redplot 0.9 needs [Blood](https://github.com/anomalyco/blood#get-started) **0.0.25**. Make an app:
+redplot 0.9 needs [Blood](https://github.com/anomalyco/blood#get-started) **0.0.25** or **0.0.27**. Make an app:
 
 ```sh
 blood new charts
@@ -21,7 +21,7 @@ Then fetch them:
 blood pkg lock
 ```
 
-If your app has a `workspace.blood`, put the `toolchain` line there instead. If dependency resolution fails, check the tag, then check that `blood --version` reports 0.0.25.
+If your app has a `workspace.blood`, put the `toolchain` line there instead. If dependency resolution fails, check the tag, then check that `blood --version` reports 0.0.27.
 
 ## Your first SVG chart
 
@@ -45,7 +45,7 @@ Open `chart.svg` in a browser. What the parts do:
 
 On **macOS** you need the Xcode Command Line Tools, 16.3 or newer.
 
-On **Linux** you need `wgpu-native` v29 and the other packages in [Blood UI's list](https://github.com/anomalyco/blood/blob/v0.0.25/pkg/ui/README.md). Without them the program builds, but exits with status 2 instead of opening a window.
+On **Linux** you need `wgpu-native` v29 and the other packages in [Blood UI's list](https://github.com/anomalyco/blood/blob/v0.0.27/pkg/ui/README.md). Without them the program builds, but exits with status 2 instead of opening a window.
 
 Add `live.blood` beside `main.blood`, then build and run it:
 

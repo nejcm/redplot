@@ -10,7 +10,7 @@ scripts/blood pkg fetch
 scripts/blood check && scripts/blood test
 ```
 
-The installer puts Blood 0.0.25 inside the clone. Use `scripts/blood` so the compiler matches `workspace.blood`. For live rendering on Linux, run `scripts/install-wgpu.sh` in the clone first. To work on the site, run `npm ci` and then `npm run dev` in `docs/`.
+The installer puts Blood 0.0.27 inside the clone. Use `scripts/blood` so the compiler matches `workspace.blood`. For live rendering on Linux, run `scripts/install-wgpu.sh` in the clone first. To work on the site, run `npm ci` and then `npm run dev` in `docs/`.
 
 ## Find your way around
 

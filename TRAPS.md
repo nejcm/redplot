@@ -2,18 +2,16 @@
 
 Things that went wrong in this repository and that neither the compiler nor the code tells you. What `scripts/blood guide traps`, `language` and `ownership` already say is not repeated here. Delete a line when it is no longer true.
 
-## Blood 0.0.25
+## Blood 0.0.27
 
 - `.{}` is refused as the default of a generic struct. Use a helper, as in `o: redplot.Opts<T> = opts()`.
 - A tuple is refused as the default of a field. Use two fields.
 - A struct that callers fill in, such as `Axis`, cannot have a `priv` field: they could no longer build it.
 - The closures that callers put into `Opts`, such as `by` and `error_bar`, are stored, so they cannot use outside variables. Say so in the docs of any new one.
 - A call with labelled options takes no closure after its brackets. Put the closure inside, before the labels: `g(1, { x => x }, n: 2)`.
-- `.count()` on `chars()` or a view fails with a message about the number of arguments. Count in a loop.
 - `==` works on tuples of up to four. Nest longer ones.
 - `let .Some(n) = … else` does not work on functions that fail, such as `parse_f64` and `split_once`. Use `?` in a test and `?? fallback` in code.
 - A list bound with `let` is an array. Write `let v: Vec<u64> = …` when a function wants a `Vec`.
-- A `test` cannot have `needs`.
 - All files of a package's namespace share their names, tests too. Look for a test helper in the other `*_tests.blood` files before you write one.
 - A failed `blood build` leaves the old program in place. Read its output before you run the result.
 - Run `blood check` and `blood test` one after the other. At the same time in one checkout, one can stop the other.
