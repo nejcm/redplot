@@ -2,17 +2,25 @@ namespace demo.hover
 
 test "shapes written alone are the ones inside the picture" {
     let s = demo.gallery.bar().scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light(), redplot.estimate)
-    let page = s.clone()
-    let shapes = shapes_svg(mut page, s.shapes)
+    let blank = redplot.new().scene(s.w, s.h, redplot.light(), redplot.estimate)
+    let shapes = shapes_svg(mut blank, s.shapes)
     assert shapes.starts_with("<line ") || shapes.starts_with("<rect ") || shapes.starts_with("<text ")
     assert s.svg().ends_with("$shapes</svg>\n")
-    assert shapes_svg(mut page, []) == ""
+    assert shapes_svg(mut blank, []) == ""
 }
 
-test "a table holds the arrows, the tooltip and the lines that change" {
-    let t = table(demo.gallery.bar().scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light(), redplot.estimate))
-    assert t.start == [7, 0, 0, 7]
-    assert t.picks[0].under == "" && t.picks[0].changed.len() == 8
-    assert t.picks[0].changed.any({ l => l.svg.contains(">Jan</text>") && l.svg.contains("font-weight") })
-    assert t.picks[0].over.contains(">Jan</text>")
+test "expected hover carries the tooltip and the changed elements, including neon" {
+    let s = demo.gallery.bar().scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.light(), redplot.estimate)
+    let blank = redplot.new().scene(s.w, s.h, redplot.light(), redplot.estimate)
+    let base = svg_elements(s.svg())
+    let seen: Vec<redplot.Selection> = []
+    let (words, json) = expected(s, mut blank, base.view_of(), s.step(.None, .Right), mut seen)
+    assert words.starts_with("Jan:")
+    assert json.contains(">Jan</text>") && json.contains("font-weight")
+    let (_, repeat) = expected(s, mut blank, base.view_of(), s.step(.None, .Right), mut seen)
+    assert repeat == ""
+
+    let neon = demo.gallery.bar_stacked().scene(demo.gallery.WIDTH, demo.gallery.HEIGHT, redplot.neon(), redplot.estimate)
+    let neon_elems = svg_elements(neon.svg())
+    assert neon_elems[0].starts_with("<rect ") && !neon_elems.any({ e => e.starts_with("<filter") || e.starts_with("<g ") })
 }

@@ -35,7 +35,6 @@ Things that went wrong in this repository and that neither the compiler nor the 
 
 ## SVG
 
-- `docs/.vitepress/theme/live.js` finds shapes by their line in the SVG. Keep one shape to a line, and write definitions right before their first use, never at the top.
 - A blur needs `filterUnits="userSpaceOnUse"` with the picture's size. Otherwise a level line vanishes, because its box has no height.
 
 ## Live charts

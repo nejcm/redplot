@@ -66,6 +66,7 @@ test "shape numbers in hover data match the elements written by the SVG writer, 
 
         let raw = std.bytes.of_str(html_json(html))
         let root = std.json.Cursor.new(raw.view_of())
+        assert root.field("every")?.as_u64()? == 2
         let paler = root.field("paler")?
         let pale_count: u64 = 0
         while paler.next_elem()? is .Some(item) {
@@ -148,14 +149,16 @@ test "empty charts stay plain pictures and pictures over 16,384 px explain why t
     }
 }
 
-test "every one of 365 bars is reachable in the hit map at 640 x 320 and at a wide size" {
-    let rows: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 90 + 10).to_f64() } for i in 0u64..365]
+test "every bar is reachable in the hit map on narrow, wide and horizontal charts" {
+    let n: u64 = 80
+    let rows: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 90 + 10).to_f64() } for i in 0u64..n]
     let up = redplot.new().bar(rows, { r => r.x }, { r => r.y }, name: "Daily")
     let flat = redplot.new().bar(rows, { r => r.x }, { r => r.y }, name: "Daily", horizontal: true)
-    let cases: Vec<(redplot.Chart, f64, f64)> = [(up.clone(), 640.0, 320.0), (move up, 1920.0, 1080.0), (move flat, 1920.0, 1080.0)]
-    for (bars, w, h) in cases {
+    let cases: Vec<(redplot.Chart, f64, f64, u64)> = [(up.clone(), 180.0, 80.0, 1), (move up, 440.0, 80.0, 2), (move flat, 440.0, 180.0, 1)]
+    for (bars, w, h, want_every) in cases {
         let raw = std.bytes.of_str(html_json(bars.html(w, h, light())))
-        let map = std.json.Cursor.new(raw.view_of()).field("map")?
+        let root = std.json.Cursor.new(raw.view_of())
+        let map = root.field("map")?
         let seen: Set<u64> = Set.new()
         while map.next_elem()? is .Some(row) {
             let cur = row
@@ -166,22 +169,28 @@ test "every one of 365 bars is reachable in the hit map at 640 x 320 and at a wi
                 let _ = cur.next_elem()?
             }
         }
-        assert seen.len() == 365
+        assert seen.len() == n
+        assert root.field("every")?.as_u64()? == want_every
     }
 }
 
 test "charts up to 2,000 reachable values keep tooltips and charts above 2,000 explain why they omit them" {
-    // 40 x 50 = 2,000 cells: at the limit, 2 px hit map with tooltips.
+    // 5 x 400 = 2,000 cells: at the limit, 2 px hit map with tooltips.
     let at_limit: Vec<(str, str, f64)> = []
-    for y in 0u64..40 { for x in 0u64..50 { at_limit.push(("c$x", "r$y", (x + y).to_f64())) } }
-    let ok = redplot.new().heatmap(at_limit, { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 }).html(640.0, 320.0, light())
+    for y in 0u64..5 { for x in 0u64..400 { at_limit.push(("c$x", "r$y", (x + y).to_f64())) } }
+    let ok = redplot.new().heatmap(at_limit, { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 }).html(1500.0, 90.0, light())
     assert ok.contains("<script type=\"application/json\">") && !ok.contains("<!--")
     let ok_raw = std.bytes.of_str(html_json(ok))
-    assert std.json.Cursor.new(ok_raw.view_of()).field("every")?.as_u64()? == 2
+    let ok_root = std.json.Cursor.new(ok_raw.view_of())
+    assert ok_root.field("every")?.as_u64()? == 2
+    let ok_picks = ok_root.field("picks")?
+    let ok_count: u64 = 0
+    while ok_picks.next_elem()? is .Some(_) { ok_count += 1 }
+    assert ok_count == 2000
 
-    // 2,500-point line: above 2,000 rows, but fewer than 2,000 reachable pixels -> 4 px hit map with tooltips.
-    let many_pts: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 17).to_f64() } for i in 0u64..2500]
-    let line_html = redplot.new().line(many_pts, { r => r.x }, { r => r.y }).html(640.0, 320.0, light())
+    // 2,100-point line: above 2,000 rows, but fewer than 2,000 reachable pixels -> 4 px hit map with tooltips.
+    let many_pts: Vec<Dot> = [Dot { x: i.to_f64(), y: (i % 17).to_f64() } for i in 0u64..2100]
+    let line_html = redplot.new().line(many_pts, { r => r.x }, { r => r.y }).html(320.0, 160.0, light())
     assert line_html.contains("<script type=\"application/json\">") && !line_html.contains("<!--")
     let line_raw = std.bytes.of_str(html_json(line_html))
     let line_root = std.json.Cursor.new(line_raw.view_of())
@@ -194,12 +203,12 @@ test "charts up to 2,000 reachable values keep tooltips and charts above 2,000 e
     }
     assert start_count == 4
 
-    // 50 x 50 = 2,500 cells: above 2,000 reachable values -> plain picture with a comment explaining why.
+    // 41 x 50 = 2,050 cells: above 2,000 reachable values -> plain picture with a comment explaining why.
     let over: Vec<(str, str, f64)> = []
-    for y in 0u64..50 { for x in 0u64..50 { over.push(("c$x", "r$y", (x + y).to_f64())) } }
+    for y in 0u64..41 { for x in 0u64..50 { over.push(("c$x", "r$y", (x + y).to_f64())) } }
     let big = redplot.new().heatmap(over, { r => r.0.clone() }, { r => r.1.clone() }, { r => r.2 })
-    let big_html = big.html(640.0, 320.0, light())
-    assert html_svg(big_html) == big.svg(640.0, 320.0, light())
+    let big_html = big.html(300.0, 240.0, light())
+    assert html_svg(big_html) == big.svg(300.0, 240.0, light())
     assert !big_html.contains("<script")
     assert big_html.contains("<!-- redplot: no tooltips (more than 2,000 hoverable values) -->")
 }

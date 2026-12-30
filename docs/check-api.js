@@ -1,4 +1,4 @@
-// Fails when the API reference and the public declarations in core and ui differ, options and variants included, or when a page asks for a picture, hover table or #region that does not exist.
+// Fails when the API reference and the public declarations in core and ui differ, options and variants included, or when a page asks for a picture, chart HTML or #region that does not exist.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 const here = (path) => new URL(path, import.meta.url)
@@ -41,13 +41,14 @@ for (const [name, source] of [['redplot', '../core/src/'], ['redplot-ui', '../ui
   if (code.size === 0) { failed = true; console.error(`${source}: no public declarations found`) }
   console.log(`docs/api/${name}.md: ${code.size} public declarations checked`)
 }
-// VitePress builds without a missing picture or table, and shows the whole file for a missing region.
+// VitePress builds without a missing picture or HTML, and shows the whole file for a missing region.
+if (!existsSync(here('../gallery/redplot.js'))) { failed = true; console.error('gallery/redplot.js does not exist') }
 const pages = readdirSync(here('.'), { recursive: true }).filter((f) => f.endsWith('.md') && !/node_modules|\.vitepress/.test(f))
 for (const page of pages) {
   const text = readFileSync(here(page), 'utf8')
   const miss = (what) => { failed = true; console.error(`docs/${page}: ${what} does not exist`) }
   for (const [, name] of text.matchAll(/<Chart [^>]*?\bname="(.*?)"/g))
-    for (const file of [`gallery/${name}.svg`, `gallery/${name}-dark.svg`, `gallery/${name}.json`, `gallery/${name}-dark.json`])
+    for (const file of [`gallery/${name}.svg`, `gallery/${name}-dark.svg`, `gallery/${name}.html`, `gallery/${name}-dark.html`])
       if (!existsSync(here(`../${file}`))) miss(file)
   for (const [, file, region] of text.matchAll(/^(?:<<< |<!--@include: )([^#\s]+)#(\w+(?:-\w+)*)/gm)) {
     const url = new URL(file, here(page))

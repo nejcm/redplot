@@ -2,7 +2,7 @@
 
 Every chart starts with `redplot.new()`. Each method below adds one or more layers, and [layers can share a chart](./combined).
 
-The charts on these pages answer the pointer and, after Tab or a click, the arrow keys. The line below a chart shows what `.Click` would give your app.
+The charts on these pages answer the pointer and, after Tab or a click, the arrow keys.
 
 Not sure which to use? See [Which chart?](../guides/choosing-a-chart).
 

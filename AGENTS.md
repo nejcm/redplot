@@ -34,7 +34,7 @@ Read [TRAPS.md](TRAPS.md) before you change a `.blood` file. It lists what went 
 - Every colour, width, size and distance of a chart's look belongs in `core/src/style.blood`.
 - SVG and live charts must look the same, apart from the differences `scripts/look.sh` describes. Blood UI paints and blends differently, so read the comments in `ui/src/live.blood` before changing how shapes are drawn or ordered. `scripts/look.sh --against <commit>` lists the live pictures your change moved.
 - A chart never fails on bad data. It skips the value and adds a text to `warnings`.
-- `gallery/` (pictures and hover tables) is generated. Never edit it by hand, and accept new pictures only after you looked at them. A picture that changed without being meant to is a bug.
+- `gallery/` (pictures, interactive HTML and `redplot.js`) is generated. Never edit it by hand, and accept new pictures only after you looked at them. A picture that changed without being meant to is a bug.
 - `scripts/check-maths.py` follows the rules in `docs/charts/`, never the library's code. Keep it independent.
 - Where a docs page includes a `#region`, its code lives in `demo/`, `candle/` or the README and is compiled. Change it there, and prefer this over typing code into a page.
 - A change that users notice needs its page in `docs/` and, for a public declaration, `docs/api/`.
@@ -49,7 +49,7 @@ Run only the checks your change can affect. Those must pass before you call it d
 
 - Changed `.blood` files: `scripts/blood check`, then `scripts/blood test` with those files, such as `scripts/blood test core/src/pie.blood`. That runs their tests and those of their direct callers. A file that no test reaches exits 2 (`no matching tests`) when it is the only one.
 - Run the whole suite (`scripts/blood test` alone, or `--all-reaching`, which is nearly all of it) only after changing a `package.blood`, `workspace.blood`, the lock file or Blood itself. Otherwise it is the `Checks` workflow's job.
-- Changed `core/`, `candle/`, `demo/`, `gallery/` or `docs/.vitepress/theme/live.js`: `scripts/snapshots.sh`. After looking at `build/snapshots`: `--accept`.
+- Changed `core/`, `candle/`, `demo/` or `gallery/`: `scripts/snapshots.sh`. After looking at `build/snapshots`: `--accept`.
 - Changed `core/`, `candle/`, `demo/src/maths.blood` or a rule in `docs/charts/` or `docs/guides/`: `python3 scripts/check-maths.py`.
 - Changed a public declaration, a `#region` or anything in `docs/`: `node docs/check-api.js`.
 - Changed `ui/` or the look: also `scripts/look.sh`, then look at `build/look/index.html`.

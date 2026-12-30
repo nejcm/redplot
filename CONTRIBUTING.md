@@ -18,7 +18,7 @@ The installer puts Blood 0.0.27 inside the clone. Use `scripts/blood` so the com
 - [ui/](ui/) draws the same scene in Blood UI and sends events for selections, clicks and size changes.
 - [candle/](candle/) shows how to build a candlestick layer with the public API.
 - [demo/](demo/) holds chart examples, gallery generators and benchmarks.
-- [docs/](docs/) holds the site, and [gallery/](gallery/) holds generated SVGs and hover tables.
+- [docs/](docs/) holds the site, and [gallery/](gallery/) holds generated SVGs, chart HTML and `redplot.js`.
 
 See [project conventions](AGENTS.md) and [Blood pitfalls](TRAPS.md) when editing the library.
 
@@ -37,7 +37,7 @@ A custom chart can start with the [candlestick example](docs/guides/custom-layer
 | Drawing or hover speed | `scripts/bench.sh` with other work stopped |
 | README example or the API it uses | `scripts/install-check.sh` once the code it installs is committed |
 
-`scripts/snapshots.sh` needs Node. It compares gallery pictures and hover tables and checks the site's hover script against the library. Inspect `build/snapshots` before running it with `--accept` to update the gallery. Leave the generated files to the script. The Python check independently works out groups, stacks, shares, histograms, pies, bubbles, heatmaps, range bands, box plots, log axes and reference lines.
+`scripts/snapshots.sh` needs Node. It compares the gallery files and checks `redplot.script()` against the library. Inspect `build/snapshots` before running it with `--accept` to update the gallery. Leave the generated files to the script. The Python check independently works out groups, stacks, shares, histograms, pies, bubbles, heatmaps, range bands, box plots, log axes and reference lines.
 
 `scripts/look.sh` draws every chart in memory, for both SVG and Blood UI. Use `--against <commit>` to list live pictures that differ. On Linux, set up wgpu first. The README’s light and dark tooltip PNGs come from the `bar-line` chart at 640 × 320, scale 1, with a pointer move to (300, 150) in the headless `build/shots` program built by that script.
 

@@ -13,7 +13,7 @@ A chart gets the keys when it is clicked or reached with Tab.
 
 <Chart name="bar-line" alt="Bars of monthly revenue with a line for the goal" />
 
-Click the chart above or reach it with Tab to try the keys. They work the same as in an app, except that a click here also selects the value.
+Click the chart above or reach it with Tab to try the keys. The arrows and Escape work the same as in an app, and a click here also selects the value.
 
 - In a horizontal chart the arrows swap: Up and Down go from bar to bar.
 - In a [group or stack](../charts/bar#groups-and-stacks), Up and Down go through the bars or parts at the same x, in order of their ends.

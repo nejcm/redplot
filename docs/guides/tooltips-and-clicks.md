@@ -57,8 +57,6 @@ If an update removes the picked series, the same point in the series that takes 
 
 <Chart name="bar-stacked" alt="Monthly revenue of four shops on top of each other, with a line for the plan" />
 
-Click a bar or the plan line above to try it: `layer` and `row` in the line below the chart are `sel.layer` and `rows`.
-
 With [`by`](../charts/combined#one-table-many-series), every name is a layer and counts in `sel.layer`. In a [pie or donut](../charts/pie), `sel.layer` counts slices in the same way. The row numbers are still those of your one table.
 
 One part of a [group or stack](../charts/bar#groups-and-stacks) or one slice of a [pie](../charts/pie) can hold several rows. The tooltip then shows their sum, and `rows` gives all of their numbers, so go through the list instead of taking the first. The same goes for a bin of a [histogram](../charts/histogram), whose rows are all those it counts, and for a box of a [box plot](../charts/box-plot), whose rows include its outliers (while an outlier gives only its own row).

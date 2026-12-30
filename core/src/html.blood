@@ -58,8 +58,14 @@ priv fn push_shape(mut out: str, day: redplot.Shape, night: Option<redplot.Shape
     let (line, defs): (str, Set<str>) = ("", Set.new())
     let names = if night is .Some(n) { class_of(day, n, mut rules) } else { "" }
     let (moved, said) = match day {
-        .Rect { x, y, w, h, fill, radius, border, border_ink } => (redplot.Shape.Rect { x: x - dx, y: y - dy, w, h, fill, radius, border, border_ink }, "")
-        .Text { x, y, text, size, bold, ink, align } => (redplot.Shape.Text { x: x - dx, y: y - dy, text: "", size, bold, ink, align }, text.clone())
+        .Rect { x, y, w, h, fill, radius, border, border_ink } => {
+            let half = std.f64.max(std.f64.min(border, std.f64.min(w, h) / 2.0), 0.0) / 2.0
+            (redplot.Shape.Rect { x: cent(x + half) - half - dx, y: cent(y + half) - half - dy, w, h, fill, radius, border, border_ink }, "")
+        }
+        .Text { x, y, text, size, bold, ink, align } => {
+            let base = size * style.baseline
+            (redplot.Shape.Text { x: cent(x) - dx, y: cent(y + base) - base - dy, text: "", size, bold, ink, align }, text.clone())
+        }
         _ => (day.clone(), "")
     }
     add_shape(mut line, moved, style, mut defs, names)

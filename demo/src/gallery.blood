@@ -591,12 +591,16 @@ test "neon adds no warnings to the gallery" {
     }
 }
 
-/// Prints the charts, hover tables, adaptive SVGs and neon charts for `scripts/snapshots.sh`.
+/// Prints the charts, their HTML, `redplot.js`, adaptive SVGs and neon charts for `scripts/snapshots.sh`.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    for (name, s) in demo.hover.scenes() {
-        std.sys.Stdio.write_out("==> $name.svg\n${s.svg()}==> $name.json\n${demo.hover.table_json(s)}")?
+    let light = redplot.light()
+    let dark = redplot.dark()
+    for (name, chart) in charts() {
+        std.sys.Stdio.write_out("==> $name.svg\n${chart.svg(WIDTH, HEIGHT, light)}==> $name.html\n${chart.html(WIDTH, HEIGHT, light)}")?
+        std.sys.Stdio.write_out("==> $name-dark.svg\n${chart.svg(WIDTH, HEIGHT, dark)}==> $name-dark.html\n${chart.html(WIDTH, HEIGHT, dark)}")?
     }
-    std.sys.Stdio.write_out("==> bar-line-auto.svg\n${bar_line().svg(WIDTH, HEIGHT, redplot.light(), dark: .Some(redplot.dark()))}")?
+    std.sys.Stdio.write_out("==> redplot.js\n${redplot.script()}")?
+    std.sys.Stdio.write_out("==> bar-line-auto.svg\n${bar_line().svg(WIDTH, HEIGHT, light, dark: .Some(dark))}")?
     for (name, chart) in neon_charts() {
         std.sys.Stdio.write_out("==> neon-$name.svg\n${chart.svg(WIDTH, HEIGHT, redplot.neon())}")?
     }
