@@ -33,6 +33,7 @@ Values are numbers. To count the rows of each day, draw [bars](./bar) and let ev
 
 ## Good to know
 
+- [`.bar_values()`](./bar#values-on-bars) writes the count beyond the end of each bar.
 - The tooltip shows the edges of the bin and its count. A [click](../guides/tooltips-and-clicks#clicks) gives all of its rows.
 - A row without a value is not counted. The same goes for NaN and infinite values, with a warning.
 - The axis of the values is `x_axis`, and that of the counts `y_axis`.

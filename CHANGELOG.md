@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 (not released yet)
+
+### New
+
+- `Chart.bar_values()` writes the value of each bar at its end. In a stack, each part shows its value and the total stands beyond it. Choose `stacks: .Parts` or `stacks: .Totals` for just one of the two. Without room, the chart shows none and says so in `warnings`.
+
 ## 0.7.0 (not released yet)
 
 ### New

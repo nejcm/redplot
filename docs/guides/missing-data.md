@@ -34,7 +34,7 @@ The scene, which is the chart laid out in pixels, lists everything that redplot 
 
 For a live chart, the same list is in `live.scene().warnings`.
 
-Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `numbers`, `y_line`, `y_band`, `x_line`, `x_band`, `pie`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
+Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `numbers`, `y_line`, `y_band`, `x_line`, `x_band`, `bar values`, `pie`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
 
 | Warning | What to do |
 |---|---|
@@ -64,6 +64,9 @@ Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`
 | `its lines, areas and bars are left out, because box plots only have boxes and dots` | Put lines, areas and bars in a separate layer from `Mark.quartiles` |
 | `place ignored, because its bars do not start at zero`, `because its bars have their own width`, or another reason | Leave `place` out of this [custom layer](./custom-layers#place) |
 | `stacked like the first stacked layer` | Use `.Stacked` or `.Percent` for all layers, not both |
+| `bar values: ignored, because the chart has no bars` | Leave out [`.bar_values()`](../charts/bar#values-on-bars) |
+| `bar values: left out, because there is no room for them` | Make the chart larger or shorten the numbers with `format: .Compact` or fewer `decimals` on `y_axis` |
+| `bar values: left out, because bars lie over each other` | Put the bars [side by side](../charts/bar#side-by-side) or give them different x values |
 | `drawn solid, because it is too long for dashes` | Nothing, or set `dash: .Solid` |
 | `min ignored, because there are values below it` | Filter your rows to show fewer: an axis always has room for every value, and for zero under bars and areas |
 | `max ignored, because there are values above it` | The same |

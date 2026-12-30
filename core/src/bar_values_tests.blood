@@ -96,6 +96,15 @@ test "a chart whose values have no room looks as without the switch, names inclu
     assert over.svg() == prepared(named_pair(.Overlaid, 40.0, 40.0)).svg()
 }
 
+test "a zero that would lie on another bar has no room even though the bars do not overlap" {
+    let c = redplot.new().legend(false)
+        .bar([0.0f64], { _ => "A" }, { v => v })
+        .bar([40.0f64], { _ => "A" }, { v => v })
+    let s = prepared(c.clone().bar_values())
+    assert s.warnings == ["bar values: left out, because there is no room for them"]
+    assert s.svg() == prepared(c).svg()
+}
+
 test "a custom box uses its target, skips a list of values and ignores a candle's body" {
     let a = At.new(Pos.cat("A", 0.0), Pos.num(40.0))
     let b = At.new(Pos.cat("B", 0.0), Pos.num(30.0))

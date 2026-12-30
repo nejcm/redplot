@@ -69,7 +69,7 @@ Equal steps along a logarithmic axis multiply the value by the same factor, so t
 
 ## Numbers
 
-`format`, `prefix`, `suffix` and `decimals` shape an axis's labels, its values in tooltips and its ends in the description:
+`format`, `prefix`, `suffix` and `decimals` shape an axis's labels, its values in tooltips and its ends in the description. The y axis also sets the format of [values on bars](../charts/bar#values-on-bars). In a [100% stack](../charts/bar#shares-of-100), these options apply to the amounts in the tooltip. The bars and the axis show shares.
 
 <<< ../../demo/src/docs.blood#number-formats
 
@@ -84,9 +84,9 @@ Equal steps along a logarithmic axis multiply the value by the same factor, so t
 | `prefix: "$", format: .Compact, decimals: .Some(1)` | $0.3 | $1.5k | -$40.0 |
 | `format: .Percent, decimals: .Some(1)` | 25.0% | 150,000.0% | -4000.0% |
 
-- Numbers from five digits on get a thousands mark (`12,345`), while four-digit numbers stay together so years read `2026`. On an x or y axis where any label has one, four-digit labels, tooltips, description ends and reference words for that axis get one too (`$2,469.14` beside `$2,000.00`); a heatmap's cells and colour strip can mix both styles, and a bubble chart's example circles can read `2,000` where the tooltip reads `1500`.
+- Numbers from five digits on get a thousands mark (`12,345`), while four-digit numbers stay together so years read `2026`. On an x or y axis where any label has one, four-digit labels, values on bars, tooltips, description ends and reference words for that axis get one too (`$2,469.14` beside `$2,000.00`); a heatmap's cells and colour strip can mix both styles, and a bubble chart's example circles can read `2,000` where the tooltip reads `1500`.
 - `.Compact` uses k, M, B and T for thousands, millions, billions and trillions. From 1000 trillion on, it writes numbers as without a format.
-- `format` never rounds: 1234567 reads 1.234567M. `decimals` does, up to 10 (numbers from 10<sup>15</sup> on and scientific labels stay as they are), rounding tooltips once from the full value, but never an axis label: first the step becomes wider, and if no wider step leaves at least two labels (for example with fixed `min` and `max`, or on a log axis), the labels keep the decimals they need with a [warning](./missing-data#warnings). Labels under bars on a number axis stand at the bars, so there the step does not widen. The ends of a heatmap's colour strip are rounded too, without a warning.
+- `format` never rounds: 1234567 reads 1.234567M. `decimals` does, up to 10 (numbers from 10<sup>15</sup> on and scientific labels stay as they are), rounding values in tooltips and on bars once from the full value, but never an axis label: first the step becomes wider, and if no wider step leaves at least two labels (for example with fixed `min` and `max`, or on a log axis), the labels keep the decimals they need with a [warning](./missing-data#warnings). Labels under bars on a number axis stand at the bars, so there the step does not widen. The ends of a heatmap's colour strip are rounded too, without a warning.
 - On a linear x axis with at least two whole numbers and no fractions, when `decimals` is not set and `format` is not `.Percent`, ticks stay on whole numbers (`2018 2019 2020`, not `2018.5`). Set `decimals: .Some(1)` to bring halves back.
 - A category or time axis has no numbers, so it ignores all four with a [warning](./missing-data#warnings).
 

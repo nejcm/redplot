@@ -12,6 +12,8 @@ Give `error_bar` a function that returns `.Some((low, high))` in y-axis units, o
 
 Each error bar runs through the middle of its own bar, even in a group. The line is 1.5 pixels thick. Its caps are 8 pixels wide at most and stay within the bar's width. On horizontal charts the interval runs left to right. The axis includes both ends.
 
+On bars, [`.bar_values()`](./bar#values-on-bars) writes the bar's value beyond the interval.
+
 ## Plus or minus one amount
 
 Subtract the amount from the value for the low end and add it for the high end.

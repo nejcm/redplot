@@ -19,6 +19,7 @@ Add `horizontal: true` to a bar layer. The x values then run down the left side,
 
 ## Good to know
 
+- [`.bar_values()`](./bar#values-on-bars) writes positive values to the right of each bar and negative ones to the left.
 - x and y keep their meaning: x is still the topic and y the number of tickets. So `x_axis` sets the axis on the left, and `y_axis` the one at the bottom.
 - The first layer decides the direction, and later layers follow it. A horizontal layer added to a vertical chart is drawn vertically, with a [warning](../guides/missing-data#warnings).
 - The bars of a group run downwards in the order of the layers, and those of a stack to the right.

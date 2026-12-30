@@ -220,6 +220,16 @@ fn bar_stacked() -> redplot.Chart {
 }
 // #endregion bar-stacked
 
+// #region bar-values
+fn bar_values() -> redplot.Chart {
+    redplot.new()
+        .bar(shop_sales(), { r => r.month.clone() }, { r => r.revenue }, by: { r => r.shop.clone() }, place: .Stacked)
+        .title("Monthly revenue by shop")
+        .y_axis(prefix: "$", format: .Compact)
+        .bar_values()
+}
+// #endregion bar-values
+
 // #region bar-percent
 fn bar_percent() -> redplot.Chart {
     redplot.new()
@@ -520,7 +530,8 @@ fn charts() -> Vec<(str, redplot.Chart)> {
     [
         ("bar", bar()), ("bar-horizontal", bar_horizontal()), ("line", line()), ("area", area()), ("bar-line", bar_line()),
         ("scatter", scatter()), ("gaps", gaps()), ("time", time()), ("many-series", many_series()),
-        ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()), ("area-stacked", area_stacked()),
+        ("bar-grouped", bar_grouped()), ("bar-stacked", bar_stacked()), ("bar-percent", bar_percent()),
+        ("bar-values", bar_values()), ("area-stacked", area_stacked()),
         ("line-step", line_step()), ("histogram", histogram()), ("bar-range", bar_range()), ("waterfall", waterfall()), ("empty", empty()),
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
         ("pie", pie()), ("donut", donut()), ("box-plot", box_plot()), ("box-plot-grouped", box_plot_grouped()),

@@ -68,15 +68,22 @@ With `place: .Percent`, every bar is a stack of the same height, and each part s
 
 ## Values on bars
 
-Call `.bar_values()` once for the whole chart. The numbers use the same format as the tooltip. For shorter numbers, set `decimals` or `format: .Compact` on `y_axis`.
+Call `.bar_values()` once for the whole chart. The numbers use the same format as the tooltip.
+
+<Chart name="bar-values" alt="Revenue inside each shop’s part of a bar, with the monthly total above it" />
+
+<<< ../../demo/src/gallery.blood#bar-values
 
 - A value stands beyond the end of its bar, past the cap of an error bar. Zero goes on the positive side. This also works for groups, horizontal bars and histograms.
 - A range bar shows both ends, once if they are equal. If every bar in the layer starts at zero, only the other end is shown.
-- A stack shows each value inside its part, with separate totals for positive and negative parts. A 100% stack shows signed shares to the nearest tenth of a percent, without totals.
-- Set `stacks: .Parts` to leave out the totals or `stacks: .Totals` to show just the totals. Neither changes a 100% stack or other bars.
-- A part too small for its value stays blank. The series name goes before the first value with room for both. In a group the name stays inside a bar or is left out.
+- With `stacks: .All` (the default), a stack shows each value inside its part and the total beyond the bar. Positive and negative parts have separate totals.
+- Set `stacks: .Parts` for just the parts or `stacks: .Totals` for just the totals. In a small chart, try `.Totals` for a quieter picture when few parts have room for their values.
+- With any of these settings, a 100% stack shows signed shares to the nearest tenth of a percent, without totals. The setting has no effect on other bars.
+- A part too small for its value stays blank. The series name goes before the first value with room for both. With `.Totals`, names stay where they were. In a group the name stays inside a bar or is left out.
 - The axis grows to make room, even past a limit you set. If the bars overlap, a value beyond a bar does not fit, or no value fits at all, the chart leaves out all values and tells you why in `warnings`.
 - A chart with other marks alone warns that it has no bars. An empty chart or a sparkline ignores the call without a warning.
+
+With many bars side by side, the numbers often have too little room. Try `format: .Compact` or fewer `decimals` on `y_axis`.
 
 ## Good to know
 

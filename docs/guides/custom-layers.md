@@ -54,6 +54,8 @@ A target is a place that can be selected, together with the number of its row. A
 
 With `.SharedX`, boxes turn paler when another x is picked, as [bars](./tooltips-and-clicks#what-the-pointer-changes) do, and so do paths that stay at one x, such as the thin line of a candle. With `.Nearest` and `.Inside` nothing turns paler.
 
+For a layer made only of boxes, [`.bar_values()`](../charts/bar#values-on-bars) reads the values from the targets. It skips targets with their own list of numbers.
+
 ## Place
 
 `.place(.Grouped)`, `.Stacked` or `.Percent` puts the layer beside or on top of the [other bars or areas](../charts/bar#groups-and-stacks). It works for two kinds of layers:

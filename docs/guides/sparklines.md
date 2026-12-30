@@ -18,7 +18,7 @@ table img { min-width: 100px }
 
 The file follows the [light or dark setting](./themes#one-svg-for-light-and-dark). Each picture has its own background, so it shows as a box on a coloured or striped row. A missing value leaves a gap.
 
-The goal line stays, as do reference bands. There are no axes, grid, labels, title or legend, even with `.legend(true)`. An empty chart says “No data”. The title and description still reach screen readers.
+The goal line stays, as do reference bands. There are no axes, grid, labels, title or legend, even with `.legend(true)`. Sparklines ignore [`.bar_values()`](../charts/bar#values-on-bars) without a warning. An empty chart says “No data”. The title and description still reach screen readers.
 
 ## Compare rows
 

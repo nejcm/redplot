@@ -37,6 +37,8 @@
 - [Highlighting](./guides/tooltips-and-clicks#highlight-a-series) works only in live charts. Pointing at a legend entry does nothing. The charts on this site do not fade series.
 - [Sparklines](./guides/sparklines) have no tooltip box. Bars and slices still turn paler beside the picked one. Show the picked value beside the chart.
 - Bars and histograms that overlap differ only by colour.
+- A line can run through a [value on a bar](./charts/bar#values-on-bars).
+- A funnel drawn with range bars from `-v/2` to `v/2` shows those two ends instead of the full width `v` with `.bar_values()`.
 - In a heatmap without numbers in its cells, colour only shows values roughly; tooltips show six significant digits, or more when the range is narrow. In black and white, a two-way scale cannot tell positive from negative without cell numbers.
 - In a group or stack with little room, a series' name can be missing on the bars. Then only the order tells them apart without colour: it is the same in the legend, the tooltip, the group and the stack.
 - Dashes and markers repeat after four layers. The built-in styles have six series colours. From the fifth on, some look close to an earlier one for colour-blind readers, such as amber and coral, or teal and pink on a dark page. A pie skips the first colour when it repeats the list, unless the list has only one colour.
@@ -45,7 +47,7 @@
 - A pie slice thinner than the gap beside it disappears, while staying in the legend, tooltips and keyboard navigation.
 - A line that needs more than about 1,500 dashes is drawn solid, with a warning.
 - A title wider than the chart is cut off in an SVG. A live chart ends it with `…`.
-- SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. In live charts, emoji get a little too little space.
+- SVG files and all tooltips use estimated text widths, so the space around their texts can be a little too large or too small. A live chart measures its text. A series name may fit in one picture and not the other, and the two can differ on whether any bar values fit at all. In live charts, emoji get a little too little space.
 - Translucent areas over other shapes look different in SVG and in live charts.
 - In a narrow chart, a long value can make the tooltip wider than the chart, which cuts off its right side.
 

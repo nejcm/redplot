@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Monthly revenue by shop</title>
+<desc>Stacked bar chart. Series: Harbour (5 rows), Station (5 rows), Market (5 rows), Online (5 rows). x axis: Jan to May, y axis: $0 to $5k.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#22201f"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Monthly revenue by shop</text>
+<rect x="12" y="36" width="8" height="8" rx="2" fill="#8f61f0"/>
+<rect x="84.35" y="36" width="8" height="8" rx="2" fill="#e8674a"/>
+<rect x="156.7" y="36" width="8" height="8" rx="2" fill="#1795d0"/>
+<rect x="223" y="36" width="8" height="8" rx="2" fill="#d6559a"/>
+<text x="26" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#98948f">Harbour</text>
+<text x="98.35" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#98948f">Station</text>
+<text x="170.7" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#98948f">Market</text>
+<text x="237" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#98948f">Online</text>
+<rect x="38.15" y="289" width="589.85" height="1" fill="#32302e"/>
+<rect x="38.15" y="244" width="589.85" height="1" fill="#32302e"/>
+<rect x="38.15" y="200" width="589.85" height="1" fill="#32302e"/>
+<rect x="38.15" y="156" width="589.85" height="1" fill="#32302e"/>
+<rect x="38.15" y="112" width="589.85" height="1" fill="#32302e"/>
+<rect x="38.15" y="68" width="589.85" height="1" fill="#32302e"/>
+<text x="30.15" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$0</text>
+<text x="30.15" y="248.75" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$1k</text>
+<text x="30.15" y="204.66" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$2k</text>
+<text x="30.15" y="160.56" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$3k</text>
+<text x="30.15" y="116.47" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$4k</text>
+<text x="30.15" y="72.37" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#98948f">$5k</text>
+<rect x="50.95" y="236.97" width="92.38" height="52.03" rx="5" fill="#8f61f0"/>
+<rect x="168.92" y="234.32" width="92.38" height="54.68" rx="5" fill="#8f61f0"/>
+<rect x="286.89" y="231.23" width="92.38" height="57.77" rx="5" fill="#8f61f0"/>
+<rect x="404.86" y="232.12" width="92.38" height="56.88" rx="5" fill="#8f61f0"/>
+<rect x="522.83" y="226.38" width="92.38" height="62.62" rx="5" fill="#8f61f0"/>
+<rect x="50.95" y="195.52" width="92.38" height="39.45" rx="5" fill="#e8674a"/>
+<rect x="168.92" y="194.41" width="92.38" height="37.91" rx="5" fill="#e8674a"/>
+<rect x="286.89" y="188.02" width="92.38" height="41.21" rx="5" fill="#e8674a"/>
+<rect x="404.86" y="186.48" width="92.38" height="43.64" rx="5" fill="#e8674a"/>
+<rect x="522.83" y="181.85" width="92.38" height="42.54" rx="5" fill="#e8674a"/>
+<rect x="50.95" y="168.62" width="92.38" height="24.9" rx="5" fill="#1795d0"/>
+<rect x="168.92" y="165.53" width="92.38" height="26.88" rx="5" fill="#1795d0"/>
+<rect x="286.89" y="162" width="92.38" height="24.02" rx="5" fill="#1795d0"/>
+<rect x="404.86" y="158.25" width="92.38" height="26.22" rx="5" fill="#1795d0"/>
+<rect x="522.83" y="150.98" width="92.38" height="28.87" rx="5" fill="#1795d0"/>
+<rect x="50.95" y="158.92" width="92.38" height="7.7" rx="3.85" fill="#d6559a"/>
+<rect x="168.92" y="148.33" width="92.38" height="15.2" rx="5" fill="#d6559a"/>
+<rect x="286.89" y="130.25" width="92.38" height="29.75" rx="5" fill="#d6559a"/>
+<rect x="404.86" y="107.1" width="92.38" height="49.15" rx="5" fill="#d6559a"/>
+<rect x="522.83" y="78" width="92.38" height="70.98" rx="5" fill="#d6559a"/>
+<text x="97.14" y="266.83" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.18k</text>
+<text x="215.1" y="265.51" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.24k</text>
+<text x="333.08" y="263.97" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.31k</text>
+<text x="451.04" y="264.41" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.29k</text>
+<text x="569.02" y="261.54" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.42k</text>
+<text x="97.14" y="219.09" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">Station $940</text>
+<text x="215.1" y="217.22" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$905</text>
+<text x="333.08" y="212.48" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$980</text>
+<text x="451.04" y="212.15" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.035k</text>
+<text x="569.02" y="206.96" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.01k</text>
+<text x="97.14" y="184.92" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">Market $610</text>
+<text x="215.1" y="182.82" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$655</text>
+<text x="333.08" y="177.86" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$590</text>
+<text x="451.04" y="175.22" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$640</text>
+<text x="569.02" y="169.26" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$700</text>
+<text x="215.1" y="159.78" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">Online $390</text>
+<text x="333.08" y="148.98" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$720</text>
+<text x="451.04" y="135.53" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.16k</text>
+<text x="569.02" y="117.34" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#111113">$1.655k</text>
+<text x="97.14" y="155.77" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">$2.95k</text>
+<text x="215.11" y="145.18" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">$3.19k</text>
+<text x="333.08" y="127.1" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">$3.6k</text>
+<text x="451.04" y="103.95" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">$4.125k</text>
+<text x="569.02" y="74.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">$4.785k</text>
+<text x="97.14" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Jan</text>
+<text x="215.11" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Feb</text>
+<text x="333.08" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Mar</text>
+<text x="451.04" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">Apr</text>
+<text x="569.02" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#98948f">May</text>
+</svg>
