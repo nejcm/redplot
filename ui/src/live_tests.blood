@@ -699,3 +699,22 @@ test "the neon glow keeps the bubble's bright fill" {
     let live = redplot.ui.prepare(move chart, 640.0, 320.0, redplot.neon(), redplot.ui.estimated())
     assert on_neon(live.drawing.glow[0].ink_a) == [88u8, 59, 15]
 }
+
+test "a sharp bend keeps the inner glow close to the peak" {
+    let rows = [Dot { x: 0.0, y: 0.0 }, Dot { x: 1.0, y: 1.0 }, Dot { x: 2.0, y: 0.0 }]
+    let chart = redplot.new().line(rows, { r => r.x }, { r => r.y }).sparkline()
+    let glow = redplot.ui.prepare(move chart, 108.0, 108.0, redplot.neon(), redplot.ui.estimated()).drawing.glow
+    assert glow.any({ t => pt2(t.c).0 == 54.0 && pt2(t.c).1 > 8.0 && pt2(t.c).1 < 11.0 })
+    assert !glow.any({ t => pt2(t.c).0 == 54.0 && pt2(t.c).1 > 11.0 })
+}
+
+test "a full pie or donut lights its rims without a radial strip at noon" {
+    let rows = [Sale { month: "Only", revenue: 1.0 }]
+    for hole in [0.0f64, 0.5] {
+        let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue }, hole: hole)
+        let glow = redplot.ui.prepare(move chart, 200.0, 200.0, redplot.neon(), redplot.ui.estimated()).drawing.glow
+        assert glow.any({ t => pt2(t.c).0 == 100.0 && pt2(t.c).1 < 4.0 })
+        assert glow.any({ t => pt2(t.c).0 == 100.0 && std.f32.abs(pt2(t.c).1 - 65.0) < 1.0 }) == (hole > 0.0)
+        assert !glow.any({ t => std.f32.abs(pt2(t.a).1 - pt2(t.b).1) > 20.0 })
+    }
+}
