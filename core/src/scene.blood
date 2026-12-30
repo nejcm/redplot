@@ -1450,6 +1450,7 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
         return Scene { from, to: shapes.len(), w, h, shapes: move shapes, warnings: move warnings, title: move title, description: move description, series: move series, plot: move plot, style: style.clone(), columns: move columns }
     }
     let circle = if e.bubbles { std.f64.min(style.bubble_radius, style.bubble_share * std.f64.min(w, h)) } else { 0.0 }
+    if !c.bare && w < MIN_AXIS_WIDTH.to_f64() { warnings.push("charts with axes need at least $MIN_AXIS_WIDTH px of width") }
     let frame = Frame { w, h, head, side: ref_side, row: ref_row, above: move above, below: move below, margins: Margins { top, right, bottom, left } }
     let (plot, x, y, times) = choose_axes(mut e, c, y_ends, style, dates)
     plot.dot = style.bubble_least

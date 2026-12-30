@@ -83,7 +83,7 @@ test "a chart without room for all example circles shows the largest, or none an
     let cases: Vec<(redplot.Chart, f64, f64, Vec<str>, Vec<str>)> = [
         (sized.clone().z_axis(title: "Population"), 640.0, 320.0, ["Population", "20", "200", "1000"], none.clone()),
         (sized.clone().z_axis(title: "Population"), 260.0, 320.0, ["Population", "200", "1000"], none.clone()),
-        (sized.clone().z_axis(title: "Population"), 120.0, 320.0, none.clone(), gone.clone()),
+        (sized.clone().z_axis(title: "Population"), 120.0, 320.0, none.clone(), [NARROW_WARNING, gone[0].clone()]),
         (sized.clone(), 640.0, 100.0, none.clone(), gone.clone()),
         (sized.z_axis(max: .Some(1e9)), 640.0, 320.0, none.clone(), none.clone()),
         (crowded, 640.0, 320.0, none.clone(), gone.clone()),

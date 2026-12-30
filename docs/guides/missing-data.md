@@ -38,10 +38,11 @@ The scene, which is the chart laid out in pixels, lists everything that redplot 
 
 For a live chart, the same list is in `live.scene().warnings`. When you read a warning, start with the layer or setting it names.
 
-Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `numbers`, `y_line`, `y_band`, `x_line`, `x_band`, `bar values`, `pie`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
+Each one, except the one about the chart's width, starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `numbers`, `y_line`, `y_band`, `x_line`, `x_band`, `bar values`, `pie`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
 
 | Warning | What to do |
 |---|---|
+| `charts with axes need at least 230 px of width` | Make the chart wider, or use a [sparkline](./sparklines) |
 | `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing. In a stack, a sum can be too large as well |
 | `skipped 2 that a log axis cannot show, because they are not above zero` | Filter out zero and negative values, or leave `log: true` out |
 | `skipped 2 below zero` | Bubble sizes and pie slices cannot be negative; filter them out or return `.None` |

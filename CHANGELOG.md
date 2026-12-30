@@ -2,6 +2,10 @@
 
 ## 0.10.0 (not released yet)
 
+### Added
+
+- A chart with axes that is narrower than 230 px is still drawn, but `warnings` now says that it needs more width.
+
 ### Fixed
 
 - With scanlines on, bar labels, slice labels and heatmap numbers are heavier and easier to read.
