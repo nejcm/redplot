@@ -418,11 +418,15 @@ priv fn collect(c: redplot.Chart, orig: [u64] = []) -> Extent {
                     }
                     k.unpaired += std.num.max(upper.len(), lower.len()) - paired
                 }
-                .Point { at } => { e.see(mut k, tall, at.x, at.y, at.x, at.y) }
+                .Point { at } => {
+                    e.see(mut k, tall, at.x, at.y, at.x, at.y)
+                    // Beside a box of another layer, the dot takes the place of a box.
+                    if e.ways[i].boxed && fault(at.x, at.y, kind, e.y_kind) == .Fine && place(at.x, e.shift) is .Some(n) { e.bars.push(n) }
+                }
                 .Bubble { at, z } => {
                     e.bubbles = true
                     let neg = z is .Num(n) && usable(n) && n < 0.0
-                    e.see(mut k, tall && z is .Num(n) && usable(n) && n >= 0.0, at.x, at.y, at.x, at.y, !neg || at.x is .Cat { .. })
+                    e.see(mut k, (tall || e.ways[i].boxed) && z is .Num(n) && usable(n) && n >= 0.0, at.x, at.y, at.x, at.y, !neg || at.x is .Cat { .. })
                     e.see_z(mut k, at, z, 0.0)
                 }
                 .Cell { at, z } => {

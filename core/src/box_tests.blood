@@ -221,3 +221,33 @@ test "a line's point inside a bar still wins 1 px beside it when a box plot shar
     // Mon's line point is at (140, 112), inside the bar.
     assert picked(s, 141.0, 112.0) == Selection { layer: 1, target: 0 }
 }
+
+test "a dot of a custom box layer stands at its own x, also without a target" {
+    for x in [2.0f64, 2.5, 1.0] {
+        let marks: Vec<redplot.Mark> = [Mark.quartiles(Pos.num(at), [1.0, 2.0, 3.0, 4.0, 5.0]) for at in [2.0f64, 3.0]]
+        marks.push(Mark.point(At.new(Pos.num(x), Pos.num(9.0))))
+        let s = prepared(redplot.new().add(redplot.layer("", .Nearest, move marks, [])).x_axis(min: .Some(0.0), max: .Some(5.0)))
+        let dot = s.shapes[s.to - 1]
+        assert dot is .Rect { x: left, w, .. } && cents(left + w / 2.0) == cents(px_of(s.plot, Pos.num(x)) ?? 0.0)
+    }
+}
+
+test "a dot without a box and a bubble in a custom box layer stay inside the plot" {
+    let marks: Vec<redplot.Mark> = [Mark.quartiles(Pos.num(at), [1.0, 2.0, 3.0, 4.0, 5.0]) for at in [2.0f64, 3.0]]
+    let beside = redplot.layer("", .Nearest, [Mark.quartiles(Pos.num(at), [1.0, 2.0, 3.0, 4.0, 5.0]) for at in [2.0f64, 3.0]], [])
+    for extra in [Mark.point(At.new(Pos.num(1.0), Pos.num(3.0))), Mark.bubble(At.new(Pos.num(2.0), Pos.num(90.0)), Pos.num(1.0))] {
+        let own = marks.clone()
+        own.push(extra.clone())
+        let s = prepared(redplot.new().add(redplot.layer("", .Nearest, move own, [])).add(beside.clone()))
+        for i in s.from..s.to { if s.shapes[i] is .Rect { x, y, w, h, .. } { assert x >= s.plot.left - SLACK && y >= s.plot.top - SLACK && x + w <= s.plot.left + s.plot.w + SLACK && y + h <= s.plot.top + s.plot.h + SLACK } }
+    }
+}
+
+test "a bar left out of a custom box layer is not drawn as a dot" {
+    let marks: Vec<redplot.Mark> = [Mark.quartiles(Pos.num(2.0), [1.0, 2.0, 3.0, 4.0, 5.0])]
+    let alone = prepared(redplot.new().add(redplot.layer("", .Nearest, marks.clone(), [])))
+    marks.push(Mark.box(Pos.num(2.0), Pos.num(2.0), Pos.num(0.0), Pos.num(5.0)))
+    let s = prepared(redplot.new().add(redplot.layer("", .Nearest, move marks, [])))
+    assert s.warnings.any({ t => t.contains("bars are left out") })
+    assert s.to - s.from == alone.to - alone.from
+}

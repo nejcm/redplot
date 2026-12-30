@@ -95,7 +95,8 @@ priv fn stops_of(c: redplot.Chart, e: Extent) -> Vec<f64> {
                 .Box { x0, .. } => add_stop(e, mut at, x0)
                 .Area { upper, .. } => { for p in upper { add_stop(e, mut at, p.x) } }
                 .Quartiles { x, .. } => add_stop(e, mut at, x)
-                .Path { .. } | .Point { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => {}
+                .Point { at: p } => add_stop(e, mut at, p.x)
+                .Path { .. } | .Bubble { .. } | .Cell { .. } | .Slice { .. } => {}
             }
         }
     }
@@ -157,10 +158,10 @@ priv fn gather(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>, mut edg
 }
 
 // Bars between two values, which are not summed. The nth target at an x belongs to the nth bar there.
-priv fn ranges(e: Extent, l: redplot.Layer, mut index: Vec<Option<u64>>) -> Vec<Part> {
+priv fn ranges(e: Extent, l: redplot.Layer, boxed: bool, mut index: Vec<Option<u64>>) -> Vec<Part> {
     let parts: Vec<Part> = []
     for m in l.marks {
-        if m is .Box { x0, x1, y0, y1 } && std.num.max(fault(x0, y0, e.kind, e.y_kind), fault(x1, y1, e.kind, e.y_kind)) == .Fine && stop_of(e, x0) is .Some(stop) && y0 is .Num(from) && y1 is .Num(to) {
+        if !boxed && m is .Box { x0, x1, y0, y1 } && std.num.max(fault(x0, y0, e.kind, e.y_kind), fault(x1, y1, e.kind, e.y_kind)) == .Fine && stop_of(e, x0) is .Some(stop) && y0 is .Num(from) && y1 is .Num(to) {
             parts.push(Part { stop, value: to, from, to })
         }
         if m is .Quartiles { x, five } && five.all({ v => x_fault(Pos.num(v), e.y_kind) == .Fine }) && stop_of(e, x) is .Some(stop) {
@@ -210,7 +211,7 @@ priv fn arrange(mut e: Extent, c: redplot.Chart, mut skips: Vec<Skips>) {
     for i in 0..c.layers.len() {
         if e.ways[i].place == .Overlaid { continue }
         e.lanes[i].ranged = e.ways[i].place == .Grouped && (e.ways[i].ranged || c.layers[i].targets.any({ t => t.bounds is .Some(_) }))
-        let parts = if e.ways[i].round { slice_of(c.layers[i]) } else if e.lanes[i].ranged { ranges(e, c.layers[i], mut index) } else { gather(e, c.layers[i], mut index, mut edges) }
+        let parts = if e.ways[i].round { slice_of(c.layers[i]) } else if e.lanes[i].ranged { ranges(e, c.layers[i], e.ways[i].boxed, mut index) } else { gather(e, c.layers[i], mut index, mut edges) }
         let before = parts.len()
         parts.retain({ t => usable(t.value) })
         skips[i].bad_value += before - parts.len()
