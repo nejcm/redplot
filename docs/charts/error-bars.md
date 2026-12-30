@@ -2,13 +2,13 @@
 
 An error bar shows an interval around a value. Say in the title or series name what it means, such as a 95% confidence interval or one standard deviation.
 
-## Two ends
-
-Give `error_bar` a function that returns `.Some((low, high))` in y-axis units, or `.None` for a row without an interval. The ends can be different distances from the value.
-
 <Chart name="error-bars" alt="Mean response and one standard deviation for two groups at each dose" />
 
 <<< ../../demo/src/gallery.blood#error-bars
+
+## Options
+
+Give `error_bar` a function that returns `.Some((low, high))` in y-axis units. The ends can be different distances from the value. Return `.None` for a row without an interval. The default is no interval for any row.
 
 Each error bar runs through the middle of its own bar, even in a group. The line is 1.5 pixels thick. Its caps are 8 pixels wide at most and stay within the bar's width. On horizontal charts the interval runs left to right. The axis includes both ends.
 

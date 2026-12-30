@@ -1,6 +1,6 @@
 # AGENTS.md
 
-redplot is a charts library written in [Blood](https://github.com/anomalyco/blood). [README.md](README.md) shows how it is used and how to set up a clone. `docs/` is the source of the documentation site.
+redplot is a charts library written in [Blood](https://github.com/anomalyco/blood). [README.md](README.md) shows how it is used. [CONTRIBUTING.md](CONTRIBUTING.md) covers clone setup. `docs/` is the source of the documentation site.
 
 - `core/`: the package `redplot`. A `Chart` holds layers of marks in data values. `Chart.scene` lays it out as a `Scene` of shapes in pixels, which `Scene.svg` writes as text.
 - `ui/`: the package `redplot.ui`. It draws the same `Scene` live in a Blood UI window, with tooltips, clicks and keys.

@@ -2,7 +2,7 @@
 
 `.histogram` counts how many rows have a value in each of a series of equal ranges, called bins. It shows how values are spread.
 
-<Chart name="histogram" alt="A histogram of rides by duration, most of them between 30 and 40 minutes" />
+<Chart name="histogram" alt="A histogram of ride duration, with the busiest bin from 30 to 35 minutes" />
 
 <<< ../../demo/src/gallery.blood#histogram
 
@@ -23,7 +23,7 @@ It takes one function, which gives the value of a row. The chart does the counti
 - Edges are multiples of the width, so the bins of two histograms with the same `bin_width` line up.
 - Without a `bin_width`, bins of whole numbers are at least 1 wide.
 - A bin without rows is not drawn, and cannot be selected.
-- A `bin_width` that is not a positive number, makes more than 10,000 bins, or is too small or too large for the values is ignored with a [warning](../guides/missing-data#warnings).
+- Leave `bin_width` out or use `0.0` to let the chart choose. A nonzero width that is negative or unusable, makes more than 10,000 bins, or is too small or too large for the values is ignored with a [warning](../guides/missing-data#warnings).
 
 ## Dates
 

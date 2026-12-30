@@ -2,6 +2,10 @@
 
 ## 0.9.0 (not released yet)
 
+### Changed
+
+- The README is a short introduction, and `CONTRIBUTING.md` covers setup, checks and releases. The docs have a guide for putting an SVG on a page and more chart examples.
+
 ### Fixed
 
 - Gaps narrow on both sides of a thin pie or donut slice so its colour shows.

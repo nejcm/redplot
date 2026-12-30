@@ -8,9 +8,13 @@
 
 Each slice's angle is its share of the total. Rows with the same name are added up, and clicking a slice returns all of its rows.
 
+## Options
+
+Pass `hole` as a share of the radius, from 0 up to 1, excluding 1. The default of 0 draws a solid pie.
+
 ## Donut
 
-Pass `hole` between 0 and 1 as a share of the radius to leave a hole in the middle. The total of the drawn slices stands in the hole. [`z_axis`](../guides/axes#values-off-the-axes) formats it and the slice values in tooltips, and `z_axis(title: ...)` names it below the number; if only the total fits, the title is left out, and if neither fits, nothing is drawn:
+Set `hole` above 0 to leave a hole in the middle. The total of the drawn slices stands in the hole. [`z_axis`](../guides/axes#values-off-the-axes) formats it and the slice values in tooltips, and `z_axis(title: ...)` names it below the number; if only the total fits, the title is left out, and if neither fits, nothing is drawn:
 
 <Chart name="donut" alt="A donut chart of monthly costs in thousands of dollars: Salaries 52%, Rent 21%, Tools 15%, Travel 12%" />
 

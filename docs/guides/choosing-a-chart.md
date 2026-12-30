@@ -13,6 +13,7 @@ Start from the question the reader has.
 | How are the values spread? | [Histogram](../charts/histogram) | you compare several groups: [box plot](../charts/box-plot) |
 | When or where is it busy? | [Heatmap](../charts/heatmap) | |
 | How sure are we? | [Error bars](../charts/error-bars) | there are many points: [range band](../charts/range-band) |
+| How did a price open and close, and what were its extremes? | [Candlestick](./custom-layers#example-candlesticks) | A custom layer from the example package |
 | What is the trend, in a table cell? | [Sparkline](./sparklines) | |
 
 [Layers can share a chart](../charts/combined), such as bars with a line for the goal.

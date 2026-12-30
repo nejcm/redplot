@@ -26,13 +26,17 @@ A chart without anything to draw shows "No data". You need no special case for i
 
 <Chart name="empty" alt="An empty chart with the words No data" />
 
+This uses `Sale` from [Bar](../charts/bar).
+
+<<< ../../demo/src/gallery.blood#empty
+
 ## Warnings
 
 The scene, which is the chart laid out in pixels, lists everything that redplot skipped or ignored. The chart itself does not show it, so print the list while you develop:
 
 <<< ../../demo/src/docs.blood#warnings
 
-For a live chart, the same list is in `live.scene().warnings`.
+For a live chart, the same list is in `live.scene().warnings`. When you read a warning, start with the layer or setting it names.
 
 Each one starts with the name of the layer, or with `x_axis`, `y_axis`, `z_axis`, `numbers`, `y_line`, `y_band`, `x_line`, `x_band`, `bar values`, `pie`, `margins` or `legend`. A layer without a name is called `Layer 1`, `Layer 2` and so on.
 

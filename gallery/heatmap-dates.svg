@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Visits by date and room</title>
+<desc>Heatmap. Series: Layer 1 (70 rows). x axis: Mar 1, 2026 to Mar 14, 2026, y axis: Lobby to Roof, values (People): 18 to 41.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#111113">Visits by date and room</text>
+<rect x="82.4" y="36" width="4" height="8" fill="#ebe3fd"/>
+<rect x="86.4" y="36" width="4" height="8" fill="#e6ddfc"/>
+<rect x="90.4" y="36" width="4" height="8" fill="#e2d6fc"/>
+<rect x="94.4" y="36" width="4" height="8" fill="#ddd0fb"/>
+<rect x="98.4" y="36" width="4" height="8" fill="#d8c9fb"/>
+<rect x="102.4" y="36" width="4" height="8" fill="#d4c3fa"/>
+<rect x="106.4" y="36" width="4" height="8" fill="#cfbcfa"/>
+<rect x="110.4" y="36" width="4" height="8" fill="#cab6f9"/>
+<rect x="114.4" y="36" width="4" height="8" fill="#c5aef8"/>
+<rect x="118.4" y="36" width="4" height="8" fill="#c0a6f8"/>
+<rect x="122.4" y="36" width="4" height="8" fill="#bb9ff7"/>
+<rect x="126.4" y="36" width="4" height="8" fill="#b597f6"/>
+<rect x="130.4" y="36" width="4" height="8" fill="#b08ff5"/>
+<rect x="134.4" y="36" width="4" height="8" fill="#ab88f4"/>
+<rect x="138.4" y="36" width="4" height="8" fill="#a680f3"/>
+<rect x="142.4" y="36" width="4" height="8" fill="#a078f1"/>
+<rect x="146.4" y="36" width="4" height="8" fill="#9970ee"/>
+<rect x="150.4" y="36" width="4" height="8" fill="#9368ea"/>
+<rect x="154.4" y="36" width="4" height="8" fill="#8c60e6"/>
+<rect x="158.4" y="36" width="4" height="8" fill="#8659e3"/>
+<rect x="162.4" y="36" width="4" height="8" fill="#7f51df"/>
+<rect x="166.4" y="36" width="4" height="8" fill="#7949dc"/>
+<rect x="170.4" y="36" width="4" height="8" fill="#7242d6"/>
+<rect x="174.4" y="36" width="4" height="8" fill="#6c3dcc"/>
+<rect x="178.4" y="36" width="4" height="8" fill="#6538c2"/>
+<rect x="182.4" y="36" width="4" height="8" fill="#5e34b8"/>
+<rect x="186.4" y="36" width="4" height="8" fill="#572fae"/>
+<rect x="190.4" y="36" width="4" height="8" fill="#512aa3"/>
+<rect x="194.4" y="36" width="4" height="8" fill="#4a2699"/>
+<rect x="198.4" y="36" width="4" height="8" fill="#43218f"/>
+<text x="12" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">People</text>
+<text x="76.4" y="43.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">18</text>
+<text x="208.4" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">41</text>
+<text x="42.25" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">Lobby</text>
+<text x="42.25" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">Cafe</text>
+<text x="42.25" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">Desk</text>
+<text x="42.25" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">Lab</text>
+<text x="42.25" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">Roof</text>
+<rect x="51" y="65" width="40" height="43" rx="3" fill="#ebe3fd"/>
+<rect x="93" y="65" width="39" height="43" rx="3" fill="#c1a8f8"/>
+<rect x="134" y="65" width="39" height="43" rx="3" fill="#8f63e8"/>
+<rect x="175" y="65" width="39" height="43" rx="3" fill="#542da9"/>
+<rect x="216" y="65" width="40" height="43" rx="3" fill="#d3c2fa"/>
+<rect x="258" y="65" width="39" height="43" rx="3" fill="#a681f4"/>
+<rect x="299" y="65" width="39" height="43" rx="3" fill="#6e3fcf"/>
+<rect x="340" y="65" width="39" height="43" rx="3" fill="#e5dbfc"/>
+<rect x="381" y="65" width="40" height="43" rx="3" fill="#ba9ef7"/>
+<rect x="423" y="65" width="39" height="43" rx="3" fill="#8659e3"/>
+<rect x="464" y="65" width="39" height="43" rx="3" fill="#4c279c"/>
+<rect x="505" y="65" width="39" height="43" rx="3" fill="#cdbafa"/>
+<rect x="546" y="65" width="40" height="43" rx="3" fill="#9f77f1"/>
+<rect x="588" y="65" width="39" height="43" rx="3" fill="#6539c2"/>
+<rect x="51" y="110" width="40" height="43" rx="3" fill="#976dec"/>
+<rect x="93" y="110" width="39" height="43" rx="3" fill="#5d33b6"/>
+<rect x="134" y="110" width="39" height="43" rx="3" fill="#d9cafb"/>
+<rect x="175" y="110" width="39" height="43" rx="3" fill="#ad8bf5"/>
+<rect x="216" y="110" width="40" height="43" rx="3" fill="#7645da"/>
+<rect x="258" y="110" width="39" height="43" rx="3" fill="#ebe3fd"/>
+<rect x="299" y="110" width="39" height="43" rx="3" fill="#c1a8f8"/>
+<rect x="340" y="110" width="39" height="43" rx="3" fill="#8f63e8"/>
+<rect x="381" y="110" width="40" height="43" rx="3" fill="#542da9"/>
+<rect x="423" y="110" width="39" height="43" rx="3" fill="#d3c2fa"/>
+<rect x="464" y="110" width="39" height="43" rx="3" fill="#a681f4"/>
+<rect x="505" y="110" width="39" height="43" rx="3" fill="#6e3fcf"/>
+<rect x="546" y="110" width="40" height="43" rx="3" fill="#e5dbfc"/>
+<rect x="588" y="110" width="39" height="43" rx="3" fill="#ba9ef7"/>
+<rect x="51" y="155" width="40" height="43" rx="3" fill="#dfd3fc"/>
+<rect x="93" y="155" width="39" height="43" rx="3" fill="#b494f6"/>
+<rect x="134" y="155" width="39" height="43" rx="3" fill="#7e4fdf"/>
+<rect x="175" y="155" width="39" height="43" rx="3" fill="#43218f"/>
+<rect x="216" y="155" width="40" height="43" rx="3" fill="#c7b2f9"/>
+<rect x="258" y="155" width="39" height="43" rx="3" fill="#976dec"/>
+<rect x="299" y="155" width="39" height="43" rx="3" fill="#5d33b6"/>
+<rect x="340" y="155" width="39" height="43" rx="3" fill="#d9cafb"/>
+<rect x="381" y="155" width="40" height="43" rx="3" fill="#ad8bf5"/>
+<rect x="423" y="155" width="39" height="43" rx="3" fill="#7645da"/>
+<rect x="464" y="155" width="39" height="43" rx="3" fill="#ebe3fd"/>
+<rect x="505" y="155" width="39" height="43" rx="3" fill="#c1a8f8"/>
+<rect x="546" y="155" width="40" height="43" rx="3" fill="#8f63e8"/>
+<rect x="588" y="155" width="39" height="43" rx="3" fill="#542da9"/>
+<rect x="51" y="200" width="40" height="43" rx="3" fill="#8659e3"/>
+<rect x="93" y="200" width="39" height="43" rx="3" fill="#4c279c"/>
+<rect x="134" y="200" width="39" height="43" rx="3" fill="#cdbafa"/>
+<rect x="175" y="200" width="39" height="43" rx="3" fill="#9f77f1"/>
+<rect x="216" y="200" width="40" height="43" rx="3" fill="#6539c2"/>
+<rect x="258" y="200" width="39" height="43" rx="3" fill="#dfd3fc"/>
+<rect x="299" y="200" width="39" height="43" rx="3" fill="#b494f6"/>
+<rect x="340" y="200" width="39" height="43" rx="3" fill="#7e4fdf"/>
+<rect x="381" y="200" width="40" height="43" rx="3" fill="#43218f"/>
+<rect x="423" y="200" width="39" height="43" rx="3" fill="#c7b2f9"/>
+<rect x="464" y="200" width="39" height="43" rx="3" fill="#976dec"/>
+<rect x="505" y="200" width="39" height="43" rx="3" fill="#5d33b6"/>
+<rect x="546" y="200" width="40" height="43" rx="3" fill="#d9cafb"/>
+<rect x="588" y="200" width="39" height="43" rx="3" fill="#ad8bf5"/>
+<rect x="51" y="245" width="40" height="43" rx="3" fill="#d3c2fa"/>
+<rect x="93" y="245" width="39" height="43" rx="3" fill="#a681f4"/>
+<rect x="134" y="245" width="39" height="43" rx="3" fill="#6e3fcf"/>
+<rect x="175" y="245" width="39" height="43" rx="3" fill="#e5dbfc"/>
+<rect x="216" y="245" width="40" height="43" rx="3" fill="#ba9ef7"/>
+<rect x="258" y="245" width="39" height="43" rx="3" fill="#8659e3"/>
+<rect x="299" y="245" width="39" height="43" rx="3" fill="#4c279c"/>
+<rect x="340" y="245" width="39" height="43" rx="3" fill="#cdbafa"/>
+<rect x="381" y="245" width="40" height="43" rx="3" fill="#9f77f1"/>
+<rect x="423" y="245" width="39" height="43" rx="3" fill="#6539c2"/>
+<rect x="464" y="245" width="39" height="43" rx="3" fill="#dfd3fc"/>
+<rect x="505" y="245" width="39" height="43" rx="3" fill="#b494f6"/>
+<rect x="546" y="245" width="40" height="43" rx="3" fill="#7e4fdf"/>
+<rect x="588" y="245" width="39" height="43" rx="3" fill="#43218f"/>
+<text x="71" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">18</text>
+<text x="112.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">25</text>
+<text x="153.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">32</text>
+<text x="194.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">39</text>
+<text x="236" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">22</text>
+<text x="277.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">29</text>
+<text x="318.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">36</text>
+<text x="359.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">19</text>
+<text x="401" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">26</text>
+<text x="442.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">33</text>
+<text x="483.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">40</text>
+<text x="524.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">23</text>
+<text x="566" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">30</text>
+<text x="607.5" y="90.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">37</text>
+<text x="71" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">31</text>
+<text x="112.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">38</text>
+<text x="153.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">21</text>
+<text x="194.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">28</text>
+<text x="236" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">35</text>
+<text x="277.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">18</text>
+<text x="318.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">25</text>
+<text x="359.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">32</text>
+<text x="401" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">39</text>
+<text x="442.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">22</text>
+<text x="483.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">29</text>
+<text x="524.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">36</text>
+<text x="566" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">19</text>
+<text x="607.5" y="135.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">26</text>
+<text x="71" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">20</text>
+<text x="112.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">27</text>
+<text x="153.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">34</text>
+<text x="194.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">41</text>
+<text x="236" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">24</text>
+<text x="277.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">31</text>
+<text x="318.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">38</text>
+<text x="359.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">21</text>
+<text x="401" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">28</text>
+<text x="442.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">35</text>
+<text x="483.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">18</text>
+<text x="524.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">25</text>
+<text x="566" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">32</text>
+<text x="607.5" y="180.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">39</text>
+<text x="71" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">33</text>
+<text x="112.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">40</text>
+<text x="153.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">23</text>
+<text x="194.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">30</text>
+<text x="236" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">37</text>
+<text x="277.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">20</text>
+<text x="318.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">27</text>
+<text x="359.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">34</text>
+<text x="401" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">41</text>
+<text x="442.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">24</text>
+<text x="483.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">31</text>
+<text x="524.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">38</text>
+<text x="566" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">21</text>
+<text x="607.5" y="225.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">28</text>
+<text x="71" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">22</text>
+<text x="112.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">29</text>
+<text x="153.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">36</text>
+<text x="194.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">19</text>
+<text x="236" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">26</text>
+<text x="277.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">33</text>
+<text x="318.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">40</text>
+<text x="359.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">23</text>
+<text x="401" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">30</text>
+<text x="442.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">37</text>
+<text x="483.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">20</text>
+<text x="524.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#000000">27</text>
+<text x="566" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">34</text>
+<text x="607.5" y="270.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">41</text>
+<text x="112.15" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mar 2, 2026</text>
+<text x="194.69" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mar 4</text>
+<text x="277.22" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mar 6</text>
+<text x="359.76" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mar 8</text>
+<text x="442.29" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mar 10</text>
+<text x="524.83" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mar 12</text>
+<text x="607.37" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">Mar 14</text>
+</svg>

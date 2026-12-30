@@ -4,6 +4,8 @@ Draws a `redplot.Chart` live in a [Blood UI](https://github.com/anomalyco/blood/
 
 ## Preparing
 
+[Your first live chart](../get-started#your-first-live-chart) shows how to prepare, store and draw a chart.
+
 ### Live
 
 ```blood
@@ -26,7 +28,7 @@ Lays a chart out for a size in pixels. It needs no window, so you can call it in
 pub fn Live.update(mut l: redplot.ui.Live, move c: redplot.Chart)
 ```
 
-Shows another chart, for example after the data changed.
+Replaces the chart and lays it out again at the current size, with the current style and fonts. See [updating data](../guides/tooltips-and-clicks#other-data).
 
 ### Live.resize
 
@@ -42,7 +44,7 @@ Lays the chart out for another size. Call it for `Event.Resized`.
 pub fn Live.restyle(mut l: redplot.ui.Live, style: redplot.Style)
 ```
 
-Changes the look, for example when the app's theme changes.
+Lays the chart out again with the new style. See [following a Blood UI theme](../guides/themes#follow-the-theme-of-a-blood-ui-app).
 
 ### Live.scene
 
@@ -69,7 +71,7 @@ Draws the chart with what `hover` changes, such as paler bars, a stripe and the 
 pub struct Show { w: f64 = 0.0, h: f64 = 0.0, highlight: bool = false }
 ```
 
-For `w` and `h`, 0 means the prepared size. Set `highlight: true` to [fade the other series](../guides/tooltips-and-clicks#highlight-a-series) while a selection is active. With a selection and more than one series, highlighting lays the chart out again for each frame.
+Each dimension uses the prepared size when it is zero, negative, NaN or infinite. See [resizing a live chart](../guides/tooltips-and-clicks#size). Set `highlight: true` to [fade the other series](../guides/tooltips-and-clicks#highlight-a-series) while a selection is active. With a selection and more than one series, highlighting lays the chart out again for each frame.
 
 ### Event
 
@@ -81,7 +83,7 @@ pub enum Event {
 }
 ```
 
-What happened on a chart. End every `match` on it with `_ =>`, because later versions may add events.
+What happened on a chart. See [the event handler](../guides/tooltips-and-clicks). End every `match` on it with `_ =>`, because later versions may add events.
 
 - `Hover`: the pointer or an arrow key selected something else, or nothing. Store it and pass it to `show`.
 - `Click`: the left button was pressed on a value, or Enter or Space while one was selected.
@@ -113,10 +115,14 @@ pub fn estimated() -> redplot.ui.Fonts
 
 Gives estimated widths where there is no window, as in tests and with `ui.run`.
 
+To prepare a chart in a test, use estimated fonts:
+
+<<< ../../demo/src/docs.blood#ui-estimated
+
 ### style
 
 ```blood
 pub fn style(t: ui.Theme) -> redplot.Style
 ```
 
-Makes the chart style that fits a Blood UI theme.
+Uses the Blood UI theme’s background and text colours as inputs to `redplot.themed`. See [following a Blood UI theme](../guides/themes#follow-the-theme-of-a-blood-ui-app).

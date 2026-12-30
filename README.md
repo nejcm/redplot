@@ -1,30 +1,53 @@
-<h1>
+<h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="logo/redplot-dark.png">
-    <img src="logo/redplot-light.png" alt="redplot" width="480">
+    <img src="logo/redplot-light.png" alt="redplot" width="360">
   </picture>
 </h1>
 
-A charts library for [Blood](https://github.com/anomalyco/blood). Build a chart by adding layers over your own records, then save it as SVG or show it live in a Blood UI app, with tooltips, clicks and arrow keys.
+<p align="center">
+  A charts library for <a href="https://github.com/anomalyco/blood">Blood</a>.<br>
+  Put layers over your own records, then save the chart as SVG or show it live in an app.
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="gallery/bar-line-dark.svg">
-  <img src="gallery/bar-line.svg" alt="Bars of monthly revenue with a line for the goal" width="640">
-</picture>
+### Default style
 
-- Bars, horizontal bars, lines, areas, scatter dots and bubbles, which can share one chart.
-- Bars side by side, stacked or as shares of 100%, and stacked areas.
-- Step lines, histograms, box plots, heatmaps, pies and donuts, range bands, and bars between two values, which also make waterfalls.
-- Error bars for values with a low and a high end, and sparklines for table cells.
-- In a live chart, highlight a series with the pointer or arrow keys using `highlight: true`.
-- Reference lines and shaded bands with labels, and SVGs that resize with the page.
-- Number, category and time axes, chosen by the type of your x values, with formats for dates and numbers and a logarithmic scale.
-- Light, dark, neon, or matched to your app's theme, and changed with a few settings or a JSON file.
-- The core package has no dependencies and no access to files, network or anything else outside.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="gallery/bar-stacked-dark.svg">
+    <img src="gallery/bar-stacked.svg" alt="Monthly revenue stacked by shop, with a line for the plan" width="400">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="gallery/donut-dark.svg">
+    <img src="gallery/donut.svg" alt="Costs of the month as a donut, with salaries just over half" width="400">
+  </picture>
+</p>
+
+<p align="center">Use light or dark colours, or match your app’s theme.</p>
+
+### Neon style
+
+<p align="center">
+  <img src="gallery/neon-bar.svg" alt="The same revenue chart with glowing bars and a bright plan line" width="400">
+  <img src="gallery/neon-pie.svg" alt="The same donut with glowing slices" width="400">
+</p>
+
+<p align="center">Choose <code>redplot.neon()</code> for this look.</p>
+
+<p align="center"><b><a href="https://nejcm.github.io/redplot/charts/">See all charts</a></b></p>
+
+The documentation site has every chart with its code, guides, the API and the known limits. It goes online with the first release. Until then, run `npm ci` and `npm run dev` in `docs/` of a clone.
+
+- **Charts** · Bars, stacks and waterfalls, lines and steps, areas, scatter and bubbles, histograms, box plots, heatmaps, pies and donuts, and range bars and bands.
+- **Options** · Mix layers and add error bars, sparklines or labelled reference lines and bands. Choose number, category, time or log axes and custom formats.
+- **Output** · Save a responsive SVG or show live tooltips, clicks, arrow keys and series highlighting. Set themes in Blood or JSON. The SVG package has no dependencies and needs no system access.
 
 ## Install
 
-redplot 0.7 needs Blood 0.0.25. Make an app with `blood new charts`, go into its folder and replace `package.blood` with:
+redplot 0.7 needs [Blood](https://github.com/anomalyco/blood#get-started) 0.0.25. Make an app with `blood new charts`, then run `cd charts`. Replace `package.blood` with this. For SVG alone, omit the last two dependencies.
+
+<details>
+<summary>package.blood</summary>
 
 <!-- #region package -->
 <!-- install-check: package.blood -->
@@ -43,11 +66,19 @@ Package {
 ```
 <!-- #endregion package -->
 
-Then run `blood pkg lock`. In an app that has a `workspace.blood`, `toolchain` goes there instead.
+</details>
+
+Before the first release, use `rev: "<full commit id>"` in place of both tag fields. You need access to the repository. If your app has a `workspace.blood`, put `toolchain` there.
+
+Resolve the dependencies:
+
+```sh
+blood pkg lock
+```
 
 ## Save a chart as SVG
 
-Replace `main.blood` with:
+Replace `main.blood` with this example. The bar and line read different fields from the same records.
 
 <!-- #region svg -->
 <!-- install-check: main.blood -->
@@ -78,11 +109,21 @@ blood build charts.main -o chart
 ```
 <!-- #endregion svg -->
 
-Each layer takes its own records, a function for x and a function for y. Range bars and range bands take two for y, bubbles and heatmaps also take a value for size or colour, pies take a name and a value, and a histogram takes one for the value it counts. Text needs `.clone()`. An x that is a number gives a number axis, text gives categories, and a `std.time.Date` or `std.time.Timestamp` gives a time axis. A y may be an `Option` of a number, where `.None` leaves a gap. If one table holds many series, `by: { r => r.shop.clone() }` draws one for each name, and `place: .Stacked` or `place: .Grouped` puts their bars on top of each other or side by side. `.y_axis(prefix: "$", format: .Compact)` writes 1500 as $1.5k. Pass `resize: true` to `.svg(...)` for a picture that fills the width of its place on a page.
+Open `chart.svg` in a browser, or [add it to a web page or README](https://nejcm.github.io/redplot/guides/publishing-svg).
 
 ## Show it live
 
-Add `live.blood` beside it:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/live-hover-dark.png">
+    <img src="docs/images/live-hover.png" alt="Live chart with the April tooltip showing revenue 610 and goal 600" width="640">
+  </picture>
+</p>
+
+Show monthly revenue against the goal in a window. Add `live.blood` beside `main.blood` and include the two live dependencies from the install step.
+
+<details>
+<summary>Live example and build commands</summary>
 
 <!-- #region live -->
 <!-- install-check: live.blood -->
@@ -127,49 +168,18 @@ blood build charts.live.main -o live
 ```
 <!-- #endregion live -->
 
-- `warnings` names the values and settings redplot could not use, such as a NaN. The chart itself never shows them. In a program without a live chart, read `chart().scene(640.0, 320.0, redplot.light(), redplot.estimate).warnings`.
-- When your data changes, call `s.chart.update(new_chart)`. When your theme changes, call `s.chart.restyle(redplot.ui.style(theme))` with your `ui.Theme`.
-- `.Click(sel)` arrives for a click, Enter or Space. `s.chart.scene().rows(sel)` gives the row numbers in your records.
+</details>
 
-**macOS** needs Xcode Command Line Tools 16.3 or newer for live charts.
+Move the pointer or use the arrow keys to read values. Handle a click to find the original rows, or call `Live.update` when your data changes. The [live chart guide](https://nejcm.github.io/redplot/guides/tooltips-and-clicks) shows both.
 
-**Linux** needs `wgpu-native` v29 and the packages in [Blood's list](https://github.com/anomalyco/blood/blob/v0.0.25/pkg/ui/README.md). Without them the program builds, then exits with status 2. On x86-64, `scripts/install-wgpu.sh` in a clone of this repository downloads `wgpu-native` into that clone. Then build with `BLOOD_CC=<clone>/.wgpu/bin/wgpu-cc blood build charts.live.main -o live`.
+On macOS, live charts need Xcode Command Line Tools 16.3 or newer. On Linux, see the [wgpu-native and build setup](https://nejcm.github.io/redplot/get-started#your-first-live-chart).
 
-## Known limits
+## Documentation
 
-- Only Blood 0.0.25 works.
-- Not included yet: zoom and PNG files.
-- Blood UI has no screen reader support on Linux.
-- Time axes are in UTC or at a fixed offset, without daylight saving.
-- Overlapping bar layers differ only by colour, and in groups and stacks a series' name is written on a bar only where it fits.
-- In sparse scatter charts with three or more series, the arrow keys may not reach every dot.
-- Two charts in one app each need their own message and their own state.
-- A node of your own over a chart also covers its tooltip.
-- With about nine heavy charts in one window, a tooltip can end up under a line.
-- Data changed outside `on` shows only after `invalidate()` on your `ui.Scene`.
-- A function that returns a constant needs its type: `{ r => 4.0f64 }`.
-- A `match` on `redplot.ui.Event` must end with `_ =>`, because later versions may add events.
+- [Get started](https://nejcm.github.io/redplot/get-started) with an SVG and a live chart.
+- [Axes and dates](https://nejcm.github.io/redplot/guides/axes), [themes](https://nejcm.github.io/redplot/guides/themes) and [missing data](https://nejcm.github.io/redplot/guides/missing-data).
+- [redplot API](https://nejcm.github.io/redplot/api/redplot) and [redplot.ui API](https://nejcm.github.io/redplot/api/redplot-ui).
 
-## More
+Export is SVG. Live charts run in Blood UI, and zoom and a second y axis are unavailable. Time axes use UTC or a fixed offset. See [known limits](https://nejcm.github.io/redplot/known-limits) for the full list.
 
-The documentation site has every chart with its code, guides, the API and the full list of limits, and its charts can be tried in the browser. Its source is in [`docs/`](docs/). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
-
-redplot's charts are inspired by other libraries, such as TanStack Charts and Apache ECharts.
-
-## Working on redplot
-
-In a fresh clone, on macOS, or on Linux with Clang 19 or newer:
-
-```sh
-scripts/install-blood.sh    # Blood 0.0.25, into this folder only
-scripts/blood pkg fetch
-scripts/blood check && scripts/blood test
-```
-
-- `scripts/snapshots.sh` compares the pictures and hover tables in `gallery/` with new ones, checks the documentation site's hover script against the library, and `--accept` replaces `gallery/`. It needs Node.
-- `scripts/check-maths.py` works out groups, stacks, shares, histograms, pies, bubbles, heatmaps, range bands, box plots, log axes and reference lines again in Python and compares them with the charts.
-- `node docs/check-api.js` compares the API reference with the code.
-- `scripts/check-release.sh vX.Y.Z` checks, before a release is tagged, that the packages, the changelog, the README and the docs name that version and that the commit is on `main`. A pushed tag is checked again, with everything else, by the `Release check` workflow.
-- `scripts/look.sh` puts every chart, SVG and live, on one page; with `--against <commit>` it also lists the live pictures that differ from that commit's. On Linux, run `scripts/install-wgpu.sh` first.
-
-MIT licence.
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

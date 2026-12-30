@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img">
+<title>Share of sales by region</title>
+<desc>100% stacked area chart. Series: North (12 rows), East (12 rows), South (12 rows). x axis: 1 to 12, y axis: 0% to 100%.</desc>
+<rect x="0" y="0" width="640" height="320" fill="#ffffff"/>
+<text x="12" y="23.9" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#111113">Share of sales by region</text>
+<path d="M12 40L36 40" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<path d="M88.25 40L112.25 40" fill="none" stroke-linejoin="round" stroke="#ee6c4d" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M158.45 40L182.45 40" fill="none" stroke-linejoin="round" stroke="#1c9ad6" stroke-width="2" stroke-dasharray="2 3"/>
+<text x="42" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">North</text>
+<text x="118.25" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">East</text>
+<text x="188.45" y="43.85" font-family="system-ui, sans-serif" font-size="11" fill="#76747a">South</text>
+<rect x="44.2" y="289" width="583.8" height="1" fill="#eeeeee"/>
+<rect x="44.2" y="244" width="583.8" height="1" fill="#eeeeee"/>
+<rect x="44.2" y="199" width="583.8" height="1" fill="#eeeeee"/>
+<rect x="44.2" y="154" width="583.8" height="1" fill="#eeeeee"/>
+<rect x="44.2" y="109" width="583.8" height="1" fill="#eeeeee"/>
+<rect x="44.2" y="64" width="583.8" height="1" fill="#eeeeee"/>
+<text x="36.2" y="292.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">0%</text>
+<text x="36.2" y="247.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">20%</text>
+<text x="36.2" y="202.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">40%</text>
+<text x="36.2" y="157.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">60%</text>
+<text x="36.2" y="112.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">80%</text>
+<text x="36.2" y="67.85" font-family="system-ui, sans-serif" font-size="11" text-anchor="end" fill="#76747a">100%</text>
+<path d="M44.2 242.85L97.27 236.87L150.35 237.73L203.42 238.67L256.49 239.68L309.56 240.79L362.64 241.99L415.71 236.32L468.78 237.15L521.85 238.04L574.93 239L628 240.04L628 289L574.93 289L521.85 289L468.78 289L415.71 289L362.64 289L309.56 289L256.49 289L203.42 289L150.35 289L97.27 289L44.2 289Z" fill="#8f61f0" fill-opacity="0.28"/>
+<path d="M44.2 167.85L97.27 161.87L150.35 162.73L203.42 163.67L256.49 164.68L309.56 165.79L362.64 166.99L415.71 161.32L468.78 162.15L521.85 163.04L574.93 164L628 165.04L628 240.04L574.93 239L521.85 238.04L468.78 237.15L415.71 236.32L362.64 241.99L309.56 240.79L256.49 239.68L203.42 238.67L150.35 237.73L97.27 236.87L44.2 242.85Z" fill="#ee6c4d" fill-opacity="0.28"/>
+<path d="M44.2 64L97.27 64L150.35 64L203.42 64L256.49 64L309.56 64L362.64 64L415.71 64L468.78 64L521.85 64L574.93 64L628 64L628 165.04L574.93 164L521.85 163.04L468.78 162.15L415.71 161.32L362.64 166.99L309.56 165.79L256.49 164.68L203.42 163.67L150.35 162.73L97.27 161.87L44.2 167.85Z" fill="#1c9ad6" fill-opacity="0.28"/>
+<path d="M44.2 242.85L97.27 236.87L150.35 237.73L203.42 238.67L256.49 239.68L309.56 240.79L362.64 241.99L415.71 236.32L468.78 237.15L521.85 238.04L574.93 239L628 240.04" fill="none" stroke-linejoin="round" stroke="#8f61f0" stroke-width="2"/>
+<path d="M44.2 167.85L97.27 161.87L150.35 162.73L203.42 163.67L256.49 164.68L309.56 165.79L362.64 166.99L415.71 161.32L468.78 162.15L521.85 163.04L574.93 164L628 165.04" fill="none" stroke-linejoin="round" stroke="#ee6c4d" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M44.2 64L97.27 64L150.35 64L203.42 64L256.49 64L309.56 64L362.64 64L415.71 64L468.78 64L521.85 64L574.93 64L628 64" fill="none" stroke-linejoin="round" stroke="#1c9ad6" stroke-width="2" stroke-dasharray="2 3"/>
+<text x="44.2" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">1</text>
+<text x="97.27" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">2</text>
+<text x="150.35" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">3</text>
+<text x="203.42" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">4</text>
+<text x="256.49" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">5</text>
+<text x="309.56" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">6</text>
+<text x="362.64" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">7</text>
+<text x="415.71" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">8</text>
+<text x="468.78" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">9</text>
+<text x="521.85" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">10</text>
+<text x="574.93" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">11</text>
+<text x="628" y="306.35" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#76747a">12</text>
+</svg>

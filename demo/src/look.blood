@@ -1,11 +1,9 @@
 namespace demo.look
 
 struct Month { name: str, income: f64, costs: f64, goal: f64 }
-struct Reading { day: u64, value: f64 }
 struct BandRow { month: u64, zone: str, low: f64, mid: f64, high: f64 }
 struct Orb { group: str, x: f64, y: f64, size: f64 }
 struct Slot { x: str, y: str, value: f64 }
-struct DayCell { day: std.time.Date, row: str, value: f64 }
 struct Wedge { name: str, value: f64 }
 struct BoxPoint { day: str, group: str, value: f64 }
 struct Moment { at: std.time.Timestamp, value: f64 }
@@ -69,6 +67,9 @@ fn grouped_horizontal() -> redplot.Chart {
         .title("Income and costs, side by side")
 }
 
+// #region area-modes
+struct Reading { day: u64, value: f64 }
+
 fn three_areas(place: redplot.Place, step: bool) -> redplot.Chart {
     let names = ["North", "East", "South"]
     let c = redplot.new()
@@ -78,6 +79,7 @@ fn three_areas(place: redplot.Place, step: bool) -> redplot.Chart {
     }
     move c
 }
+// #endregion area-modes
 
 fn two_histograms() -> redplot.Chart {
     let bus = [Reading { day: i, value: (18 + i * 7 % 13 + i * 11 % 17).to_f64() } for i in 0u64..80]
@@ -147,6 +149,9 @@ fn heatmap_dense() -> redplot.Chart {
         .z_axis(title: "Requests")
 }
 
+// #region dated-heatmap
+struct DayCell { day: std.time.Date, row: str, value: f64 }
+
 fn heatmap_dates() -> redplot.Chart {
     let rooms: Vec<str> = ["Lobby", "Cafe", "Desk", "Lab", "Roof"]
     let start = std.time.days_from_civil(std.time.Date { year: 2026, month: std.time.Month(3u8), day: std.time.Day(1u8) })
@@ -162,6 +167,7 @@ fn heatmap_dates() -> redplot.Chart {
         .title("Visits by date and room")
         .z_axis(title: "People")
 }
+// #endregion dated-heatmap
 
 fn pie_nine() -> redplot.Chart {
     let slices: Vec<Wedge> = [
@@ -291,6 +297,7 @@ fn dates_hours() -> redplot.Chart {
         .title("Hours under a pattern for days")
 }
 
+// #region candles
 fn candles() -> redplot.Chart {
     let days: Vec<candle.Candle> = [
         candle.Candle { day: "Mon", open: 40.0, high: 52.0, low: 38.0, close: 50.0 },
@@ -301,6 +308,7 @@ fn candles() -> redplot.Chart {
     ]
     redplot.new().add(candle.layer(days, "Price")).title("Share price")
 }
+// #endregion candles
 
 fn towns() -> Vec<Orb> { [Orb { group: "Town $i", x: i.to_f64(), y: 5.0 + (i * 3 % 7).to_f64(), size: (i + 1).to_f64() * 40.0 } for i in 1u64..17] }
 
@@ -399,14 +407,11 @@ fn charts(neon: bool = false) -> Vec<(str, redplot.Chart)> {
         .y_axis(prefix: "$", format: .Compact).bar_values()))
     all.push(("values-negative", stacked_negative(true).bar_values()))
     all.push(("grouped-horizontal", grouped_horizontal()))
-    all.push(("area-percent", three_areas(.Percent, false).title("Share of sales by region")))
-    all.push(("area-stacked-steps", three_areas(.Stacked, true).title("Sales of all regions")))
     all.push(("two-histograms", two_histograms()))
     all.push(("band-two-names", band_two_names()))
     all.push(("band-by", band_by()))
     all.push(("bubble-overlap", bubble_overlap()))
     all.push(("heatmap-dense", heatmap_dense()))
-    all.push(("heatmap-dates", heatmap_dates()))
     all.push(("pie-nine", pie_nine()))
     all.push(("pie-one", pie_one()))
     all.push(("box-seven", box_seven()))
@@ -417,7 +422,6 @@ fn charts(neon: bool = false) -> Vec<(str, redplot.Chart)> {
     all.push(("dates-iso", dates_iso()))
     all.push(("dates-german", dates_german()))
     all.push(("dates-hours", dates_hours()))
-    all.push(("candles", candles()))
     all.push(("bubble-categories", bubble_categories()))
     all.push(("bubble-narrow", bubble_narrow()))
     all.push(("no-name", no_names().title("No name and no axis titles")))

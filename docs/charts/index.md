@@ -1,6 +1,6 @@
 # Charts
 
-Every chart starts with `redplot.new()`. Each method below adds one layer, and [layers can share a chart](./combined).
+Every chart starts with `redplot.new()`. Each method below adds one or more layers, and [layers can share a chart](./combined).
 
 The charts on these pages answer the pointer and, after Tab or a click, the arrow keys. The line below a chart shows what `.Click` would give your app.
 
@@ -76,7 +76,7 @@ Parts of one whole as slices of a circle, with an optional hole in the middle.
 
 Counts how many rows fall into each range of values.
 
-<Chart name="histogram" alt="A histogram of rides by duration, most of them between 30 and 40 minutes" />
+<Chart name="histogram" alt="A histogram of ride duration, with the busiest bin from 30 to 35 minutes" />
 
 ## [Box plot](./box-plot)
 
@@ -95,6 +95,10 @@ Several layers on the same axes, also [one series per name from a single table](
 Show an interval for each value on bars, lines, plain areas or dots.
 
 <Chart name="error-bars" alt="Mean response and one standard deviation by dose and group" />
+
+## [Sparklines](../guides/sparklines)
+
+Small charts sized for table cells.
 
 ## [Candlesticks](../guides/custom-layers)
 

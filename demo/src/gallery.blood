@@ -317,12 +317,15 @@ fn waterfall() -> redplot.Chart {
 }
 // #endregion waterfall
 
+// #region empty
 fn empty() -> redplot.Chart {
     let none: Vec<Sale> = []
     redplot.new()
         .bar(none, { r => r.month.clone() }, { r => r.revenue }, name: "Revenue")
         .title("Monthly revenue")
 }
+
+// #endregion empty
 
 // #region range-band
 struct Forecast { month: u64, low: f64, high: f64, likely: f64 }
@@ -536,6 +539,10 @@ fn charts() -> Vec<(str, redplot.Chart)> {
         ("range-band", range_band()), ("bubble", bubble()), ("heatmap", heatmap()), ("heatmap-two-ways", heatmap_two_ways()),
         ("pie", pie()), ("donut", donut()), ("box-plot", box_plot()), ("box-plot-grouped", box_plot_grouped()),
         ("error-bars", error_bars()), ("error-dots", error_dots()),
+        ("area-percent", demo.look.three_areas(.Percent, false).title("Share of sales by region")),
+        ("area-stacked-steps", demo.look.three_areas(.Stacked, true).title("Sales of all regions")),
+        ("heatmap-dates", demo.look.heatmap_dates()),
+        ("candles", demo.look.candles()),
         ("reference-lines", reference_lines()), ("log", log()), ("formats", formats()),
     ]
 }

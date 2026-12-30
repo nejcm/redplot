@@ -10,6 +10,8 @@ Three things help when you read the signatures:
 
 ## Charts
 
+See [your first SVG chart](../get-started#your-first-svg-chart) for `new`, `Chart`, the data functions and `title`. See [all chart examples](../charts/) for the options each builder accepts.
+
 ### Chart
 
 ```blood
@@ -124,7 +126,7 @@ pub struct PieOpts {
 }
 ```
 
-The options of `pie`.
+The options of `pie`. See the [donut example](../charts/pie#donut).
 
 - `hole`: the hole of a donut as a share of the radius, at least 0 and below 1; the total stands in the middle when it fits.
 
@@ -148,7 +150,7 @@ pub struct HistogramOpts {
 }
 ```
 
-The options of `histogram`.
+The options of `histogram`. See the [bin width example](../charts/histogram).
 
 - `name`, `horizontal`, `color`: as in [`Opts`](#opts).
 - `bin_width`: how much of the axis one bin covers. Every edge is a multiple of it. 0 leaves it to the chart.
@@ -207,13 +209,15 @@ A dot shape. `Ring` is a hollow circle, `Frame` a hollow square, and `Auto` pick
 
 ## Chart settings
 
+See [axes and dates](../guides/axes) for axis settings, number formats and margins, [combined charts](../charts/combined#legend) for the legend, and [keyboard and screen readers](../guides/keyboard#screen-readers) for descriptions.
+
 ### Chart.title
 
 ```blood
 pub fn Chart.title(move c: redplot.Chart, text: str) -> redplot.Chart
 ```
 
-Draws a title at the top left, which is also the title of the SVG.
+Draws a title at the top left and uses it as the SVG title. A new chart starts without a title.
 
 ### Chart.describe
 
@@ -221,7 +225,7 @@ Draws a title at the top left, which is also the title of the SVG.
 pub fn Chart.describe(move c: redplot.Chart, text: str) -> redplot.Chart
 ```
 
-Replaces the generated description that screen readers get.
+Replaces the generated description that screen readers get. Pass an empty string to use the generated description again.
 
 ### Chart.x_axis
 
@@ -335,6 +339,8 @@ Writes [values on bars](../charts/bar#values-on-bars) throughout the chart. With
 pub struct BarValues { stacks: redplot.StackValues = .All }
 ```
 
+Controls which values appear on an ordinary stack. See [values on bars](../charts/bar#values-on-bars).
+
 ### StackValues
 
 ```blood
@@ -386,7 +392,7 @@ Shades the space between two values of the y axis. Otherwise like `y_line`.
 pub fn Chart.x_line<X: redplot.AxisValue>(move c: redplot.Chart, at: X, o: redplot.ReferenceOpts = .{}) -> redplot.Chart
 ```
 
-Draws a line at a number, a time or a category of the x axis. A category that no row has is ignored with a warning.
+Draws a line at a number, a time or a category of the x axis. A category that no row has is ignored with a warning. See [categories, numbers and dates](../guides/reference-lines#categories-numbers-and-dates).
 
 ### Chart.x_band
 
@@ -413,6 +419,8 @@ The options of `y_line`, `y_band`, `x_line` and `x_band`.
 - `dash`: line pattern, `Dashed` unless set. Ignored by bands.
 
 ## Values
+
+See [how x chooses the axis](../guides/axes#the-type-of-x-decides-the-axis) and [how optional y values leave gaps](../guides/missing-data#gaps).
 
 ### AxisValue
 
@@ -448,6 +456,8 @@ The types that y and z can have. `.None`, NaN and infinite values leave a gap, a
 
 ## SVG
 
+The [first SVG example](../get-started#your-first-svg-chart) writes the returned text to a file. [Publish an SVG](../guides/publishing-svg) shows how to embed that file.
+
 ### Chart.svg
 
 ```blood
@@ -462,7 +472,7 @@ Gives the chart as the text of an SVG file, `w` by `h` pixels.
 pub fn Scene.svg(s: redplot.Scene, o: redplot.SceneSvgOpts = .{}) -> str
 ```
 
-Gives a prepared scene as SVG. Use it when you also want to read the scene's warnings.
+Gives a prepared scene as SVG. See [the export with warnings](../guides/missing-data#warnings) for an example.
 
 ### SvgOpts
 
@@ -489,6 +499,8 @@ pub struct SceneSvgOpts {
 The options of `Scene.svg`. `resize` does the same as in `SvgOpts`. There is no `dark`, because a scene already has its colours.
 
 ## Styles
+
+See [light and dark](../guides/themes#light-and-dark), [neon](../guides/themes#neon) and [theme settings in Blood and JSON](../guides/themes#a-theme-in-blood).
 
 ### Style
 
@@ -596,7 +608,7 @@ A colour as in CSS: red, green and blue from 0 to 255, and opacity from 0 to 1. 
 
 ## Scenes and selections
 
-A scene is a chart laid out in pixels. For SVG you rarely need one, and for live charts `redplot.ui` makes it for you.
+A scene is a chart laid out in pixels. [Export with warnings](../guides/missing-data#warnings) shows how to make one with `estimate` and write it as SVG. [Tooltips and clicks](../guides/tooltips-and-clicks) shows how to read selections and row numbers.
 
 ### Chart.scene
 
@@ -612,7 +624,7 @@ Lays the chart out. A size that is negative, NaN or infinite counts as 0. `measu
 pub struct SceneOpts { highlight: Option<redplot.Selection> = .None }
 ```
 
-Pass a selection from the same chart to keep its series in full colour and fade the others. With this option, put the measuring function inside the parentheses before `highlight`.
+The default draws every series in full colour. Pass a selection from the same chart to keep its series in full colour and fade the others. With this option, put the measuring function inside the parentheses before `highlight`.
 
 ### estimate
 
@@ -669,7 +681,7 @@ Gives the chart's description in words, generated or your own.
 pub struct Selection { layer: u64, target: u64 }
 ```
 
-One selected value: the layer, counted from 0, and the place in that layer. Use `Scene.rows` to get to your record.
+One selected value. Both the layer and target indices start at zero. Use `Scene.rows` to get to your record.
 
 ### Scene.rows
 
@@ -677,7 +689,7 @@ One selected value: the layer, counted from 0, and the place in that layer. Use 
 pub fn Scene.rows(s: redplot.Scene, sel: redplot.Selection) -> Vec<u64>
 ```
 
-Gives the numbers of the selected rows in the records you gave to the layer: several when they share a bin, a box, a pie slice, or one part of a group or stack. It is empty when the selection no longer exists.
+Gives the zero-based indices of the selected rows in the records you gave to the layer: several when they share a bin, a box, a pie slice, or one part of a group or stack. It is empty when the selection no longer exists.
 
 ### Scene.can_highlight
 
@@ -685,7 +697,7 @@ Gives the numbers of the selected rows in the records you gave to the layer: sev
 pub fn Scene.can_highlight(s: redplot.Scene, sel: redplot.Selection) -> bool
 ```
 
-Returns true if the selection exists and the scene has another series, even if that series has no visible marks. A range band and a line with the same name count as one series.
+Returns true if the selection exists and the scene has another series, even if that series has no visible marks. A range band and a line with the same name count as one series. In your own renderer, check `scene.can_highlight(sel)` before laying out a highlighted scene with `highlight: .Some(sel)`. For Blood UI, see [Highlight a series](../guides/tooltips-and-clicks#highlight-a-series).
 
 ### Scene.pick
 
@@ -876,7 +888,7 @@ pub enum Mark {
 }
 ```
 
-One thing to draw, placed on the axes. Make it with the functions below.
+One thing to draw, placed on the axes. The [marks table](../guides/custom-layers#marks) shows which constructor to use.
 
 ### Mark.box
 
@@ -1016,7 +1028,7 @@ Makes the y of a row without a value, which keeps its place on the x axis but dr
 
 ## Shapes
 
-What a scene is made of, in pixels. Push your own to `Scene.shapes` before `Scene.svg` to draw something extra. Experimental until 1.0.
+These types describe the shapes in a scene, in pixels. Draw them in order for [your own renderer](../guides/custom-layers#your-own-renderer), or append shapes before SVG export. Experimental until 1.0.
 
 ### Shape
 
@@ -1037,7 +1049,7 @@ One shape with its final colours and sizes. Make it with the functions below. A 
 pub fn Shape.rect(x: f64, y: f64, w: f64, h: f64, fill: redplot.Rgba, o: redplot.RectOpts = .{}) -> redplot.Shape
 ```
 
-Makes a filled rectangle.
+Makes a filled rectangle. See the source note background in [Your own renderer](../guides/custom-layers#your-own-renderer).
 
 ### RectOpts
 

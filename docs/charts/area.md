@@ -35,6 +35,14 @@ With `place: .Stacked` on each layer, every area starts at the upper edge of the
 - Points are connected along the axis, whatever the order of the rows, and several rows of one series at the same x are added up.
 - If values change between positive and negative, use stacked bars. Areas can overlap where they cross zero.
 
+## Shares of 100%
+
+Use `place: .Percent` to show how the shares change over time. The rules are the same as for [100% bars](./bar#shares-of-100). The picture uses `three_areas(.Percent, false)`.
+
+<Chart name="area-percent" alt="Three regions’ shares of daily sales add up to 100% each day" />
+
+<<< ../../demo/src/look.blood#area-modes
+
 ## Steps
 
 With `step: true` a value holds until the next x, as in a [stepped line](./line#steps):
@@ -42,6 +50,10 @@ With `step: true` a value holds until the next x, as in a [stepped line](./line#
 <<< ../../demo/src/docs.blood#area-step
 
 Hovering shows the nearest point, so past the middle of a flat part it is the next one.
+
+Here is the same data as above with `three_areas(.Stacked, true)`.
+
+<Chart name="area-stacked-steps" alt="Stepped areas for three regions stacked to show daily total sales" />
 
 In a stack, the first area decides for all of them, because they share their edges. A later area that asks for steps by itself gets a [warning](../guides/missing-data#warnings).
 

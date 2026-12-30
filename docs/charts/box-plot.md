@@ -6,13 +6,6 @@
 
 <<< ../../demo/src/gallery.blood#box-plot
 
-## Quartiles and whiskers
-
-- Quartiles use linear interpolation between sorted values (the "type 7" rule used by NumPy, R and `QUARTILE.INC`): for `n` values, share `p` sits at position `p * (n - 1)`.
-- Whiskers extend to the furthest real value within 1.5 times the box's height of its edges (Tukey's rule), and any value beyond is drawn as a dot.
-
-If an interpolated quartile lies past the furthest value within reach, the whisker has no length and ends at the box.
-
 ## Options
 
 | Option | Meaning | Without it |
@@ -24,6 +17,13 @@ If an interpolated quartile lies past the furthest value within reach, the whisk
 | `horizontal` | Runs x down the left side; the first layer decides for the whole chart | `false` |
 
 Box plots have no lines and do not stack, so `step`, `dash` and `place: .Stacked` or `.Percent` are ignored with a [warning](../guides/missing-data#warnings).
+
+## Quartiles and whiskers
+
+- Quartiles use linear interpolation between sorted values (the "type 7" rule used by NumPy, R and `QUARTILE.INC`): for `n` values, share `p` sits at position `p * (n - 1)`.
+- Whiskers extend to the furthest real value within 1.5 times the box's height of its edges (Tukey's rule), and any value beyond is drawn as a dot.
+
+If an interpolated quartile lies past the furthest value within reach, the whisker has no length and ends at the box.
 
 ## Side by side
 

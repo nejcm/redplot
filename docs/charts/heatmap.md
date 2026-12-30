@@ -6,6 +6,8 @@
 
 <<< ../../demo/src/gallery.blood#heatmap
 
+## Options
+
 It takes three functions: `x`, `y` (as text) and the value. Use [`z_axis`](../guides/axes#values-off-the-axes) to set the title, scale ends and number format of the colours.
 
 When no value lies on the other side of zero, the scale is violet. It runs from light to dark in light mode and from dark to light in dark mode, so larger values stand out more from the page.
@@ -28,7 +30,9 @@ By default the colour scale runs from the smallest value in the data to the larg
 
 `x` can be categories, numbers or dates, as on every other chart. With numbers or dates, each cell is as wide as a bar would be there:
 
-<<< ../../demo/src/docs.blood#heatmap-dates
+<Chart name="heatmap-dates" alt="Visits to five rooms over the first two weeks of March" />
+
+<<< ../../demo/src/look.blood#dated-heatmap
 
 ## Missing and repeated cells
 

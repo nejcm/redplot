@@ -69,7 +69,7 @@ For something outside the chart, such as a "Details" button, keep the selection 
 
 ## Other data
 
-Build a new chart and give it to `update`, as `.Loaded` does above. A selection that no longer exists is ignored.
+Build a new chart and give it to `update`, as `.Loaded` does above. Clear `s.hover` and any saved click when the new data represents different rows. A selection uses layer and target indices, so an old selection can point to a different row after an update.
 
 If you change a chart outside `on`, also call `invalidate()` on the `ui.Scene`. Otherwise the window keeps the old picture.
 

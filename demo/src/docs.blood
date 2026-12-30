@@ -102,14 +102,6 @@ fn heatmap_zero(slots: [Slot]) -> redplot.Chart {
     // #endregion heatmap-zero
 }
 
-fn heatmap_dates(rows: [Daily]) -> redplot.Chart {
-    // #region heatmap-dates
-    redplot.new()
-        .heatmap(rows, { r => r.day }, { r => r.shop.clone() }, { r => r.orders })
-        .z_axis(title: "Orders")
-    // #endregion heatmap-dates
-}
-
 fn pie_custom() -> redplot.Chart {
     // #region pie-custom
     let green = redplot.Rgba { r: 22, g: 163, b: 74 }
@@ -160,6 +152,17 @@ fn warned(points: [Point]) needs { std.sys.Stdio } {
     // #endregion warnings
     std.sys.Stdio.eprintln(svg)
 }
+
+// #region scene-annotation
+fn annotated_svg(move chart: redplot.Chart) -> str {
+    let scene = chart.margins(bottom: .Some(56.0)).scene(640.0, 320.0, redplot.light(), redplot.estimate)
+    let ink = redplot.Rgba { r: 72, g: 66, b: 80 }
+    let fill = redplot.Rgba { r: 245, g: 242, b: 249 }
+    scene.shapes.push(redplot.Shape.rect(218.0, 293.0, 204.0, 22.0, fill, radius: 4.0))
+    scene.shapes.push(redplot.Shape.text(320.0, 304.0, "Source: monthly report", 11.0, ink, align: .Center))
+    scene.svg()
+}
+// #endregion scene-annotation
 
 fn described(move chart: redplot.Chart) -> redplot.Chart {
     // #region describe
@@ -281,6 +284,8 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         .Loaded(sales) => {
             s.live.update(chart_of(sales))
             s.sales = move sales
+            s.hover = .None
+            s.picked = .None
         }
     }
     move cmds
@@ -296,16 +301,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         redplot.ui.show(s.live, mut v, "chart", s.hover, { e => Msg.Chart(e) })
     }
     // #endregion page
-}
-
-fn prices() -> redplot.Chart {
-    // #region candle-use
-    let days: Vec<candle.Candle> = [
-        candle.Candle { day: "Mon", open: 40.0, high: 52.0, low: 38.0, close: 50.0 },
-        candle.Candle { day: "Tue", open: 50.0, high: 55.0, low: 44.0, close: 46.0 },
-    ]
-    redplot.new().add(candle.layer(days, "Price")).title("Share price")
-    // #endregion candle-use
 }
 
 // #region highlight
@@ -332,7 +327,7 @@ test "the examples draw without a warning" {
     let charts: Vec<redplot.Chart> = [
         bar_color(sales()), line_dash(points(), points()), scatter_marker(points()), box_horizontal([Wait { day: "Mon", minutes: 12.0 }, Wait { day: "Mon", minutes: 24.0 }]), area_line(points(), points()), area_step(points()),
         count_days(visits()), move numbers, move categories,
-        described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), heatmap_dates(daily), pie_custom(), clock()?, prices(), demo.gallery.error_bars(),
+        described(axis_settings(points())), z_settings(points()), heatmap_zero(slots), pie_custom(), clock()?, demo.gallery.error_bars(),
         number_formats([Ride { km: 0.0, share: .Some(0.25) }, Ride { km: 5.0, share: .Some(0.6) }]),
         number_marks(sales()),
         reference_numbers(points()), reference_dates(daily),
@@ -348,7 +343,9 @@ test "the days of the example are counted" {
 }
 
 test "a click finds the row, and new data and a new theme reach the chart" {
+    // #region ui-estimated
     let live = redplot.ui.prepare(chart_of(sales()), 400.0, 200.0, redplot.light(), redplot.ui.estimated())
+    // #endregion ui-estimated
     let app = State { live: move live, sales: sales() }
     let scene = ui.Scene.open<Msg>(64, 400.0, 200.0)
     scene.prefer(.Instant)
@@ -356,8 +353,12 @@ test "a click finds the row, and new data and a new theme reach the chart" {
     let _ = scene.step_with(app, mut window, ui.OutlineText {}, draw)
     scene.input_with(mut app, .Down { x: 370.0, y: 100.0 }, draw, on)
     assert app.picked == .Some(2)
+    scene.input_with(mut app, .Move { x: 370.0, y: 100.0 }, draw, on)
+    assert app.hover.is_some()
     let _ = on(mut app, .Loaded([Sale { month: "Dec", revenue: 1.0 }]), ui.Cmds.new())
     assert app.live.scene().description().contains("1 row")
+    assert app.hover == .None
+    assert app.picked == .None
     let _ = on(mut app, .Theme, ui.Cmds.new())
     assert app.dark
 }

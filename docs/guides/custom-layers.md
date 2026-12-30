@@ -12,9 +12,11 @@ The `candle` package in the repository draws share prices: a thin line from the 
 
 <<< ../../candle/src/candle.blood#candle
 
-Add the layer to a chart with `add`:
+Add the layer to a chart with `add`. The box shows the opening and closing prices. The thin line shows the day’s high and low.
 
-<<< ../../demo/src/docs.blood#candle-use
+<Chart name="candles" alt="Five daily candlesticks, with prices ranging from a low on Monday to a high on Thursday" />
+
+<<< ../../demo/src/look.blood#candles
 
 ## Marks
 
@@ -81,7 +83,11 @@ All of the layer's marks must be of one kind. Any other layer is drawn as it is,
 
 ## Your own renderer
 
-If you draw a `Scene` yourself, `Scene.hover` gives three lists. Draw `under` behind the chart and `over` in front of it. `changed` holds pairs of a place in `Scene.shapes` and the shape to draw there instead while the selection lasts.
+A scene’s shapes are ready to draw, with their final coordinates and colours. Append a shape before export to draw it on top. The example leaves extra room under the axis for a source note.
+
+<<< ../../demo/src/docs.blood#scene-annotation
+
+If you draw a `Scene` yourself, `Scene.hover` gives three lists. Draw `under` behind the chart and `over` in front of it. `changed` holds pairs of a place in `Scene.shapes` and the shape to draw there instead while the selection lasts. Use `Scene.pick` to get a selection from pixel coordinates, or `Scene.step` to move it by an arrow key. Call `Scene.glow` with the shape index to get the optional glow for that shape. See [selection and shape types](../api/redplot#scenes-and-selections).
 
 ## Warnings
 

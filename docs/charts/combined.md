@@ -8,6 +8,10 @@ This uses `Sale` and `sales()` from the [bar chart](./bar):
 
 <<< ../../demo/src/gallery.blood#bar-line
 
+## Options
+
+Use [each layer’s own options](./), and call [`legend`](#legend) to control the shared legend.
+
 ## How layers work together
 
 - Each layer has its own records, and they may be of different types, such as `Sale` and `Goal` here.
@@ -31,7 +35,7 @@ If one column says which series a row belongs to, name it with `by`. Each name b
 - The other options apply to every series, so leave `color`, `dash` and `marker` out unless all should look the same.
 - `by` cannot use variables from outside, unlike the functions for x and y. Put what it needs into the record.
 - Categories stay in the order of the table, whichever series they belong to.
-- `by` works on bars, range bars, lines, areas, range bands, dots and bubbles. Together with `place` it gives [grouped and stacked bars](./bar#stacked).
+- `by` works on bars, range bars, box plots, lines, areas, range bands, dots and bubbles. Together with `place` it gives [grouped and stacked bars](./bar#stacked).
 
 ## Legend
 
