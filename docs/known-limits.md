@@ -9,7 +9,7 @@
 
 ## Blood and platforms
 
-- redplot works with Blood 0.0.25 only.
+- redplot works only with the Blood versions named in [Get started](./get-started#install).
 - `redplot.ui` does not run in a browser, and there is no ready way to put an interactive chart on your own page. The charts on this site are SVG files with answers that redplot worked out beforehand, so they do not adapt to the width of the screen.
 - Blood UI has no screen reader support on Linux.
 - On Linux, live charts need `wgpu-native` v29. See [Get started](./get-started#your-first-live-chart).

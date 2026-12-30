@@ -43,7 +43,7 @@ fn spread(us: [u64]) -> str { "${percentile(us, 50)} ${percentile(us, 95)} ${per
 
 /// Times hover from pointer event to submitted frame. With `post` the program sends its own moves, otherwise it waits for a real pointer.
 pub fn run(move chart: redplot.Chart, post: bool) -> u8 needs { ui.WindowHost, std.sys.Stdio } fails { std.sys.IoError } {
-    let sh = ui.Window.open(1000.0, 300.0, "bench", ui.tokens.Theme.Light, ui.SurfaceMode.Standard {})
+    let sh = ui.Window.open(1000.0, 300.0, "bench", .Light, ui.SurfaceMode.Standard {})
     if !sh.is_open() {
         std.sys.Stdio.eprintln("bench: no window opened; build with BLOOD_CC=.wgpu/bin/wgpu-cc")
         return 2u8

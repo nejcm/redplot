@@ -44,7 +44,7 @@ The [documentation](https://nejcm.github.io/redplot/) has every chart with its c
 
 ## Install
 
-redplot 0.9 needs [Blood](https://github.com/anomalyco/blood#get-started) 0.0.25. Make an app with `blood new charts`, then run `cd charts`. Replace `package.blood` with this. For SVG alone, omit the last two dependencies.
+redplot 0.9 needs [Blood](https://github.com/anomalyco/blood#get-started) 0.0.25 or 0.0.27. Make an app with `blood new charts`, then run `cd charts`. Replace `package.blood` with this. For SVG alone, omit the last two dependencies.
 
 <details>
 <summary>package.blood</summary>
@@ -55,7 +55,7 @@ redplot 0.9 needs [Blood](https://github.com/anomalyco/blood#get-started) 0.0.25
 Package {
     name: "charts"
     entry: "charts.main"
-    toolchain: "0.0.25"
+    toolchain: "0.0.27"
     deps: [
         Dep { name: "redplot", source: .Git { url: "https://github.com/nejcm/redplot.git", tag: "v0.9.0", path: "core" } }
         // Only for live charts:

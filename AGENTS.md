@@ -9,20 +9,20 @@ redplot is a charts library written in [Blood](https://github.com/anomalyco/bloo
 
 ## Blood
 
-Blood is new and can change with every version, so do not write it from memory or by analogy with Rust. This repository uses 0.0.25 only. Always run `scripts/blood`, never a `blood` from elsewhere. In a new clone or worktree, run `scripts/install-blood.sh` and `scripts/blood pkg fetch` first.
+Blood is new and can change with every version, so do not write it from memory or by analogy with Rust. This repository uses 0.0.27 only. Always run `scripts/blood`, never a `blood` from elsewhere. In a new clone or worktree, run `scripts/install-blood.sh` and `scripts/blood pkg fetch` first.
 
 The compiler has its guide built in: `scripts/blood guide <topic>` prints these pages offline; for `packages` it also lists Blood's own packages.
 
 | Topic | Read it for |
 | --- | --- |
-| [`language`](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/language.md) | Syntax, types, `match`, loops, closures, `pub` and `priv`. Read it first. |
-| [`ownership`](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/ownership.md) | `mut`, `move`, views, `.clone()`, and what each refusal means |
-| [`traps`](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/traps.md) | Common compiler errors with their fix, calls that copy, what Blood does not have |
+| [`language`](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/language.md) | Syntax, types, `match`, loops, closures, `pub` and `priv`. Read it first. |
+| [`ownership`](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/ownership.md) | `mut`, `move`, views, `.clone()`, and what each refusal means |
+| [`traps`](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/traps.md) | Common compiler errors with their fix, calls that copy, what Blood does not have |
 | `std` (no page, only the command) | Signatures of the everyday standard library |
-| [`effects`](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/effects.md) | `needs`, `fails`, `provide`, `?` and `catch` |
-| [`testing`](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/testing.md) | `test` blocks and the options of `blood test` |
-| [`packages`](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/packages.md) | `package.blood`, `workspace.blood`, the lock file |
-| [`ui`](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/ui.md) and the [Blood UI README](https://github.com/anomalyco/blood/blob/v0.0.25/pkg/ui/README.md) | Before you change `ui/`; the README is the longer one |
+| [`effects`](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/effects.md) | `needs`, `fails`, `provide`, `?` and `catch` |
+| [`testing`](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/testing.md) | `test` blocks and the options of `blood test` |
+| [`packages`](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/packages.md) | `package.blood`, `workspace.blood`, the lock file |
+| [`ui`](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/ui.md) and the [Blood UI README](https://github.com/anomalyco/blood/blob/v0.0.27/pkg/ui/README.md) | Before you change `ui/`; the README is the longer one |
 
 To look up code: `scripts/blood map --sig core/src` lists signatures, `scripts/blood show --docs std.Vec.get` explains one name, and `scripts/blood show --callers <name>` finds its uses.
 
