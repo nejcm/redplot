@@ -7,6 +7,8 @@
 - Gaps narrow on both sides of a thin pie or donut slice so its colour shows.
 - A tooltip value too wide for the chart ends in `…`. Screen readers still get the full value.
 - Enter, Space and Escape work on custom targets with no rows.
+- Live range bands and area fills have smoother edges on Linux.
+- The neon glow meets square bar corners without a notch in live charts.
 
 ## 0.8.0 (not released yet)
 

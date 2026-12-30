@@ -95,7 +95,7 @@ priv fn drawn(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, f: redplot
         if rank < top && groups.len() + 1 < MOST_GROUPS { groups.push((i, tris.len())) }
         else if i > 0 && glow_at.any({ start => start.0 == i }) { splits.push((i, tris.len())) }
         top = rank
-        add_tris(mut tris, scene.shapes[i], style.background())
+        add_tris(mut tris, scene.shapes, i, style.background())
     }
     groups.push((scene.shapes.len(), tris.len()))
     // Keep the marks in order. If separate halos would exhaust the bands, put all the light behind the marks.
@@ -200,6 +200,7 @@ priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: b
     if n < 2 { return }
     // Blood UI blends in linear light, where an even fall looks like a hard edge at its far end.
     let (dim, clear) = (ui.Color { a: near.a * 0.08, ..near }, ui.Color { a: 0.0, ..near })
+    let square = closed && n == 4 && half == 0.0
     let sides = if closed { n } else { n - 1 }
     let normals: Vec<redplot.Pt> = []
     let turning: f64 = 0.0
@@ -227,7 +228,7 @@ priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: b
                 let (mx, my) = (a.x + b.x, a.y + b.y)
                 let l = std.f64.hypot(mx, my)
                 let m = if l < 0.01 { redplot.Pt { x: -a.y * way, y: a.x * way } } else { redplot.Pt { x: mx / l, y: my / l } }
-                for (p, q) in [(a, m), (m, b)] { add_corner(mut out, pts[(i + 1) % n], p, q, way, half, reach, near) }
+                for (p, q) in [(a, m), if square { (b, m) } else { (m, b) }] { add_corner(mut out, pts[(i + 1) % n], p, q, way, half, reach, near) }
                 continue
             }
             // Shorten the inside of a tight bend before the two strips fold over each other.
@@ -246,6 +247,13 @@ priv fn add_strip(mut out: Vec<ui.engine.TriInst>, line: [redplot.Pt], closed: b
         for i in 0..sides {
             let (a, b) = (pts[i], pts[(i + 1) % n])
             let (from, mid, to) = (way * std.f64.max(half - 0.5, 0.0), way * (half + reach / 2.0), way * (half + reach))
+            if square {
+                // Smoothing the ends of a strip leaves a notch against the sharp corner triangles.
+                for (lo, hi, ink, fade) in [(from, mid, near, dim), (mid, to, dim, clear)] {
+                    slice_quad(mut out, off(a, starts[i], lo), off(b, ends[i], lo), off(b, ends[i], hi), off(a, starts[i], hi), ink, fade)
+                }
+                continue
+            }
             add_quad(mut out, [off(a, starts[i], from), off(b, ends[i], from), off(b, ends[i], mid), off(a, starts[i], mid)], near, dim, true)
             add_quad(mut out, [off(a, starts[i], mid), off(b, ends[i], mid), off(b, ends[i], to), off(a, starts[i], to)], dim, clear, true)
         }
@@ -261,8 +269,8 @@ priv fn add_corner(mut out: Vec<ui.engine.TriInst>, at: redplot.Pt, p: redplot.P
 
 priv fn off(p: redplot.Pt, way: redplot.Pt, by: f64) -> redplot.Pt { redplot.Pt { x: p.x + way.x * by, y: p.y + way.y * by } }
 
-priv fn add_tris(mut out: Vec<ui.engine.TriInst>, s: redplot.Shape, page: redplot.Rgba) {
-    match s {
+priv fn add_tris(mut out: Vec<ui.engine.TriInst>, shapes: [redplot.Shape], at: u64, page: redplot.Rgba) {
+    match shapes[at] {
         .Path { pts, ink, width, dash } => {
             // Black scanlines darken the marks beneath them independently of the page.
             let own = if ink.a < 1.0 && ink.r == 0 && ink.g == 0 && ink.b == 0 {
@@ -273,7 +281,7 @@ priv fn add_tris(mut out: Vec<ui.engine.TriInst>, s: redplot.Shape, page: redplo
             if dash.len() == 0 { add_path(mut out, pts, own, width, inner, dense) }
             else { for piece in dashes(pts, dash) { add_path(mut out, piece, own, width, inner, dense) } }
         }
-        .Area { upper, lower, fill, fade } => { add_area(mut out, upper, lower, fill, fade, page) }
+        .Area { upper, lower, fill, fade } => { add_area(mut out, upper, lower, fill, fade, page, shapes, at) }
         .Rect { .. } | .Text { .. } => {}
     }
 }
@@ -375,7 +383,7 @@ priv fn Drawing.show<Msg>(d: Drawing, mut v: ui.View<Msg>, key: str, hover: Opti
             }
             let part = if own.len() > 0 { own.view_of() } else { s.shapes.view_of()[shape..shapes] }
             let fresh: Vec<ui.engine.TriInst> = []
-            if bent { for one in part { add_tris(mut fresh, one, d.page) } }
+            if bent { for j in 0..part.len { add_tris(mut fresh, part, j, d.page) } }
             let text_over = tris > tri && part.any({ x => x is .Text { .. } })
             v.stack("group $i", ui.Box { h: .Fill }) { mut v =>
                 paint(mut v, part, s.w, text_over, d.page)
@@ -539,8 +547,8 @@ priv fn overlap(a: redplot.Pt, bend: redplot.Pt, b: redplot.Pt, half: f64) -> f6
 priv const SHARP: u32 = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
 
 // Both triangles start each shared edge at the same vertex, including where the strip meets the fill.
-priv fn slice_quad(mut out: Vec<ui.engine.TriInst>, a: redplot.Pt, b: redplot.Pt, c: redplot.Pt, d: redplot.Pt, ink: ui.Color, far: ui.Color) {
-    out.push(tri(a, b, c, ink, ink, far, SHARP))
+priv fn slice_quad(mut out: Vec<ui.engine.TriInst>, a: redplot.Pt, b: redplot.Pt, c: redplot.Pt, d: redplot.Pt, ink: ui.Color, far: ui.Color, end: Option<ui.Color> = .None) {
+    out.push(tri(a, b, c, ink, end ?? ink, far, SHARP))
     out.push(tri(a, d, c, ink, far, far, SHARP))
 }
 
@@ -580,7 +588,65 @@ priv fn add_slice(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [
     }
 }
 
-priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)>, page: redplot.Rgba) {
+// Keep each pair on its own x (or y), so the rims of successive pieces cannot overlap.
+priv fn band_rim(mut out: Vec<ui.engine.TriInst>, a: redplot.Pt, b: redplot.Pt, la: redplot.Pt, lb: redplot.Pt, ink: ui.Color, end: ui.Color, inner: f64, neighbour: Option<ui.Color>) -> (redplot.Pt, redplot.Pt) {
+    if a.x == b.x || a.y == b.y { return (a, b) }
+    let vertical = a.x == la.x && b.x == lb.x
+    let length = std.f64.hypot(b.x - a.x, b.y - a.y)
+    let scale = std.f64.min(2.0, length / std.f64.abs(if vertical { b.x - a.x } else { b.y - a.y }))
+    let inside = if neighbour.is_some() { 0.3 } else { inner }
+    let (solid, edge) = ([a, b], [a, b])
+    for i in 0u64..2 {
+        let (p, q) = ([a, b][i], [la, lb][i])
+        let width = std.f64.hypot(q.x - p.x, q.y - p.y)
+        if width == 0.0 { continue }
+        let way = redplot.Pt { x: (q.x - p.x) / width, y: (q.y - p.y) / width }
+        solid[i] = off(p, way, std.f64.min(width / 2.0, inside * scale))
+        if neighbour.is_none() { edge[i] = off(p, way, -(0.6 - inside) * scale) }
+    }
+    // Both halves of a shared edge meet at the same colour, with no page showing through.
+    let far = if neighbour is .Some(c) {
+        let share = ink.a / std.num.max(ink.a + c.a, 0.000001)
+        ui.Color { r: ink.r * share + c.r * (1.0 - share), g: ink.g * share + c.g * (1.0 - share), b: ink.b * share + c.b * (1.0 - share), a: (ink.a + c.a) / 2.0 }
+    } else { ui.Color { a: 0.0, ..ink } }
+    slice_quad(mut out, solid[0], solid[1], edge[1], edge[0], ink, far, .Some(end))
+    (solid[0], solid[1])
+}
+
+priv fn add_band(mut out: Vec<ui.engine.TriInst>, a: redplot.Pt, b: redplot.Pt, la: redplot.Pt, lb: redplot.Pt, fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)>, page: redplot.Rgba, above: Option<ui.Color>, below: Option<ui.Color>) {
+    let (ia, ib, ila, ilb) = (ink_at(a, fill, fade, page), ink_at(b, fill, fade, page), ink_at(la, fill, fade, page), ink_at(lb, fill, fade, page))
+    let inner = soft_inset(color(fill), page)
+    let (u, v) = band_rim(mut out, a, b, la, lb, ia, ib, inner, above)
+    let (l, r) = band_rim(mut out, la, lb, a, b, ila, ilb, inner, below)
+    out.push(tri(u, v, r, ia, ib, ilb, SHARP))
+    out.push(tri(u, l, r, ia, ila, ilb, SHARP))
+}
+
+priv fn sloping(edge: [redplot.Pt]) -> bool {
+    for i in 1..edge.len { if edge[i].x != edge[i - 1].x && edge[i].y != edge[i - 1].y { return true } }
+    false
+}
+
+// Positive and negative layers stack separately, so neighbours can be several fills apart.
+priv fn adjacent(shapes: [redplot.Shape], at: u64, i: u64, a: redplot.Pt, b: redplot.Pt, above: bool, page: redplot.Rgba) -> Option<ui.Color> {
+    if a.x == b.x || a.y == b.y { return .None }
+    let j = at
+    while if above { j + 1 < shapes.len } else { j > 0 } {
+        j = if above { j + 1 } else { j - 1 }
+        let .Area { upper, lower, fill, .. } = shapes[j] else { break }
+        if i >= std.num.min(upper.len(), lower.len()) { break }
+        // Stack layers share every stop. A run that turns back starts a different grid.
+        let same_x = upper[i - 1].x == a.x && upper[i].x == b.x && lower[i - 1].x == a.x && lower[i].x == b.x
+        let same_y = upper[i - 1].y == a.y && upper[i].y == b.y && lower[i - 1].y == a.y && lower[i].y == b.y
+        if !same_x && !same_y { break }
+        if upper[i - 1] == lower[i - 1] && upper[i] == lower[i] { continue }
+        let edge = if above { lower } else { upper }
+        if edge[i - 1] == a && edge[i] == b { return .Some(tint(fill, page)) }
+    }
+    .None
+}
+
+priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)>, page: redplot.Rgba, shapes: [redplot.Shape], at: u64) {
     let n = std.num.min(upper.len, lower.len)
     // Bands pair points on the same x or y. Only slices pair them along radii.
     if n > 1 && fade is .None {
@@ -590,6 +656,21 @@ priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [r
             add_slice(mut out, upper[0..n], lower[0..n], ink, soft_inset(ink, page))
             return
         }
+    }
+    let covered = fade.is_some() && at + 1 < shapes.len && shapes[at + 1] is .Path { dash, pts, .. } && dash.is_empty() && pts.view_of() == upper
+    if !covered && !crowded(upper) && (sloping(upper) || sloping(lower)) {
+        for i in 1..n {
+            let (a, b, la, lb) = (upper[i - 1], upper[i], lower[i - 1], lower[i])
+            let above = adjacent(shapes, at, i, a, b, true, page)
+            let below = adjacent(shapes, at, i, la, lb, false, page)
+            let pieces = band(a, b, la, lb)
+            if pieces[0][1] != b {
+                let mid = pieces[0][1]
+                add_band(mut out, a, mid, la, mid, fill, fade, page, above, below)
+                add_band(mut out, mid, b, mid, lb, fill, fade, page, above, below)
+            } else { add_band(mut out, a, b, la, lb, fill, fade, page, above, below) }
+        }
+        return
     }
     if fill.a >= 1.0 && fade is .None {
         let ink = color(fill)

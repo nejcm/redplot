@@ -726,3 +726,56 @@ test "a full pie or donut lights its rims without a radial strip at noon" {
         assert !glow.any({ t => std.f32.abs(pt2(t.a).1 - pt2(t.b).1) > 20.0 })
     }
 }
+
+test "a sloping band fades to clear outside both edges without painting over its fill" {
+    let top = [redplot.Pt { x: 0.0, y: 10.0 }, redplot.Pt { x: 40.0, y: 20.0 }]
+    let bottom = [redplot.Pt { x: 0.0, y: 30.0 }, redplot.Pt { x: 40.0, y: 40.0 }]
+    let page = redplot.light().background()
+    for alpha in [0.28f32, 1.0] {
+        let tris: Vec<ui.engine.TriInst> = []
+        add_area(mut tris, top, bottom, redplot.Rgba { r: 80, g: 40, b: 160, a: alpha }, .None, page, [], 0)
+        let edges = tris.filter { t => std.simd.f16x4.to_array(t.ink_c)[3].to_f32() == 0.0 }
+        assert edges.any({ t => pt2(t.a).1 > 10.0 && pt2(t.c).1 < 20.0 })
+        assert edges.any({ t => pt2(t.a).1 < 30.0 && pt2(t.c).1 > 40.0 })
+
+        let stack = [
+            redplot.Shape.area(top.to_vec(), bottom.to_vec(), redplot.Rgba { r: 80, g: 40, b: 160, a: alpha }),
+            redplot.Shape.area([redplot.Pt { x: 0.0, y: 0.0 }, redplot.Pt { x: 40.0, y: 0.0 }], top.to_vec(), redplot.Rgba { r: 240, g: 80, b: 40, a: alpha }),
+        ]
+        tris.clear()
+        for i in 0u64..2 { add_tris(mut tris, stack, i, page) }
+        let joins = [std.simd.f16x4.to_array(t.ink_c) for t in tris if pt2(t.b) == (0.0, 10.0) && pt2(t.c) == (40.0, 20.0)]
+        assert joins.len() == 2 && joins[0][3].to_f32() >= alpha
+        for k in 0u64..4 { assert joins[0][k].to_f32() == joins[1][k].to_f32() }
+    }
+    let dense = [redplot.Pt { x: i.to_f64() / 4.0, y: (i % 2).to_f64() } for i in 0u64..201]
+    let tris: Vec<ui.engine.TriInst> = []
+    add_area(mut tris, dense, [zero(p.x) for p in dense], page, .None, page, [], 0)
+    assert tris.len() == 2 * (dense.len() - 1)
+}
+
+test "a band that turns back cannot borrow a stack colour from a later run" {
+    let (a, b) = (redplot.Pt { x: 0.0, y: 10.0 }, redplot.Pt { x: 40.0, y: 20.0 })
+    let (c, d) = (redplot.Pt { x: 0.0, y: 0.0 }, redplot.Pt { x: 40.0, y: 5.0 })
+    let fill = redplot.Rgba { r: 80, g: 40, b: 160, a: 1.0 }
+    let runs = [
+        redplot.Shape.area([a, b], [zero(0.0), zero(40.0)], fill),
+        redplot.Shape.area([b, c], [zero(40.0), a], fill),
+        redplot.Shape.area([c, d], [a, b], fill),
+    ]
+    let tris: Vec<ui.engine.TriInst> = []
+    add_tris(mut tris, runs, 0, redplot.light().background())
+    assert tris.any({ t => pt2(t.c).1 < 20.0 && std.simd.f16x4.to_array(t.ink_c)[3].to_f32() == 0.0 })
+}
+
+test "the glow meets a square corner without fading at the join" {
+    let tris: Vec<ui.engine.TriInst> = []
+    add_strip(mut tris, outline(10.0, 10.0, 80.0, 40.0, 0.0), true, 0.0, 9.0, ui.Color.srgb(255, 174, 12, 0.3))
+    let joins: u64 = 0
+    for t in tris {
+        for (a, b) in sharp_edges(t) {
+            if a == (10.0, 10.0) && b == (10.0, 5.5) { joins += 1 }
+        }
+    }
+    assert joins == 2
+}
