@@ -26,15 +26,7 @@ The compiler has its guide built in: `scripts/blood guide <topic>` prints these 
 
 To look up code: `scripts/blood map --sig core/src` lists signatures, `scripts/blood show --docs std.Vec.get` explains one name, and `scripts/blood show --callers <name>` finds its uses.
 
-Traps met in this repository:
-
-- A closure that uses outside variables can only be passed straight into a call. In a variable or a field, use one that captures nothing, or write a function.
-- `.{}` is refused as the default of a generic struct. Use a helper, as in `o: redplot.Opts<T> = opts()`.
-- A tuple is refused as the default of a field. Use two fields.
-- All files of a package's namespace share their names, tests too. Look for a test helper in the other `*_tests.blood` files before you write one.
-- A failed `blood build` leaves the old program in place. Read its output before you run the result.
-- Run `blood check` and `blood test` one after the other. At the same time in one checkout, one can stop the other.
-- `blood lint` is not a check here. It reports the documentation's examples as unused.
+Read [TRAPS.md](TRAPS.md) before you change a `.blood` file. It lists what went wrong here before. When you meet a new trap that no message or guide explains, add it there in one line.
 
 ## Rules
 
