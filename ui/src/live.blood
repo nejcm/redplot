@@ -257,8 +257,7 @@ priv fn add_tris(mut out: Vec<ui.engine.TriInst>, s: redplot.Shape, page: redplo
                 ui.Color { a: (1.0 - std.f64.pow(1.0 - ink.a.to_f64(), 2.2)).to_f32(), ..color(ink) }
             } else { color(ink) }
             let dense = crowded(pts)
-            // Blood UI blends in linear light, where the soft edge of a line brighter than the page weighs more than in an SVG, and that of a darker one less.
-            let inner = if luminance(own) > luminance(color(page)) { 0.4 } else { 0.2 }
+            let inner = soft_inset(own, page)
             if dash.len() == 0 { add_path(mut out, pts, own, width, inner, dense) }
             else { for piece in dashes(pts, dash) { add_path(mut out, piece, own, width, inner, dense) } }
         }
@@ -479,6 +478,9 @@ priv fn dashes(pts: [redplot.Pt], pattern: [f64]) -> Vec<Vec<redplot.Pt>> {
 
 priv fn luminance(c: ui.Color) -> f32 { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
 
+// Blood UI blends in linear light, where the soft edge of a mark brighter than the page weighs more than in an SVG, and that of a darker one less.
+priv fn soft_inset(ink: ui.Color, page: redplot.Rgba) -> f64 { if luminance(ink) > luminance(color(page)) { 0.4 } else { 0.2 } }
+
 // Up to 200 points are cheap at any density, so a short vertical path stays soft.
 priv fn crowded(pts: [redplot.Pt]) -> bool {
     let (lo, hi) = (std.f64.INFINITY, std.f64.NEG_INFINITY)
@@ -522,8 +524,58 @@ priv fn overlap(a: redplot.Pt, bend: redplot.Pt, b: redplot.Pt, half: f64) -> f6
     half * std.f64.max(std.f64.abs(x0 * y1 - y0 * x1) / (std.f64.hypot(x0, y0) * std.f64.hypot(x1, y1) + dot), 0.25)
 }
 
+priv const SHARP: u32 = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
+
+// Both triangles start each shared edge at the same vertex, including where the strip meets the fill.
+priv fn slice_quad(mut out: Vec<ui.engine.TriInst>, a: redplot.Pt, b: redplot.Pt, c: redplot.Pt, d: redplot.Pt, ink: ui.Color, far: ui.Color) {
+    out.push(tri(a, b, c, ink, ink, far, SHARP))
+    out.push(tri(a, d, c, ink, far, far, SHARP))
+}
+
+priv fn rim(pts: [redplot.Pt], i: u64, way: f64, inner: f64) -> (redplot.Pt, redplot.Pt) {
+    let last = pts.len - 1
+    let a = pts[if i > 0 { i - 1 } else if pts[0] == pts[last] { last - 1 } else { 0 }]
+    let b = pts[if i < last { i + 1 } else if pts[0] == pts[last] { 1 } else { last }]
+    let length = std.f64.hypot(b.x - a.x, b.y - a.y)
+    if length == 0.0 { return (pts[i], pts[i]) }
+    let normal = redplot.Pt { x: (b.y - a.y) / length, y: (a.x - b.x) / length }
+    (off(pts[i], normal, -way * inner), off(pts[i], normal, way * (0.6 - inner)))
+}
+
+priv fn add_slice(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], ink: ui.Color, inner: f64) {
+    let clear = ui.Color { a: 0.0, ..ink }
+    let outer = rim(upper, 0, 1.0, inner)
+    let hole = rim(lower, 0, -1.0, inner)
+    for i in 1..upper.len {
+        let ((a, edge), (la, low)) = (outer, hole)
+        outer = rim(upper, i, 1.0, inner)
+        hole = rim(lower, i, -1.0, inner)
+        let ((b, next), (lb, below)) = (outer, hole)
+        if la == lb && i % 2 == 0 {
+            out.push(tri(la, b, a, ink, ink, ink, SHARP))
+            slice_quad(mut out, b, a, edge, next, ink, clear)
+        } else {
+            out.push(tri(a, b, lb, ink, ink, ink, SHARP))
+            if la != lb {
+                out.push(tri(a, la, lb, ink, ink, ink, SHARP))
+                slice_quad(mut out, la, lb, below, low, ink, clear)
+            }
+            slice_quad(mut out, a, b, next, edge, ink, clear)
+        }
+    }
+}
+
 priv fn add_area(mut out: Vec<ui.engine.TriInst>, upper: [redplot.Pt], lower: [redplot.Pt], fill: redplot.Rgba, fade: Option<(redplot.Pt, redplot.Pt)>, page: redplot.Rgba) {
     let n = std.num.min(upper.len, lower.len)
+    // Bands pair points on the same x or y. Only slices pair them along radii.
+    if n > 1 && fade is .None {
+        for i in 0..2 {
+            if upper[i].x == lower[i].x || upper[i].y == lower[i].y { continue }
+            let ink = tint(fill, page)
+            add_slice(mut out, upper[0..n], lower[0..n], ink, soft_inset(ink, page))
+            return
+        }
+    }
     if fill.a >= 1.0 && fade is .None {
         let ink = color(fill)
         for i in 1..n {

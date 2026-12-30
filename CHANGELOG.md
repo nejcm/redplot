@@ -11,7 +11,7 @@
 
 ### Changed
 
-- Charts look different, on purpose. `light()`, `dark()`, `themed()` and `redplot.ui.style` have new series colours and a violet scale for heatmaps, and `light()` and `dark()` also have new text and grid colours. `dark()` has a new page colour too. To keep the old colours, set them in a `redplot.Theme`; the heatmap scale cannot be set.
+- Charts look different, on purpose. `light()`, `dark()`, `themed()` and `redplot.ui.style` have new series colours, a violet scale for heatmaps and fainter grid lines. `light()` and `dark()` also have a new text colour, and `dark()` a new page colour. To keep the old colours, set them in a `redplot.Theme`; the heatmap scale cannot be set.
 - Bars, boxes, pie slices, heatmap cells and legend keys have round corners. `bar_radius: .Some(0.0)` in a `Theme` makes all but the cells square.
 - Bars have more space between them, and heatmap cells lie 2 pixels apart instead of 1.
 - Plain areas fade to clear at zero. Stacked areas and range bands stay flat.

@@ -513,6 +513,21 @@ fn sharp_edges(t: ui.engine.TriInst) -> Vec<((f32, f32), (f32, f32))> {
     out
 }
 
+test "a donut fades to clear at both rims even when its slice turns pale" {
+    let rows = [Sale { month: "A", revenue: 50.0 }, Sale { month: "B", revenue: 50.0 }]
+    let chart = redplot.new().legend(false).pie(rows, { r => r.month.clone() }, { r => r.revenue }, hole: 0.5)
+    let app = opened(move chart, 400.0, 200.0)
+    for red in [238u8, 247] {
+        let edges = app.shell.core.fb.tris.filter { t =>
+            let ink = std.simd.f16x4.to_array(t.ink_a)
+            ui.linear_to_srgb_u8(ink[0].to_f32()) == red && ink[3].to_f32() == 1.0 && std.simd.f16x4.to_array(t.ink_c)[3].to_f32() == 0.0
+        }
+        assert edges.any({ t => pt2(t.c).0 < 112.0 })
+        assert edges.any({ t => pt2(t.c).0 > 156.0 && pt2(t.c).0 < 157.0 && std.f32.abs(pt2(t.c).1 - 100.0) < 5.0 })
+        let _ = app.send([.Move { x: 260.0, y: 100.0 }])
+    }
+}
+
 test "neighbouring pie and donut triangles traverse every shared sharp edge in the same vertex order" {
     let rows = [Sale { month: "Only", revenue: 100.0 }]
     for hole in [0.0f64, 0.6] {
