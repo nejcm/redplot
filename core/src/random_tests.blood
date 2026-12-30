@@ -1,0 +1,138 @@
+namespace redplot
+
+struct Wild { x: f64, y: Option<f64>, z: f64, to: f64, name: str }
+
+const ODD: [f64; 16] = [0.0, -0.0, 1.0, 0.1, 1e15, -1e15, 1e300, -1e300, 1e308, 5e-324, 1e-12, 1700000000.0, 253402300800.0, std.f64.NAN, std.f64.INFINITY, std.f64.NEG_INFINITY]
+
+fn one_of<T: std.Clone>(mut g: std.rand.Rng, all: [T]) -> T { all[g.below(all.len)].clone() }
+
+fn odd(mut g: std.rand.Rng) -> f64 { if g.below(2) == 0 { g.range_f64(-100.0, 100.0) } else { one_of(mut g, ODD) } }
+
+fn wild(mut g: std.rand.Rng) -> Vec<Wild> {
+    let count = one_of(mut g, [0u64, 1, 2, 7, 7, 40, 40, 1000])
+    // Without odd values, sizes and counts reach paths that one huge value would flatten.
+    let tame = g.below(2) == 0
+    [Wild {
+        x: if tame || g.below(2) == 0 { i.to_f64() * 86400.0 } else { odd(mut g) }
+        y: if g.below(9) == 0 { .None } else { .Some(if tame { g.range_f64(-9.0, 50.0) } else { odd(mut g) }) }
+        z: if tame { g.range_f64(0.0, 50.0) } else { odd(mut g) }
+        to: if tame { g.range_f64(-9.0, 50.0) } else { odd(mut g) }
+        name: one_of(mut g, ["", "a", "b<&\"", "名前", "a long name for a small chart"])
+    } for i in 0..count]
+}
+
+fn wild_axis(mut g: std.rand.Rng) -> redplot.Axis {
+    if g.below(2) == 0 { return Axis {} }
+    Axis { title: "Title", min: one_of(mut g, [.None, .None, .Some(odd(mut g))]), max: one_of(mut g, [.None, .None, .Some(odd(mut g))]), ticks: one_of(mut g, [0u64, 1, 100000]), log: g.below(2) == 0, utc_offset: one_of(mut g, [0i64, 19800, -90000]), format: one_of(mut g, [redplot.Format.Plain, .Percent, .Compact]), decimals: one_of(mut g, [.None, .Some(g.below(12))]), date_format: one_of(mut g, ["", "%Y-%m-%d", "%Q"]) }
+}
+
+fn with_wild<X: redplot.AxisValue>(move c: redplot.Chart, mut g: std.rand.Rng, kind: u64, rows: [Wild], x: Wild -> X) -> redplot.Chart {
+    let o: redplot.Opts<Wild> = Opts { name: "n", place: one_of(mut g, [redplot.Place.Overlaid, .Grouped, .Stacked, .Percent]), step: g.below(3) == 0, horizontal: g.below(3) == 0, dash: one_of(mut g, [redplot.Dash.Auto, .Dotted]), marker: one_of(mut g, [redplot.Marker.Auto, .Ring, .Frame]) }
+    if g.below(3) == 0 { o.by = { r => r.name.clone() } }
+    if g.below(3) == 0 { o.error_bar = { r => .Some((r.z, r.to)) } }
+    let share = one_of(mut g, [0.0f64, 0.5, 1e-9, -1.0])
+    match kind {
+        0 => c.bar(rows, x, { r => r.y }, o)
+        1 => c.line(rows, x, { r => r.y }, o)
+        2 => c.area(rows, x, { r => r.y }, o)
+        3 => c.scatter(rows, x, { r => r.y }, o)
+        4 => c.bubble(rows, x, { r => r.y }, { r => r.z }, o)
+        5 => c.heatmap(rows, x, { r => r.name.clone() }, { r => r.y })
+        6 => c.box_plot(rows, x, { r => r.y }, o)
+        7 => c.range_bar(rows, x, { r => Option.Some(r.to) }, { r => r.y }, o)
+        8 => c.range_band(rows, x, { r => Option.Some(r.to) }, { r => r.y }, o)
+        9 => c.histogram(rows, { r => r.y }, bin_width: share, horizontal: o.horizontal)
+        10 => c.pie(rows, { r => r.name.clone() }, { r => r.y }, hole: share)
+        _ => c.add(custom(mut g, rows, o.place))
+    }
+}
+
+// Marks and targets that need not belong together, as a caller's own layer may have.
+fn custom(mut g: std.rand.Rng, rows: [Wild], place: redplot.Place) -> redplot.Layer {
+    let marks: Vec<redplot.Mark> = []
+    let targets: Vec<redplot.Target> = []
+    let boxes = g.below(2) == 0
+    for i in 0..std.num.min(rows.len, 40) {
+        let r = rows[i]
+        let x = one_of(mut g, [Pos.num(r.x), Pos.num(r.x), Pos.num(i.to_f64()), Pos.cat("c", g.range_f64(-0.6, 0.6)), Pos.time(r.x), Pos.missing()])
+        let (a, end) = (At.new(x.clone(), Pos.num(r.to)), Pos.num(r.z))
+        marks.push(match if boxes { 5 + g.below(3) } else { g.below(8) } {
+            0 => Mark.box(x.clone(), end.clone(), Pos.num(0.0), end.clone())
+            1 => Mark.path([a.clone(), At.new(end.clone(), x.clone())])
+            2 => Mark.area([a.clone(), a.clone()], [a.clone()])
+            3 => Mark.cell(At.new(end.clone(), Pos.cat(r.name, 0.0)), end.clone())
+            4 => Mark.slice(end.clone(), r.to)
+            5 => Mark.point(a.clone())
+            6 => Mark.bubble(a.clone(), end.clone())
+            _ => Mark.quartiles(x.clone(), [r.to, r.z, r.to, r.z, 3.0])
+        })
+        if g.below(2) == 0 { targets.push(one_of(mut g, [Target.new(a.clone(), i), Target.new(a.clone(), i).z(end), Target.box(x.clone(), end.clone(), Pos.num(r.to), end.clone(), [i])])) }
+    }
+    redplot.layer("own", one_of(mut g, [redplot.Pick.SharedX, .Nearest, .Inside]), move marks, move targets).place(place)
+}
+
+fn sound(shape: redplot.Shape) -> bool {
+    match shape {
+        .Rect { x, y, w, h, radius, border, .. } => std.f64.is_finite(x + y + w + h + radius + border) && w >= 0.0 && h >= 0.0 && radius >= 0.0
+        .Text { x, y, text, .. } => std.f64.is_finite(x + y) && !text.contains("NaN") && !text.contains("inf")
+        .Path { pts, .. } => pts.all({ p => std.f64.is_finite(p.x + p.y) })
+        .Area { upper, lower, .. } => upper.len() == lower.len() && upper.all({ p => std.f64.is_finite(p.x + p.y) }) && lower.all({ p => std.f64.is_finite(p.x + p.y) })
+    }
+}
+
+fn wrong_with(seed: u64) -> str {
+    let g = std.rand.seeded(seed)
+    let c = redplot.new().title("T").x_axis(wild_axis(mut g)).y_axis(wild_axis(mut g)).z_axis(wild_axis(mut g))
+    let (axis, valued, bad): (u64, u64, u64) = (g.below(4), 0, 0)
+    for _layer in 0..1 + g.below(3) {
+        let (kind, rows) = (g.below(12), wild(mut g))
+        c = match axis {
+            0 => with_wild(c, mut g, kind, rows, { r => r.x })
+            1 => with_wild(c, mut g, kind, rows, { r => Clock { secs: r.x } })
+            2 => with_wild(c, mut g, kind, rows, { r =>
+                let day = r.x / 86400.0 % 99999.0
+                std.time.civil_from_days(if std.f64.is_finite(day) { day.to_i64() } else { 0 })
+            })
+            _ => with_wild(c, mut g, kind, rows, { r => r.name.clone() })
+        }
+        if kind < 10 { for r in rows { if r.y is .Some(v) { valued += 1; if !usable(v) { bad += 1 } } } }
+    }
+    if g.below(3) == 0 { c = c.bar_values() }
+    if g.below(6) == 0 { c = c.sparkline() }
+    if g.below(4) == 0 { c = c.y_line(odd(mut g), label: "line").x_band(odd(mut g), odd(mut g), label: "band") }
+    if g.below(6) == 0 { c = c.margins(left: .Some(odd(mut g)), bottom: .Some(odd(mut g))) }
+    let (w, h) = (one_of(mut g, [0.0f64, 30.0, 240.0, 480.0, 480.0, 1e9]), one_of(mut g, [1.0f64, 240.0, 320.0, 320.0, std.f64.NAN]))
+    let look = one_of(mut g, [redplot.light(), redplot.dark(), redplot.neon()])
+    let s = c.scene(w, h, look, redplot.estimate)
+    let count = s.shapes.len()
+    if !s.shapes.all({ v => sound(v) }) { return "a shape" }
+    if s.from > s.to || s.to > count || s.columns.any({ k => k.from >= k.to || k.to > count }) || s.labels.any({ k => k.from >= count || !(s.shapes[k.from] is .Text { .. }) }) { return "a place in shapes" }
+    let skipped = s.warnings.any({ t => t.contains("skipped") || t.contains("left out, because a p") })
+    if bad > 0 && !skipped { return "$bad values skipped without a warning" }
+    let reached = s.series.fold(0u64, { n, ser => n + if ser.placed.len() > 0 { ser.placed.fold(0u64, { m, t => m + t.rows.len() }) } else { ser.spots.len() } })
+    if !skipped && reached < valued { return "only $reached of $valued rows can be selected" }
+    // The largest circle may reach over the edge where a log axis cannot grow any further.
+    if s.w >= 240.0 && s.h >= 240.0 { for i in s.from..s.to { if s.shapes[i] is .Rect { x, y, w, h, .. } && (x < -26.0 || y < -26.0 || x + w > s.w + 26.0 || y + h > s.h + 26.0) { return "a mark outside the picture" } } }
+    if s.series.any({ ser => ser.spots.any({ p => !usable(p.value) }) }) { return "a value too large" }
+    let at: Option<redplot.Selection> = .None
+    for _step in 0u64..6 {
+        at = s.step(at, one_of(mut g, [redplot.Arrow.Left, .Right, .Up, .Down]))
+        if s.pick(g.range_f64(0.0, 480.0), g.range_f64(0.0, 320.0)) is .Some(sel) { at = .Some(sel) }
+        let .Some(sel) = at else { break }
+        let .Some(tip) = s.hover(sel) else { return "no tooltip" }
+        if !tip.under.all({ v => sound(v) }) || !tip.over.all({ v => sound(v) }) || !tip.changed.all({ v => v.0 < count && sound(v.1) }) || tip.text.contains("NaN") || tip.text.contains("inf") { return "a tooltip" }
+    }
+    if at is .Some(_) && c.scene(w, h, look, redplot.estimate, highlight: at).shapes.len() != count { return "a highlight" }
+    let svg = c.svg(w, h, look, dark: .Some(redplot.neon()))
+    if svg.contains("NaN") || svg.contains("\"inf") || svg.contains("\"-inf") { return "the SVG" }
+    ""
+}
+
+test "random charts with odd values never fail, and skip nothing without a warning" (seed: u64) {
+    // After a trap, the last number printed is the case.
+    for i in 0u64..40 {
+        dbg(i)
+        let why = wrong_with(seed * 1000 + i)
+        if why != "" { std.test.fail_msg("case $i of seed $seed: $why") }
+    }
+}
