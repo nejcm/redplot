@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (2026-12-31)
+
+First stable release, with the same API and features as 0.12.0.
+
 ## 0.12.0 (2026-12-30)
 
 ### Changed
