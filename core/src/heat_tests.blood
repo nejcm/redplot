@@ -277,3 +277,10 @@ test "cells lie in the middle of their places, with a gap and corners that shrin
         assert found[1].0 == found[0].0 + place
     }
 }
+
+test "the only column of a heatmap ends where the plot does, also at a time in seconds on a huge picture" {
+    let cell = At.new(Pos.num(1700000000.0), Pos.cat("a", 0.0))
+    let s = redplot.new().add(redplot.layer("own", .Inside, [Mark.cell(cell.clone(), Pos.num(1.0))], [])).scene(1e9, 320.0, light(), redplot.estimate)
+    let .Rect { x, w, .. } = s.shapes[s.from] else { std.test.fail_msg("no cell"); return }
+    assert x >= s.plot.left - 1.0 && x + w <= s.plot.left + s.plot.w + 1.0
+}

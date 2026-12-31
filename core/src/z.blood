@@ -20,11 +20,14 @@ priv fn blend_of(stops: [redplot.Rgba; 5], share: f64) -> redplot.Rgba {
 priv fn cell_of(p: Plot, at: redplot.At, style: redplot.Style) -> Option<((f64, f64, f64, f64), f64)> {
     if p.y_names.len() == 0 { return .None }
     let .Some(px) = pixel_of(p, at) else { return .None }
-    let half_w = (if p.kind == .Category { slot_of(p) } else { bar_px(p) }) / 2.0
+    // From the same sums as the ends of the axis, because the width of a narrow range far from zero is rounded.
+    let (from, to) = if place(at.x, p.shift) is .Some(n) {
+        (p.left + part(p.x, n - p.bar_room / 2.0) * p.w, p.left + part(p.x, n + p.bar_room / 2.0) * p.w)
+    } else { (px.x - slot_of(p) / 2.0, px.x + slot_of(p) / 2.0) }
     let half_h = p.h / p.y_names.len().to_f64() / 2.0
     // Whole pixels, so that no seam shows between neighbours; both must round their shared edge alike.
-    let (left, right, top, bottom) = (std.f64.round(px.x - half_w + SLACK), std.f64.round(px.x + half_w + SLACK), std.f64.round(px.y - half_h + SLACK), std.f64.round(px.y + half_h + SLACK))
-    let gap = std.f64.min(style.cell_gap, std.f64.floor(2.0 * std.f64.min(half_w, half_h) * style.cell_gap_share))
+    let (left, right, top, bottom) = (std.f64.round(from + SLACK), std.f64.round(to + SLACK), std.f64.round(px.y - half_h + SLACK), std.f64.round(px.y + half_h + SLACK))
+    let gap = std.f64.min(style.cell_gap, std.f64.floor(std.f64.min(to - from, 2.0 * half_h) * style.cell_gap_share))
     .Some(((left, top, std.f64.max(right - left, 1.0), std.f64.max(bottom - top, 1.0)), gap))
 }
 
@@ -65,8 +68,9 @@ priv fn z_text(r: Range, o: redplot.Axis, m: redplot.Numbers, n: f64) -> str {
     written(text, o, m)
 }
 
+// The size of a custom target can be above that of every bubble.
 priv fn circle_of(p: Plot, z: f64) -> f64 {
-    std.f64.max(if p.z.hi > 0.0 { p.circle * std.f64.sqrt(z / p.z.hi) } else { 0.0 }, p.dot)
+    std.f64.max(if p.z.hi > 0.0 { p.circle * std.f64.sqrt(std.f64.min(z / p.z.hi, 1.0)) } else { 0.0 }, p.dot)
 }
 
 // All circles of the chart, the largest first, so that none hides a smaller one.

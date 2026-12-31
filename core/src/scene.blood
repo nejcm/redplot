@@ -1314,13 +1314,14 @@ priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style
         let t = l.targets[j]
         if t.bounds is .Some(_) && target_fault(t, p.kind, p.y_kind) != .Fine { continue }
         let .Some(px) = p.point(t.at.x, t.at.y) else { continue }
+        // The axes only fit the marks, so a custom target can lie too far away for a pixel.
+        if !(usable(px.x) && usable(px.y)) { continue }
         if t.z is .Some(z) {
             if spot_z(p, t, way, j, z, px, style) is .Some((spot, own)) { spots.push(spot); placed.push(own) }
             continue
         }
         let along = if p.stops.len() > 0 && place(t.at.x, p.shift) is .Some(n) { p.stop_px(stop_at(p.stops, n)) } else { turn(p, px.x, px.y).x }
         if t.at.y is .Num(value) {
-            spots.push(Spot { target: j, px, along, x: t.at.x.clone(), value, row: t.row, dot: dots.contains((px.x, px.y)) })
             if keep {
                 let far = height(p, px)
                 let near = if t.bounds is .Some(b) && !b.view().point && b.view().from is .Num(n) { p.level(part(p.y, n)) } else if bar_layer { p.level(part(p.y, 0.0)) } else { far }
@@ -1330,8 +1331,10 @@ priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style
                 } else if bar_layer {
                     bar_span(p, shifted(t.at.x, -0.5), shifted(t.at.x, 0.5))
                 } else { .None }
+                if l.pick == .Inside && bar is .Some((left, right)) && !(usable(left) && usable(right) && usable(near)) { continue }
                 placed.push(placed_as(t, way, .None, rows_of(t), bar, near, far))
             }
+            spots.push(Spot { target: j, px, along, x: t.at.x.clone(), value, row: t.row, dot: dots.contains((px.x, px.y)) })
         }
     }
     (move spots, move placed)

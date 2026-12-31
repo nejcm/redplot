@@ -1244,3 +1244,40 @@ test "a heatmap warns about the place of a layer beside it, and cells and slices
     let marked = prepared(redplot.new().add(redplot.layer("Load", .Inside, [move grid], []).marker(.Square)))
     assert marked.warnings.contains("Load: marker ignored, because the layer has no dots")
 }
+
+test "a custom target too far from the axes for a pixel cannot be selected" {
+    let near = At.new(Pos.num(0.0), Pos.num(0.0))
+    let far = Pos.num(1e300)
+    let zero = Pos.num(0.0)
+    let targets: Vec<redplot.Target> = [
+        Target.new(near.clone(), 0)
+        Target.new(At.new(far.clone(), zero.clone()), 1)
+        Target.new(At.new(zero.clone(), far.clone()), 2)
+        Target.box(zero.clone(), zero.clone(), far.clone(), zero.clone(), [3])
+        Target.box(Pos.num(-1e300), far.clone(), zero.clone(), zero.clone(), [4])
+    ]
+    for pick in [redplot.Pick.Inside, .Nearest] {
+        let own = redplot.layer("own", pick, [Mark.point(near.clone()), Mark.point(At.new(Pos.num(1e-9), Pos.num(1e-9)))], targets.clone())
+        let s = redplot.new().add(own).scene(400.0, 320.0, light(), redplot.estimate)
+        for i in 0..targets.len() {
+            let tip = s.hover(Selection { layer: 0, target: i })
+            if i == 1 || i == 2 || (pick == .Inside && i > 2) { assert tip is .None }
+            if tip is .Some(t) { assert t.over.all({ v => sound(v) }) && t.under.all({ v => sound(v) }) }
+        }
+        assert s.hover(Selection { layer: 0, target: 0 }) is .Some(_)
+    }
+}
+
+test "ends far away on opposite sides do not cancel out when a custom target is checked" {
+    let zero = Pos.num(0.0)
+    let cases: Vec<(f64, f64, redplot.Target)> = [
+        (1e9, 10.0, Target.box(Pos.num(-1e300), Pos.num(1e300), zero.clone(), zero.clone(), [0]))
+        (400.0, 1e-9, Target.box(zero.clone(), zero.clone(), Pos.num(-4e296), Pos.num(4e296), [0]))
+        (400.0, 1e-9, Target.new(At.new(Pos.num(4e296), Pos.num(4e296)), 0))
+    ]
+    for (width, end, target) in cases {
+        let marks: Vec<redplot.Mark> = [Mark.point(At.new(zero.clone(), zero.clone())), Mark.point(At.new(Pos.num(end), Pos.num(end)))]
+        let s = redplot.new().add(redplot.layer("own", .Inside, move marks, [target.clone()])).scene(width, 320.0, light(), redplot.estimate)
+        assert s.hover(Selection { layer: 0, target: 0 }) is .None
+    }
+}

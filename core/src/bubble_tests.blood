@@ -158,3 +158,12 @@ test "circles stay inside both sides of the plot, and time labels step evenly af
     let timed = redplot.new().legend(false).bubble(months, { r => r.0 }, { r => r.1 }, { _r => 10.0f64 }).scene(320.0, 240.0, redplot.light(), redplot.estimate)
     assert texts(timed.shapes, .Center) == ["Jan 2024", "Jul", "Jan 2025", "Jul"]
 }
+
+test "a target sized above every bubble gets the largest circle to pick" {
+    let at = At.new(Pos.num(1.0), Pos.num(2.0))
+    let own = redplot.layer("own", .Nearest, [Mark.bubble(at.clone(), Pos.num(5e-324))], [Target.new(at.clone(), 0).z(Pos.num(1.0))])
+    let s = redplot.new().add(own).scene(400.0, 320.0, light(), redplot.estimate)
+    assert s.series[0].placed[0].radius == 24.0
+    let .Some(tip) = s.hover(Selection { layer: 0, target: 0 }) else { std.test.fail_msg("no tooltip"); return }
+    assert tip.over.all({ v => sound(v) })
+}
