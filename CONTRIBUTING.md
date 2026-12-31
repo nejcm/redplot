@@ -42,8 +42,6 @@ A custom chart can start with the [candlestick example](docs/guides/custom-layer
 
 `scripts/check-dom.py` needs Chrome or Chromium. It opens the gallery's HTML charts in a headless browser and checks their answers to the pointer, clicks and keys.
 
-The New seeds workflow runs the random-chart test on 1,000 other seeds every week. When it fails, its log names the seed. Repeat it with `scripts/blood test core/src/random_tests.blood --seed <seed>`.
-
 To see how large charts are reduced, build and run `scripts/blood build demo.dump.main --release -o build/dump`. It prints the layout time, shapes, path points and number of warnings of charts with up to 100,000 rows.
 
 `scripts/look.sh` draws every chart in memory, for both SVG and Blood UI. Use `--against <commit>` to list live pictures that differ. On a pull request, the Install check workflow does this against the base, warns about differences without failing, and uploads the new pictures as the artifact `look`. On Linux, set up wgpu first. The README’s light and dark tooltip PNGs come from the `bar-line` chart at 640 × 320, scale 1, with a pointer move to (300, 150) in the headless `build/shots` program built by that script.
