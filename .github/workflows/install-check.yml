@@ -40,4 +40,24 @@ jobs:
           else
             scripts/install-check.sh
           fi
-      - run: scripts/look.sh
+      - if: github.event_name != 'pull_request'
+        run: scripts/look.sh
+      # Exit 3 means only that pictures differ, which is for the reviewer to judge. HEAD^ is the base, because a pull request checks out its merge commit.
+      - if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^ -- workspace.blood package.lock; then
+            status=0
+            scripts/look.sh --against HEAD^ || status=$?
+            [ "$status" != 3 ] || echo "::warning::Live pictures differ from the base. This step's log names them, and the look artifact shows the new ones."
+            [ "$status" = 0 ] || [ "$status" = 3 ]
+          else
+            # Only this commit's Blood and packages are installed, so the base cannot be drawn.
+            echo "::warning::Blood or a package changed, so the live pictures were not compared with the base."
+            scripts/look.sh
+          fi
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: look
+          path: build/look
+          if-no-files-found: error

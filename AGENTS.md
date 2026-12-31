@@ -50,6 +50,7 @@ Run only the checks your change can affect. Those must pass before you call it d
 - Changed `.blood` files: `scripts/blood check`, then `scripts/blood test` with those files, such as `scripts/blood test core/src/pie.blood`. That runs their tests and those of their direct callers. A file that no test reaches exits 2 (`no matching tests`) when it is the only one.
 - Run the whole suite (`scripts/blood test` alone, or `--all-reaching`, which is nearly all of it) only after changing a `package.blood`, `workspace.blood`, the lock file or Blood itself. Otherwise it is the `Checks` workflow's job.
 - Changed `core/`, `candle/`, `demo/` or `gallery/`: `scripts/snapshots.sh`. After looking at `build/snapshots`: `--accept`.
+- Changed `core/src/html.blood` or `gallery/`: also `python3 scripts/check-dom.py`, after `scripts/snapshots.sh`. It needs Chrome or Chromium.
 - Changed `core/`, `candle/`, `demo/src/maths.blood` or a rule in `docs/charts/` or `docs/guides/`: `python3 scripts/check-maths.py`.
 - Changed a public declaration, a `#region` or anything in `docs/`: `node docs/check-api.js`.
 - Changed `ui/` or the look: also `scripts/look.sh`, then look at `build/look/index.html`.

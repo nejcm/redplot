@@ -1,0 +1,25 @@
+name: New seeds
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/install-blood.sh
+      - run: scripts/blood pkg fetch
+      # The run number gives every week its own seeds, and a rerun the same ones.
+      - run: |
+          seeds=$((GITHUB_RUN_NUMBER * 1000)):1000
+          echo "seeds: $seeds"
+          scripts/blood test core/src/random_tests.blood --release --seeds "$seeds"
