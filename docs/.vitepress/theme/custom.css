@@ -1,0 +1,18 @@
+:root {
+  --vp-font-family-base: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --vp-font-family-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --vp-c-brand-1: #c81d4e;
+  --vp-c-brand-2: #a81540;
+  --vp-c-brand-3: #8c1134;
+  --vp-c-brand-soft: rgba(200, 29, 78, 0.12);
+}
+
+.dark {
+  --vp-c-brand-1: #ffae0c;
+  --vp-c-brand-2: #ffbe3b;
+  --vp-c-brand-3: #e09600;
+  --vp-c-brand-soft: rgba(255, 174, 12, 0.14);
+}
+
+/* VitePress sets only the dark one, and without this an adaptive SVG on the light site follows the computer. */
+html { color-scheme: light; }

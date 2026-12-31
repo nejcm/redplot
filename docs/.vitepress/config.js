@@ -10,8 +10,11 @@ export default defineConfig({
   base: '/redplot/',
   cleanUrls: true,
   head: [
+    ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+    ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap' }],
     ['link', { rel: 'icon', href: '/redplot/redplot-icon.svg' }],
     ['meta', { property: 'og:image', content: 'https://nejcm.github.io/redplot/redplot-social.png' }],
+    ['meta', { name: 'theme-color', content: '#0b0710' }],
   ],
   // The pictures and interactive charts are in gallery/. As files, only those of the current theme are loaded.
   vite: { publicDir: '../logo', server: { fs: { allow: ['..'] } }, build: { assetsInlineLimit: 0 } },
@@ -21,7 +24,9 @@ export default defineConfig({
     logo: '/redplot-icon.svg',
     search: { provider: 'local' },
     outline: [2, 3],
-    nav: [page('Get started', '/get-started'), page('Charts', '/charts/'), page('API', '/api/redplot')],
+    nav: [page('Get started', '/get-started'), page('Charts', '/charts/'), page('Guides', '/guides/themes'), page('API', '/api/redplot')],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/nejcm/redplot' }],
+    footer: { message: 'Released under the MIT licence.', copyright: 'Copyright © nejcm' },
     sidebar: [
       page('Get started', '/get-started'),
       {
