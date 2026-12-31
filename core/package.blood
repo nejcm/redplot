@@ -1,1 +1,1 @@
-Package { name: "redplot", version: "1.0.0", caps: [] }
+Package { name: "redplot", version: "1.0.1", caps: [] }

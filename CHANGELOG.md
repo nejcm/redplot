@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 (2026-12-31)
+
+### Fixed
+
+- Keep shapes finite and inside the plot with extreme custom targets and huge pictures.
+- Warn about custom targets left out for being too far from the axes.
+
 ## 1.0.0 (2026-12-31)
 
 First stable release, with the same API and features as 0.12.0.
