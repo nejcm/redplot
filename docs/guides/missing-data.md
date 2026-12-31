@@ -45,6 +45,7 @@ Each one, except the one about the chart's width, starts with the name of the la
 | `charts with axes need at least 230 px of width` | Make the chart wider, or use a [sparkline](./sparklines) |
 | `skipped 3 with a NaN, infinite or too large value` | Return `.None` for values you know are missing. In a stack, a sum can be too large as well |
 | `skipped 2 that a log axis cannot show, because they are not above zero` | Filter out zero and negative values, or leave `log: true` out |
+| `skipped 2 that cannot be selected, because they are too far from the axes` | Give the targets of a [custom layer](./custom-layers#targets) places near its marks, or widen `min` and `max` of the axis |
 | `skipped 2 below zero` | Bubble sizes and pie slices cannot be negative; filter them out or return `.None` |
 | `skipped 1 whose cell already has a value` | Two heatmap rows fell in the same cell; add them up beforehand if you want a sum or average |
 | `skipped 2 that do not fit the category axis`, or `number` or `time` | Give every layer the same kind of x, and do not mix numeric-y layers with a heatmap |
