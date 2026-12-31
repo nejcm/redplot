@@ -17,7 +17,7 @@ fn wild(mut g: std.rand.Rng) -> Vec<Wild> {
         y: if g.below(9) == 0 { .None } else { .Some(if tame { g.range_f64(-9.0, 50.0) } else { odd(mut g) }) }
         z: if tame { g.range_f64(0.0, 50.0) } else { odd(mut g) }
         to: if tame { g.range_f64(-9.0, 50.0) } else { odd(mut g) }
-        name: one_of(mut g, ["", "a", "b<&\"", "名前", "a long name for a small chart"])
+        name: one_of(mut g, ["", "a", "b<&\"", "名前", "a long name for a small chart", "</script><!--"])
     } for i in 0..count]
 }
 
@@ -125,9 +125,19 @@ fn wrong_with(seed: u64) -> str {
     if at is .Some(_) && c.scene(w, h, look, redplot.estimate, highlight: at).shapes.len() != count { return "a highlight" }
     let svg = c.svg(w, h, look, dark: .Some(redplot.neon()))
     if svg.contains("NaN") || svg.contains("\"inf") || svg.contains("\"-inf") { return "the SVG" }
+    // Hover data is slow to work out, so not for every chart.
+    if seed % 10 == 0 {
+        let html = c.html(w, h, look, dark: .Some(redplot.neon()))
+        let json = if html.contains("<script") { html_json(html) } else { "" }
+        if html_svg(html) != svg { return "the picture in the HTML" }
+        if json.contains("NaN") || json.contains("inf") || json.contains("<") { return "the hover data" }
+        if html.split("</script>").len() != html.split("<script").len() || html.split("<!--").len() != html.split("<!-- redplot:").len() { return "a name in the HTML" }
+    }
     ""
 }
 
+// The limit is for one seed. Hover data can take 10 s in a debug build, and CI is slower.
+@timeout(ms: 120000)
 test "random charts with odd values never fail, and skip nothing without a warning" (seed: u64) {
     // After a trap, the last number printed is the case.
     for i in 0u64..40 {
