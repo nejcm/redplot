@@ -4,11 +4,13 @@
 usage: scripts/release.py            print the next version and its notes, and change nothing
        scripts/release.py publish    commit, tag, push and publish it; only the Release workflow runs this
        scripts/release.py commits    fail if a commit that is not on origin/main breaks the convention
-       scripts/release.py test       check the rules for versions and notes
+       scripts/release.py test       check the rules for versions and notes, and the file edits on a copy
 """
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,6 +19,7 @@ SECTIONS = {"feat": "Added", "fix": "Fixed", "perf": "Changed", "revert": "Chang
 TYPES = [*SECTIONS, "docs", "test", "ci", "build", "chore", "style", "refactor"]
 SUBJECT = re.compile(rf"({'|'.join(TYPES)})(?:\([^()]+\))?(!?): (\S.*)")
 BREAKING = re.compile(r"^BREAKING[ -]CHANGE:(.*?)(?=\n\s*\n|\n[\w-]+(?:: | #)|\Z)", re.M | re.S)
+FILES = ["core/package.blood", "ui/package.blood", "CHANGELOG.md", "README.md", "docs/get-started.md"]
 BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
 
 
@@ -98,15 +101,13 @@ def replace(file, pattern, new, count=1):
 def edit(version, text):
     today = datetime.now(timezone.utc).date()
     toolchain = re.search(r'toolchain: "(.+?)"', (ROOT / "workspace.blood").read_text(encoding="utf-8"))[1]
-    files = ["core/package.blood", "ui/package.blood", "CHANGELOG.md", "README.md", "docs/get-started.md"]
-    for file in files[:2]:
+    for file in FILES[:2]:
         replace(file, r'version: "[^"]*"', f'version: "{version}"')
     replace("CHANGELOG.md", r"\A# Changelog\n", lambda m: f"{m[0]}\n## {version} ({today})\n\n{text}\n")
     replace("README.md", r'(redplot\.git", tag: )"[^"]*"', rf'\1"v{version}"', 2)
-    for file in files[3:]:
+    for file in FILES[3:]:
         # The part before "or" drops a second Blood version that the last release still took.
         replace(file, r"redplot \d+\.\d+ (needs \[Blood\]\(\S+\) )(?:\S+ or )?(\**)\d+\.\d+\.\d+", rf"redplot {version.rpartition('.')[0]} \g<1>\g<2>{toolchain}")
-    return files
 
 
 def fetch():
@@ -133,8 +134,8 @@ def publish():
         return print("release: no commit since the last tag asks for a release")
     version, text = release
     tag = f"v{version}"
-    files = edit(version, text)
-    git(*BOT, "commit", "--quiet", "-m", f"chore(release): {tag} [skip ci]", "--", *files)
+    edit(version, text)
+    git(*BOT, "commit", "--quiet", "-m", f"chore(release): {tag} [skip ci]", "--", *FILES)
     print(run("scripts/check-release.sh", tag))
     git(*BOT, "tag", "-a", tag, "-m", f"redplot {version}")
     subprocess.run(["git", "push", "--atomic", "origin", "HEAD:refs/heads/main", f"refs/tags/{tag}"], cwd=ROOT)
@@ -181,6 +182,19 @@ def test():
     assert got == want, got
     got = section(f"# Changelog\n\n## 0.2.0 (2026-01-02)\n\n{want}\n\n## 0.1.0 (2026-01-01)\n\n- F.\n", "0.2.0")
     assert got == want, got
+
+    global ROOT
+    real = ROOT
+    with tempfile.TemporaryDirectory() as copy:
+        ROOT = Path(copy)
+        for file in ["workspace.blood", *FILES]:
+            (ROOT / file).parent.mkdir(exist_ok=True)
+            shutil.copy(real / file, ROOT / file)
+        edit("98.7.6", want)
+        for file in FILES:
+            assert "98.7" in (ROOT / file).read_text(encoding="utf-8"), f"{file} does not name the new version"
+        got = section((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), "98.7.6")
+        assert got == want, got
     print("release: the rules hold")
 
 

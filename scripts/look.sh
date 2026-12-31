@@ -1,6 +1,6 @@
 #!/bin/sh
 # Draws every chart as SVG and live, in memory and never in a window, and puts them on one page: build/look/index.html.
-# usage: scripts/look.sh [--against <commit>]   --against also draws that commit's charts, and exits 1 if a live picture differs from it
+# usage: scripts/look.sh [--against <commit>]   --against also draws that commit's charts, and exits 3 if a live picture differs from it
 set -eu
 cd "$(dirname "$0")/.."
 fail() { echo "look: $1" >&2; exit 1; }
@@ -341,5 +341,5 @@ for file in "$old"/build/look/*.png; do
   elif ! cmp -s "$file" "$out/$name"; then echo "look: $name differs"; differ=$((differ + 1)); fi
 done
 for file in "$out"/*.png; do [ -e "$old/build/look/${file##*/}" ] || echo "look: ${file##*/} is new"; done
-[ "$differ" = 0 ] || fail "$differ live pictures differ from $against or are gone; compare $out with $old/build/look"
+[ "$differ" = 0 ] || { echo "look: $differ live pictures differ from $against or are gone; compare $out with $old/build/look" >&2; exit 3; }
 echo "look: every live picture of $against is unchanged"

@@ -32,6 +32,7 @@ A custom chart can start with the [candlestick example](docs/guides/custom-layer
 | --- | --- |
 | Blood code | `scripts/blood check`, then `scripts/blood test path/to/file.blood` for the affected files |
 | Chart layout or maths | `scripts/snapshots.sh` and `python3 scripts/check-maths.py` |
+| The page script or chart HTML | `scripts/snapshots.sh`, then `python3 scripts/check-dom.py` |
 | Public declarations, examples or docs | `node docs/check-api.js`, plus `npm run build` in `docs/` for site changes |
 | Live drawing or appearance | `scripts/look.sh`, then inspect `build/look/index.html` |
 | Drawing or hover speed | `scripts/bench.sh` with other work stopped |
@@ -39,9 +40,13 @@ A custom chart can start with the [candlestick example](docs/guides/custom-layer
 
 `scripts/snapshots.sh` needs Node. It compares the gallery files and checks `redplot.script()` against the library. Inspect `build/snapshots` before running it with `--accept` to update the gallery. Leave the generated files to the script. The Python check independently works out groups, stacks, shares, histograms, pies, bubbles, heatmaps, range bands, box plots, log axes and reference lines.
 
+`scripts/check-dom.py` needs Chrome or Chromium. It opens the gallery's HTML charts in a headless browser and checks their answers to the pointer, clicks and keys.
+
+The New seeds workflow runs the random-chart test on 1,000 other seeds every week. When it fails, its log names the seed. Repeat it with `scripts/blood test core/src/random_tests.blood --seed <seed>`.
+
 To see how large charts are reduced, build and run `scripts/blood build demo.dump.main --release -o build/dump`. It prints the layout time, shapes, path points and number of warnings of charts with up to 100,000 rows.
 
-`scripts/look.sh` draws every chart in memory, for both SVG and Blood UI. Use `--against <commit>` to list live pictures that differ. On Linux, set up wgpu first. The README’s light and dark tooltip PNGs come from the `bar-line` chart at 640 × 320, scale 1, with a pointer move to (300, 150) in the headless `build/shots` program built by that script.
+`scripts/look.sh` draws every chart in memory, for both SVG and Blood UI. Use `--against <commit>` to list live pictures that differ. On a pull request, the Install check workflow does this against the base, warns about differences without failing, and uploads the new pictures as the artifact `look`. On Linux, set up wgpu first. The README’s light and dark tooltip PNGs come from the `bar-line` chart at 640 × 320, scale 1, with a pointer move to (300, 150) in the headless `build/shots` program built by that script.
 
 The chart designs draw inspiration from TanStack Charts and Apache ECharts.
 
