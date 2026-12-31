@@ -1259,6 +1259,7 @@ test "a custom target too far from the axes for a pixel cannot be selected" {
     for pick in [redplot.Pick.Inside, .Nearest] {
         let own = redplot.layer("own", pick, [Mark.point(near.clone()), Mark.point(At.new(Pos.num(1e-9), Pos.num(1e-9)))], targets.clone())
         let s = redplot.new().add(own).scene(400.0, 320.0, light(), redplot.estimate)
+        assert s.warnings == ["own: skipped ${if pick == .Inside { "4" } else { "2" }} that cannot be selected, because they are too far from the axes"]
         for i in 0..targets.len() {
             let tip = s.hover(Selection { layer: 0, target: i })
             if i == 1 || i == 2 || (pick == .Inside && i > 2) { assert tip is .None }
@@ -1274,10 +1275,27 @@ test "ends far away on opposite sides do not cancel out when a custom target is 
         (1e9, 10.0, Target.box(Pos.num(-1e300), Pos.num(1e300), zero.clone(), zero.clone(), [0]))
         (400.0, 1e-9, Target.box(zero.clone(), zero.clone(), Pos.num(-4e296), Pos.num(4e296), [0]))
         (400.0, 1e-9, Target.new(At.new(Pos.num(4e296), Pos.num(4e296)), 0))
+        (400.0, 1e-9, Target { at: At.new(zero.clone(), zero.clone()), ..Target.box(Pos.num(-1e300), zero.clone(), zero.clone(), zero.clone(), [0]) })
+        (400.0, 1e-9, Target { at: At.new(zero.clone(), zero.clone()), ..Target.box(zero.clone(), Pos.num(1e300), zero.clone(), zero.clone(), [0]) })
+        (400.0, 1e-9, Target.new(At.new(Pos.num(1e300), zero.clone()), 0).z(Pos.num(1.0)))
     ]
     for (width, end, target) in cases {
         let marks: Vec<redplot.Mark> = [Mark.point(At.new(zero.clone(), zero.clone())), Mark.point(At.new(Pos.num(end), Pos.num(end)))]
         let s = redplot.new().add(redplot.layer("own", .Inside, move marks, [target.clone()])).scene(width, 320.0, light(), redplot.estimate)
         assert s.hover(Selection { layer: 0, target: 0 }) is .None
+        assert s.warnings == ["own: skipped 1 that cannot be selected, because they are too far from the axes"]
     }
+}
+
+test "targets near the axes, or without a usable place or size, give no warning about being too far" {
+    let near = At.new(Pos.num(0.0), Pos.num(0.0))
+    let far = At.new(Pos.num(1e300), Pos.num(0.0))
+    let targets: Vec<redplot.Target> = [
+        Target.new(near.clone(), 0)
+        Target.new(At.new(Pos.num(1e300), Pos.missing()), 1)
+        Target.new(At.new(Pos.num(std.f64.NAN), Pos.num(0.0)), 2)
+        Target.new(far.clone(), 3).z(Pos.num(-1.0))
+    ]
+    let s = prepared(redplot.new().add(redplot.layer("own", .Nearest, [Mark.point(near.clone()), Mark.point(At.new(Pos.num(1e-9), Pos.num(1e-9)))], move targets)))
+    assert s.warnings == []
 }

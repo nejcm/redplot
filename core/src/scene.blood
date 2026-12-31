@@ -1306,8 +1306,9 @@ priv fn bar_span(p: Plot, x0: redplot.Pos, x1: redplot.Pos) -> Option<(f64, f64)
     .Some((std.f64.min(a, b), std.f64.max(a, b)))
 }
 
-priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style, dots: Set<(f64, f64)>, has_boxes: bool = false) -> (Vec<Spot>, Vec<Placed>) {
+priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style, dots: Set<(f64, f64)>, has_boxes: bool, name: str, mut warnings: Vec<str>) -> (Vec<Spot>, Vec<Placed>) {
     let (spots, placed): (Vec<Spot>, Vec<Placed>) = ([], [])
+    let beyond: u64 = 0
     let bar_layer = has_boxes && l.pick == .SharedX && only_bars(l)
     let keep = bar_layer || l.targets.any({ t => t.bounds is .Some(_) || t.z is .Some(_) })
     for j in 0..l.targets.len() {
@@ -1315,13 +1316,16 @@ priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style
         if t.bounds is .Some(_) && target_fault(t, p.kind, p.y_kind) != .Fine { continue }
         let .Some(px) = p.point(t.at.x, t.at.y) else { continue }
         // The axes only fit the marks, so a custom target can lie too far away for a pixel.
-        if !(usable(px.x) && usable(px.y)) { continue }
+        let away = !(usable(px.x) && usable(px.y))
         if t.z is .Some(z) {
-            if spot_z(p, t, way, j, z, px, style) is .Some((spot, own)) { spots.push(spot); placed.push(own) }
+            if spot_z(p, t, way, j, z, px, style) is .Some((spot, own)) {
+                if away { beyond += 1 } else { spots.push(spot); placed.push(own) }
+            }
             continue
         }
         let along = if p.stops.len() > 0 && place(t.at.x, p.shift) is .Some(n) { p.stop_px(stop_at(p.stops, n)) } else { turn(p, px.x, px.y).x }
         if t.at.y is .Num(value) {
+            if away { beyond += 1; continue }
             if keep {
                 let far = height(p, px)
                 let near = if t.bounds is .Some(b) && !b.view().point && b.view().from is .Num(n) { p.level(part(p.y, n)) } else if bar_layer { p.level(part(p.y, 0.0)) } else { far }
@@ -1331,12 +1335,13 @@ priv fn spots_as_given(l: redplot.Layer, p: Plot, way: Way, style: redplot.Style
                 } else if bar_layer {
                     bar_span(p, shifted(t.at.x, -0.5), shifted(t.at.x, 0.5))
                 } else { .None }
-                if l.pick == .Inside && bar is .Some((left, right)) && !(usable(left) && usable(right) && usable(near)) { continue }
+                if l.pick == .Inside && bar is .Some((left, right)) && !(usable(left) && usable(right) && usable(near)) { beyond += 1; continue }
                 placed.push(placed_as(t, way, .None, rows_of(t), bar, near, far))
             }
             spots.push(Spot { target: j, px, along, x: t.at.x.clone(), value, row: t.row, dot: dots.contains((px.x, px.y)) })
         }
     }
+    if beyond > 0 { warnings.push("$name: skipped $beyond that cannot be selected, because they are too far from the axes") }
     (move spots, move placed)
 }
 
@@ -1554,7 +1559,7 @@ priv fn layout(c: redplot.Chart, w: f64, h: f64, style: redplot.Style, measure: 
             looks[i].dash = []
             warnings.push("${layer_name(c, i, orig)}: drawn solid, because it is too long for dashes")
         }
-        let (spots, placed) = if way.place == .Overlaid { spots_as_given(l, plot, way, style, dots, has_boxes) } else { spots_of(l, plot, way, e.lanes[i], style, dots) }
+        let (spots, placed) = if way.place == .Overlaid { spots_as_given(l, plot, way, style, dots, has_boxes, layer_name(c, i, orig), mut warnings) } else { spots_of(l, plot, way, e.lanes[i], style, dots) }
         series.push(Series { name: l.name.clone(), pick: l.pick, look: looks[i].clone(), spots: move spots, placed: move placed, errors: e.errors[i].clone() })
     }
     let to = shapes.len()

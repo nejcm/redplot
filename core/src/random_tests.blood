@@ -107,7 +107,7 @@ fn wrong_with(seed: u64) -> str {
     let count = s.shapes.len()
     if !s.shapes.all({ v => sound(v) }) { return "a shape" }
     if s.from > s.to || s.to > count || s.columns.any({ k => k.from >= k.to || k.to > count }) || s.labels.any({ k => k.from >= count || !(s.shapes[k.from] is .Text { .. }) }) { return "a place in shapes" }
-    let skipped = s.warnings.any({ t => t.contains("skipped") || t.contains("left out, because a p") })
+    let skipped = s.warnings.any({ t => (t.contains("skipped") && !t.contains("cannot be selected")) || t.contains("left out, because a p") })
     if bad > 0 && !skipped { return "$bad values skipped without a warning" }
     let reached = s.series.fold(0u64, { n, ser => n + if ser.placed.len() > 0 { ser.placed.fold(0u64, { m, t => m + t.rows.len() }) } else { ser.spots.len() } })
     if !skipped && reached < valued { return "only $reached of $valued rows can be selected" }
