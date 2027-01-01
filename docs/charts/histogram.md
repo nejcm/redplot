@@ -1,3 +1,7 @@
+---
+description: Visualise continuous distributions with automatic or fixed-width bins in Blood using redplot histogram charts.
+---
+
 # Histogram
 
 `.histogram` counts how many rows have a value in each of a series of equal ranges, called bins. It shows how values are spread.

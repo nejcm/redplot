@@ -1,3 +1,7 @@
+---
+description: Build custom chart types in Blood using redplot public Mark, Pos and Target primitives, illustrated by the candlestick package.
+---
+
 # Custom layers
 
 ::: warning Experimental

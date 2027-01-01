@@ -1,3 +1,7 @@
+---
+description: Sort categories and pie slices in Blood before plotting with redplot and group small slices into an Other bucket.
+---
+
 # Sorting and "Other"
 
 A chart draws categories and slices in the order in which they first appear. So put your rows in the order you want before you pass them in.

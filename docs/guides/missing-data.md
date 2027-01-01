@@ -1,3 +1,7 @@
+---
+description: Understand how redplot handles NaN, infinity and missing values with gaps and scene.warnings instead of crashing.
+---
+
 # Missing data and warnings
 
 Bad data never crashes a chart. It leaves a gap, and usually a warning.

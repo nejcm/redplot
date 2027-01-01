@@ -1,3 +1,7 @@
+---
+description: Build line and step charts in Blood with redplot across numeric, category and time axes with dashes, markers and missing-value gaps.
+---
+
 # Line
 
 `.line` connects the rows in the order you give them.

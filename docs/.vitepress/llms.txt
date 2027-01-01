@@ -1,0 +1,38 @@
+# redplot
+
+> Native charts library for the Blood language (targets Blood 0.0.27). Zero core dependencies (`caps: []`): bind closures directly over your own records and export standalone SVG, interactive HTML fragments with tooltips, or live Blood UI windows.
+
+## Start here
+
+- [Documentation home](https://nejcm.github.io/redplot/)
+- [Get started](https://nejcm.github.io/redplot/get-started): install `redplot` and `redplot.ui`, write an SVG chart, and open a live Blood UI chart
+- [Which chart?](https://nejcm.github.io/redplot/guides/choosing-a-chart): pick the right chart type for your data
+- [Charts overview](https://nejcm.github.io/redplot/charts/): interactive previews and compiled Blood examples for all chart types
+- [Known limits](https://nejcm.github.io/redplot/known-limits): current constraints and unsupported features
+
+## Chart types
+
+- [Bar](https://nejcm.github.io/redplot/charts/bar), [Horizontal bar](https://nejcm.github.io/redplot/charts/horizontal-bar), [Range bar](https://nejcm.github.io/redplot/charts/range-bar)
+- [Line](https://nejcm.github.io/redplot/charts/line), [Area](https://nejcm.github.io/redplot/charts/area), [Range band](https://nejcm.github.io/redplot/charts/range-band)
+- [Scatter](https://nejcm.github.io/redplot/charts/scatter), [Error bars](https://nejcm.github.io/redplot/charts/error-bars), [Bubble](https://nejcm.github.io/redplot/charts/bubble)
+- [Heatmap](https://nejcm.github.io/redplot/charts/heatmap), [Pie and donut](https://nejcm.github.io/redplot/charts/pie)
+- [Histogram](https://nejcm.github.io/redplot/charts/histogram), [Box plot](https://nejcm.github.io/redplot/charts/box-plot)
+- [Combined layers](https://nejcm.github.io/redplot/charts/combined)
+
+## Guides
+
+- [Publish as SVG or HTML](https://nejcm.github.io/redplot/guides/publishing-svg): responsive SVG, `Chart.html()` interactive fragments, and `redplot.script()`
+- [Axes and dates](https://nejcm.github.io/redplot/guides/axes): number, category, time and log scales, date patterns, and number formatting
+- [Themes](https://nejcm.github.io/redplot/guides/themes): `light()`, `dark()`, `neon()`, adaptive light/dark SVGs, glow, scanlines, and JSON themes
+- [Tooltips and clicks](https://nejcm.github.io/redplot/guides/tooltips-and-clicks): hover events, series highlighting, click-to-row mapping, and live updates
+- [Keyboard](https://nejcm.github.io/redplot/guides/keyboard): focus and arrow-key navigation
+- [Missing data and warnings](https://nejcm.github.io/redplot/guides/missing-data): gaps and `scene.warnings`
+- [Reference lines](https://nejcm.github.io/redplot/guides/reference-lines), [Sorting and "Other"](https://nejcm.github.io/redplot/guides/sorting-and-other), [Sparklines](https://nejcm.github.io/redplot/guides/sparklines)
+- [Custom layers](https://nejcm.github.io/redplot/guides/custom-layers): build custom chart types with public `Mark`, `Pos`, and `Target` primitives
+
+## Reference
+
+- [redplot API](https://nejcm.github.io/redplot/api/redplot): core package declarations verified against `core/src/`
+- [redplot.ui API](https://nejcm.github.io/redplot/api/redplot-ui): Blood UI live chart declarations verified against `ui/src/`
+- [Performance](https://nejcm.github.io/redplot/performance): layout and hover benchmarks
+- [GitHub repository](https://github.com/nejcm/redplot)

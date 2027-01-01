@@ -6,8 +6,19 @@
 </h1>
 
 <p align="center">
-  A charts library for <a href="https://github.com/anomalyco/blood">Blood</a>.<br>
-  Put layers over your own records, then save the chart as SVG or show it live in an app.
+  Native charts for <a href="https://github.com/anomalyco/blood">Blood</a> — zero core dependencies, no JavaScript chart stack.<br>
+  Bind closures straight to your own records, then emit standalone SVG, interactive HTML, or a live Blood UI chart.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#charts">Charts</a> ·
+  <a href="https://nejcm.github.io/redplot/">Docs</a> ·
+  <a href="https://nejcm.github.io/redplot/known-limits">Known limits</a>
+</p>
+
+<p align="center">
+  <sub>Targets Blood <code>0.0.27</code>. Blood is pre-1.0, so expect breaking toolchain changes.</sub>
 </p>
 
 ### Default style

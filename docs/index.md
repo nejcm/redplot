@@ -1,5 +1,8 @@
 ---
 layout: home
+title: redplot — Charts for the Blood language
+titleTemplate: false
+description: Native charts for the Blood language with zero core dependencies. Plot your own records as standalone SVG, interactive HTML with tooltips, or live Blood UI windows.
 markdownStyles: false
 pageClass: rp-landing-page
 ---

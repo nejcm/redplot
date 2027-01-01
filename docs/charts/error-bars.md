@@ -1,3 +1,7 @@
+---
+description: Add low and high error bar intervals to bar, line, area and scatter layers in Blood with redplot.
+---
+
 # Error bars
 
 An error bar shows an interval around a value. Say in the title or series name what it means, such as a 95% confidence interval or one standard deviation.

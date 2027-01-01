@@ -1,3 +1,7 @@
+---
+description: Build pie and donut charts in Blood with redplot, with thin-slice spacing, centre totals and percentage legends.
+---
+
 # Pie and donut
 
 `.pie` draws a circle with a slice for each name, running clockwise from the top in the order in which the names first appear.

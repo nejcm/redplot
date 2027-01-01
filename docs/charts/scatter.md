@@ -1,3 +1,7 @@
+---
+description: Plot two numeric variables with distinct series markers and trend combinations in Blood using redplot scatter charts.
+---
+
 # Scatter
 
 `.scatter` draws a dot for each row.

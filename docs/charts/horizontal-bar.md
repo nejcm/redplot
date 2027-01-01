@@ -1,3 +1,7 @@
+---
+description: Draw horizontal, grouped and stacked bar charts in Blood with redplot for long category labels and ranked comparisons.
+---
+
 # Horizontal bar
 
 Add `horizontal: true` to a bar layer. The x values then run down the left side, the first one at the top.

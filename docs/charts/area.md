@@ -1,3 +1,7 @@
+---
+description: Plot plain, stepped, stacked and 100% share area charts in Blood with redplot.
+---
+
 # Area
 
 `.area` fills the space between zero and y, with a line along the values.

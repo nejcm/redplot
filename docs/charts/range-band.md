@@ -1,3 +1,7 @@
+---
+description: Shade intervals and forecast uncertainty bands between two y values in Blood with redplot range_band layers.
+---
+
 # Range band
 
 `.range_band` fills the space between two values, with a thin line along both edges, such as a forecast with its uncertainty.

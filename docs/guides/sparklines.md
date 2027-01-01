@@ -1,3 +1,7 @@
+---
+description: Create compact inline sparkline charts sized for tables and dashboards in Blood with redplot.
+---
+
 # Sparklines
 
 Use `.sparkline()` to fit a chart in a table cell. Here the line shows twelve weeks of sales against a goal of 50. The bars show the change from the week before.

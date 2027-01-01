@@ -1,3 +1,7 @@
+---
+description: "Complete API reference for redplot.ui: prepare, show, Live updates, hover and click events, and Blood UI window integration."
+---
+
 # API: redplot.ui
 
 Draws a `redplot.Chart` live in a [Blood UI](https://github.com/anomalyco/blood/blob/v0.0.27/pkg/ui/README.md) window. `ui.` in the signatures is Blood's own package. For the chart itself, see [redplot](./redplot).

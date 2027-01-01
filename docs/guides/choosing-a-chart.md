@@ -1,3 +1,7 @@
+---
+description: Guide to choosing the right redplot chart type in Blood based on your data and the question you want to answer.
+---
+
 # Which chart?
 
 Start from the question the reader has.

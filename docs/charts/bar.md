@@ -1,3 +1,7 @@
+---
+description: Create vertical, grouped, stacked, 100% stacked and waterfall bar charts in Blood with redplot, including value labels and tooltips.
+---
+
 # Bar
 
 `.bar` draws a bar from zero to y for each row.

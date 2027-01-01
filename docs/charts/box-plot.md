@@ -1,3 +1,7 @@
+---
+description: Plot quartiles, medians, Tukey whiskers and outliers horizontally or grouped by series in Blood with redplot box plots.
+---
+
 # Box plot
 
 `.box_plot` summarises all rows at each x into one box: the box runs from the first to the third quartile, the thick line inside it is the median, the whiskers reach the furthest ordinary values, and dots mark the outliers beyond.

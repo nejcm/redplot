@@ -1,3 +1,7 @@
+---
+description: Style redplot charts with light(), dark(), neon(), adaptive light/dark SVGs, glow, scanlines and JSON themes.
+---
+
 # Themes
 
 A style holds the colours and sizes of a chart. You pick one when you make the SVG or the live chart, so one chart can have several looks.

@@ -1,7 +1,16 @@
 // Preview while writing: `npm run dev`. Build: `npm run build`, then `npm run preview`. Run `npm ci` once before.
+import { copyFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig } from 'vitepress'
 
+const siteBase = 'https://nejcm.github.io/redplot/'
+const socialImage = `${siteBase}redplot-social.png`
 const page = (text, link) => ({ text, link })
+
+function canonicalUrl(relativePath) {
+  const clean = relativePath.replace(/(?:^|\/)index\.md$/, (m) => (m.startsWith('/') ? '/' : '')).replace(/\.md$/, '')
+  return `${siteBase}${clean}`
+}
 
 export default defineConfig({
   title: 'redplot',
@@ -9,13 +18,41 @@ export default defineConfig({
   lang: 'en-GB',
   base: '/redplot/',
   cleanUrls: true,
+  sitemap: { hostname: siteBase },
   head: [
     ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
     ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap' }],
     ['link', { rel: 'icon', href: '/redplot/redplot-icon.svg' }],
-    ['meta', { property: 'og:image', content: 'https://nejcm.github.io/redplot/redplot-social.png' }],
+    ['meta', { property: 'og:image', content: socialImage }],
     ['meta', { name: 'theme-color', content: '#0b0710' }],
   ],
+  transformHead({ pageData, siteData }) {
+    const title = pageData.frontmatter.titleTemplate === false
+      ? (pageData.title || siteData.title)
+      : (pageData.title ? `${pageData.title} | ${siteData.title}` : siteData.title)
+    const description = pageData.description || siteData.description
+    const tags = [
+      ['meta', { property: 'og:site_name', content: siteData.title }],
+      ['meta', { property: 'og:type', content: 'website' }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }],
+      ['meta', { name: 'twitter:image', content: socialImage }],
+    ]
+    if (!pageData.isNotFound) {
+      const url = canonicalUrl(pageData.relativePath)
+      tags.unshift(['link', { rel: 'canonical', href: url }])
+      tags.push(['meta', { property: 'og:url', content: url }])
+    }
+    return tags
+  },
+  // Write crawler files at build end so ../logo stays images-only.
+  buildEnd(siteConfig) {
+    copyFileSync(new URL('./llms.txt', import.meta.url), join(siteConfig.outDir, 'llms.txt'))
+    writeFileSync(join(siteConfig.outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteBase}sitemap.xml\n`)
+  },
   // The pictures and interactive charts are in gallery/. As files, only those of the current theme are loaded.
   vite: { publicDir: '../logo', server: { fs: { allow: ['..'] } }, build: { assetsInlineLimit: 0 } },
   // Shiki has no grammar for Blood. Rust's is the closest: it shares nearly all of the keywords.

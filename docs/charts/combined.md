@@ -1,3 +1,7 @@
+---
+description: Combine multiple redplot layers on shared axes, legends and tooltips, and split one table into series with by.
+---
+
 # Combined charts
 
 Add as many layers as you like. They share the axes, the legend and the tooltip.

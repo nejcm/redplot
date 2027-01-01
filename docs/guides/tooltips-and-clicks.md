@@ -1,3 +1,7 @@
+---
+description: Handle hover tooltips, series highlighting, clicks mapped back to your original records and Live.update in redplot.ui.
+---
+
 # Tooltips and clicks
 
 A live chart does not change itself. It sends events, your `on` function changes the state, and the next `draw` shows it.

@@ -1,3 +1,7 @@
+---
+description: Create colour-blind-safe heatmaps over categories or dates in Blood with redplot, including cell values and colour scales.
+---
+
 # Heatmap
 
 `.heatmap` draws a grid of coloured cells, with a column for each `x` and a row for each `y`.

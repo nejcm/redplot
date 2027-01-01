@@ -1,3 +1,7 @@
+---
+description: Export responsive SVGs, light/dark adaptive SVGs and interactive HTML chart fragments with tooltips using Chart.svg, Chart.html and redplot.script().
+---
+
 # Publish as SVG or HTML
 
 Save a plain SVG picture for a README or web page, or [publish HTML with tooltips, taps and arrow keys](#charts-with-tooltips-on-a-web-page). Start with the [SVG example](../get-started#your-first-svg-chart) for a plain picture; the same steps work with [any chart](../charts/).

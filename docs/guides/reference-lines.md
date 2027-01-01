@@ -1,3 +1,7 @@
+---
+description: Add horizontal or vertical reference lines and shaded target bands to redplot charts in Blood.
+---
+
 # Reference lines and bands
 
 Add a line or a shaded band at a value on either axis to mark a goal, a usual range or an event.

@@ -1,3 +1,7 @@
+---
+description: Known limits of redplot 1.0, including unsupported chart features, time zone handling, export constraints and Blood UI platform requirements.
+---
+
 # Known limits
 
 ## Not available yet

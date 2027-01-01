@@ -1,3 +1,7 @@
+---
+description: Install redplot for Blood 0.0.27, build your first SVG chart from your own records, and open a live interactive chart in a Blood UI window.
+---
+
 # Get started
 
 This page takes you from an empty app to a chart saved as SVG, and then to a live chart in a window.

@@ -1,3 +1,7 @@
+---
+description: Keyboard focus and arrow-key navigation for accessible live redplot charts in Blood UI and interactive HTML.
+---
+
 # Keyboard
 
 Live charts work without a pointer, and you do not have to add anything: handle `.Hover` and `.Click` [as usual](./tooltips-and-clicks).

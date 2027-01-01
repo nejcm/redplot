@@ -1,3 +1,7 @@
+---
+description: Configure number, category, date, timestamp and log axes in redplot, including strftime date patterns, prefixes, suffixes and number marks.
+---
+
 # Axes and dates
 
 ## The type of x decides the axis

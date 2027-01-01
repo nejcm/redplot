@@ -1,3 +1,7 @@
+---
+description: Benchmarks for redplot live chart hover latency, SVG export and interactive HTML export sizes up to 10,000 points.
+---
+
 # Performance
 
 How long a live chart takes to answer the pointer: the time from a pointer move until the frame with the new tooltip, and the paler bars or the stripe, is ready. And how long [SVG](#svg-export) and [HTML](#html-export) export take.

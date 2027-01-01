@@ -1,3 +1,7 @@
+---
+description: Draw area-scaled bubble charts with automatic size legends in Blood using redplot.
+---
+
 # Bubble
 
 `.bubble` draws a circle for each row, whose area shows a third number.

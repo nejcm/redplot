@@ -1,3 +1,7 @@
+---
+description: Plot low-to-high interval bars for each row in Blood with redplot range_bar charts, such as daily temperature ranges.
+---
+
 # Range bar
 
 `.range_bar` draws a bar from one value to another for each row, such as the lowest and the highest.

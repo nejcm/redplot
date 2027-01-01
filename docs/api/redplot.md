@@ -1,3 +1,7 @@
+---
+description: "Complete API reference for the core redplot Blood package: Chart, layers, axes, themes, Scene, SVG and interactive HTML export."
+---
+
 # API: redplot
 
 Builds charts and writes them as SVG or HTML with tooltips. For live charts, see [redplot.ui](./redplot-ui).

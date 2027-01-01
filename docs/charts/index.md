@@ -1,3 +1,7 @@
+---
+description: Browse all redplot chart types for Blood with interactive light and dark previews, compiled examples and layout options.
+---
+
 # Charts
 
 Every chart starts with `redplot.new()`. Each method below adds one or more layers, and [layers can share a chart](./combined).
